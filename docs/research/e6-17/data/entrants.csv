@@ -1,0 +1,9 @@
+plant,actor,start,sector,load,noInputs,userPaused,assortment,paidByOwner,item,output,joint,single
+12118,4,8986,electronics,7.651,54631,1399,"{""board"":12,""chip"":15,""controller"":5,""prochip"":59}",33601.6,prochip,59,30,10
+17443,10,13207,machinery,9.793,48912,1925,"{""conveyor"":2,""drive"":46,""motor"":24,""spare"":525}",34463.57,drive,46,40,4
+26055,1,20404,electronics,6.551,44716,1316,"{""board"":12,""chip"":15,""controller"":18,""prochip"":34}",22908.8,prochip,34,20,6
+29379,2,23479,electronics,6.466,41429,1881,"{""board"":12,""chip"":15,""controller"":5,""prochip"":35}",19982.4,prochip,35,16,8
+46040,9,35071,machinery,10.355,26546,4532,"{""conveyor"":3,""drive"":23,""motor"":14,""spare"":417}",16592.42,drive,23,20,1
+70698,3,52130,electronics,0.851,17378,335,"{""chip"":15}",0.0,prochip,0,0,0
+71742,4,52814,machinery,6.843,13667,2233,"{""conveyor"":2,""motor"":3,""spare"":174}",1433.69,drive,0,0,0
+79720,11,57721,machinery,10.726,8695,2155,"{""conveyor"":2,""drive"":10,""motor"":16,""spare"":15}",5618.46,drive,10,6,2

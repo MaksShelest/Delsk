@@ -14,6 +14,7 @@ public partial class WorkshopPanel : VBoxContainer
         public OptionButton Recipes=new(){FitToLongestItem=false,ClipText=true,CustomMinimumSize=new(150,40)};
         public string RecipeKey="";
     }
+    private readonly DelegationPanel? _delegation;
     private readonly ScenarioDefinition _scenario;
     private readonly string _language;
     private readonly long _enterprise;
@@ -31,6 +32,11 @@ public partial class WorkshopPanel : VBoxContainer
         _scenario=scenario;_language=language;_enterprise=enterprise;_submit=submit;_access=access;
         AddChild(TabletDesign.Heading(L("Команды и рецепты цехов","Workshop teams & recipes")));AddChild(_summary);
         AddChild(new UiDisclosure(L("Эффективность производства","Production efficiency"),_efficiency));
+        if(scenario.Economy?.Industry?.Supply?.Living is {} living)
+        {
+            _delegation=new(scenario,language,enterprise,submit,access,living);
+            AddChild(new UiDisclosure(L("Автоматизация и автопарк","Automation and fleet"),_delegation));
+        }
         AddChild(_installation);
     }
     private string L(string ru,string en)=>GameUi.L(_language,ru,en);
@@ -99,6 +105,7 @@ public partial class WorkshopPanel : VBoxContainer
         _summary.Text=L("Цехов: ","Equipped workshops: ")+e!.Workshops.Length+" / "+slots+L(". Сырьё и продукция хранятся вместе. Найм идёт постепенно; перевод меняет существующий штат.",". Materials and goods use shared storage. Hiring takes time; transfers use your existing crew.");
         var flow = view.Performance?.FirstOrDefault(p => p.Enterprise == _enterprise);
         _efficiency.Text = Describe(flow);
+        _delegation?.ShowData(view,e,pending);
         if (flow is { Ticks: >= 100 } && e.Workshops.Any(w => w.ReasonCode == "NoInputs"))
             _summary.Text += "\n" + L("За период · ", "Over period · ") + Advice(flow.Constraint);
         foreach(var w in e.Workshops)
@@ -111,7 +118,7 @@ public partial class WorkshopPanel : VBoxContainer
             }
             var recipe=_scenario.Recipes.Single(r=>r.Id==w.RecipeId);var group=view.Employment.Single(g=>g.Id==w.GroupId);
             row.Title.Text=L("Цех ","Workshop ")+(Array.FindIndex(e.Workshops.ToArray(),x=>x.Id==w.Id)+1)+" · "+PlayerText.Item(_language,recipe.OutputItem);row.Current.ShowRecipe(recipe,_language);
-            row.Title.Text += " · " + recipe.FullStaffTicks + L(" тиков при полном штате"," ticks with full crew");
+            row.Title.Text += " · " + _scenario.Economy!.Workshops!.BatchTicks(recipe,building.Level,w.CompletedBatches) + L(" тиков при полном штате"," ticks with full crew");
             int full=view.Economy?.Workshops?.RecipeStaffing==true?recipe.RequiredStaff:group.Capacity;
             int minimum=view.Economy?.Workshops?.StaffLimit is null?1:recipe.MinimumStaff;
             row.Status.MouseFilter=MouseFilterEnum.Pass;
@@ -122,7 +129,8 @@ public partial class WorkshopPanel : VBoxContainer
             Action(row.Actions,"work:"+w.Id,w.Enabled?L("Остановить цех","Stop workshop"):L("Запустить цех","Start workshop"),new(ActionKind.SetProductionEnabled,Enterprise:e.Id,WorkshopId:w.Id,Enabled:!w.Enabled),true);
             int technology=view.Development?.Experience.Single(x=>x.Industry==building.TypeId).TechnologyLevel??building.Level;
             int version=view.ProductionContent?.Technologies.SingleOrDefault(t=>t.Workshop==w.Id)?.Version??1;
-            var recipes=type.Levels.Where(l=>l.Level<=technology).SelectMany(l=>l.UnlockedRecipes).Distinct(StringComparer.Ordinal)
+            int accessible=view.Economy?.Workshops is {IndustrialPace:>0}?Math.Min(technology,building.Level):technology;
+            var recipes=type.Levels.Where(l=>l.Level<=accessible).SelectMany(l=>l.UnlockedRecipes).Distinct(StringComparer.Ordinal)
                 .Where(id=>view.ProductionContent is not {} content||content.Rules.Versions.Single(v=>v.RecipeId==id).Version<=version).ToArray();
             string signature=string.Join(',',recipes);if(signature!=row.RecipeKey)
             {
@@ -130,8 +138,13 @@ public partial class WorkshopPanel : VBoxContainer
                 foreach(string id in recipes){var r=_scenario.Recipes.Single(r=>r.Id==id);row.Recipes.AddItem(PlayerText.Item(_language,r.OutputItem)+" · "+string.Join(" + ",r.Ingredients.Select(i=>PlayerText.Item(_language,i.ItemId))));row.Recipes.SetItemMetadata(row.Recipes.ItemCount-1,id);if(id==selected)row.Recipes.Select(row.Recipes.ItemCount-1);}
             }
             string chosen=row.Recipes.Selected>=0?row.Recipes.GetItemMetadata(row.Recipes.Selected).AsString():w.RecipeId;
-            row.Preview.ShowRecipe(_scenario.Recipes.Single(r=>r.Id==chosen),_language);
+            var preview=_scenario.Recipes.Single(r=>r.Id==chosen);
+            row.Preview.ShowRecipe(preview,_language);
             row.Details.Text=(w.BatchId>0?L("Партия сохранена. Для смены рецепта завершите её, затем остановите цех между партиями.","A batch is retained. Finish it, then stop between batches to change the recipe."):w.Enabled?L("Остановите цех, чтобы выбрать другой рецепт.","Stop this workshop to choose another recipe."):L("Выберите рецепт и запустите цех. Новые варианты открываются развитием и оснащением.","Choose a recipe, then start. Development and equipment unlock further recipes."))+"\n"+L("Оснащение ","Equipment ")+version+L(" · готовых партий "," · completed batches ")+w.CompletedBatches+L(" · энергия за партию "," · energy per batch ")+PlayerText.Money(_scenario.Economy!.Workshops!.CyclePercent is null ? recipe.FullStaffTicks*_scenario.Economy.Workshops.ServiceMinorPerFullTick : recipe.EnergyPerBatchMinor, _language);
+            if (chosen!=w.RecipeId && view.Economy?.Workshops is {IndustrialPace:>0} clock)
+                row.Details.Text+="\n"+L("Выбранный рецепт · тиков ","Selected recipe · ticks ")+
+                    clock.BatchTicks(preview,building.Level)+L(" · работников "," · workers ")+preview.RequiredStaff+
+                    L(" · энергия "," · energy ")+PlayerText.Money(preview.EnergyPerBatchMinor,_language);
             Action(row.Advanced,"recipe:"+w.Id,L("Выбрать рецепт","Use recipe"),new(ActionKind.SetRecipe,Enterprise:e.Id,WorkshopId:w.Id,RecipeId:chosen),!w.Enabled&&w.BatchId==0&&chosen!=w.RecipeId,row.Details.Text);
             if(view.ProductionContent is {} pc)
             {
@@ -140,6 +153,16 @@ public partial class WorkshopPanel : VBoxContainer
                 if(pc.Rules.Modernizations.SingleOrDefault(m=>m.Version==version+1) is {} upgrade)
                 {
                     var input=view.Inventories.Single(i=>i.Id==e.InputId);
+                    var model=pc.Rules.Versions.Single(v=>v.RecipeId==recipe.Id);
+                    var target=pc.Rules.Versions.FirstOrDefault(v=>v.Version==upgrade.Version && v.BaseRecipe==model.BaseRecipe);
+                    if (target!=null && view.Economy?.Workshops is {IndustrialPace:>0} schedule)
+                    {
+                        var alt=_scenario.Recipes.Single(r=>r.Id==target.RecipeId);
+                        row.Details.Text+="\n"+L("После оснащения ","After refit ")+upgrade.Version+
+                            L(" · партия "," · batch ")+recipe.OutputQuantity+" → "+alt.OutputQuantity+
+                            L(" · тики "," · ticks ")+schedule.BatchTicks(recipe,building.Level)+" → "+schedule.BatchTicks(alt,building.Level)+
+                            L(" · штат "," · staff ")+alt.RequiredStaff+L(" · технология "," · technology ")+target.TechnologyLevel;
+                    }
                     bool ready=!w.Enabled&&w.BatchId==0&&project is null&&technology>=(upgrade.Version==2?4:5)&&view.AvailableCashMinor>=upgrade.PriceMinor&&upgrade.Materials.All(m=>input.Stock.Where(s=>s.ItemId==m.ItemId).Sum(s=>s.Quantity-s.Reserved)>=m.Quantity);
                     string terms=L("Оснащение ","Equipment ")+upgrade.Version+" · "+PlayerText.Money(upgrade.PriceMinor, _language)+" + "+string.Join(", ",upgrade.Materials.Select(m=>PlayerText.Item(_language,m.ItemId)+" ×"+m.Quantity))+" · "+GameDuration.Format(upgrade.Ticks,_language);
                     Action(row.Advanced,"modernize:"+w.Id,terms,new(ActionKind.ModernizeWorkshop,Enterprise:e.Id,WorkshopId:w.Id,Quantity:upgrade.Version),ready,L("Нужны технология, материалы и свободные деньги. Цех должен быть остановлен без партии.","Requires the technology, materials and available funds. Stop the workshop with no unfinished batch."));

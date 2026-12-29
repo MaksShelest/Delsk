@@ -1,0 +1,110 @@
+[
+  {
+    "name": "developer-build",
+    "classes": [],
+    "timed_out": false,
+    "timeout_seconds": 180,
+    "exit_code": 0,
+    "elapsed_seconds": 74.162
+  },
+  {
+    "name": "developer-tests-supply-0",
+    "classes": [
+      "Simulation.Tests.SupplyTests"
+    ],
+    "timed_out": false,
+    "timeout_seconds": 180,
+    "exit_code": 0,
+    "elapsed_seconds": 35.933
+  },
+  {
+    "name": "developer-tests-supply-1",
+    "classes": [
+      "Simulation.Tests.SupplyTransportTests"
+    ],
+    "timed_out": false,
+    "timeout_seconds": 180,
+    "exit_code": 0,
+    "elapsed_seconds": 60.367
+  },
+  {
+    "name": "developer-tests-supply-2",
+    "classes": [
+      "Simulation.Tests.PlantWearTests"
+    ],
+    "timed_out": false,
+    "timeout_seconds": 180,
+    "exit_code": 0,
+    "elapsed_seconds": 100.785
+  },
+  {
+    "name": "developer-tests-supply-3",
+    "classes": [
+      "Simulation.Tests.IntegratedSupplyTests"
+    ],
+    "timed_out": false,
+    "timeout_seconds": 180,
+    "exit_code": 0,
+    "elapsed_seconds": 19.268
+  },
+  {
+    "name": "developer-tests-supply-4",
+    "classes": [
+      "Simulation.Tests.IntegratedKitTests"
+    ],
+    "timed_out": false,
+    "timeout_seconds": 180,
+    "exit_code": 0,
+    "elapsed_seconds": 29.199
+  },
+  {
+    "name": "developer-tests-supply-5",
+    "classes": [
+      "Simulation.Tests.ProductionPlannerTests"
+    ],
+    "timed_out": false,
+    "timeout_seconds": 180,
+    "exit_code": 0,
+    "elapsed_seconds": 127.359
+  },
+  {
+    "name": "developer-tests-supply-6",
+    "classes": [
+      "Simulation.Tests.IndustrialBoundaryTests"
+    ],
+    "timed_out": false,
+    "timeout_seconds": 180,
+    "exit_code": 0,
+    "elapsed_seconds": 116.899
+  },
+  {
+    "name": "developer-tests-supply-7",
+    "classes": [
+      "Simulation.Tests.DelayedManufacturingTests"
+    ],
+    "timed_out": true,
+    "timeout_seconds": 180,
+    "exit_code": 124,
+    "elapsed_seconds": 180.033
+  },
+  {
+    "name": "developer-tests-supply-8",
+    "classes": [
+      "Simulation.Tests.LivingEconomyTests"
+    ],
+    "timed_out": false,
+    "timeout_seconds": 180,
+    "exit_code": 0,
+    "elapsed_seconds": 49.155
+  },
+  {
+    "name": "developer-tests-supply-9",
+    "classes": [
+      "Simulation.Tests.LivingScenarios"
+    ],
+    "timed_out": true,
+    "timeout_seconds": 180,
+    "exit_code": 124,
+    "elapsed_seconds": 180.033
+  }
+]

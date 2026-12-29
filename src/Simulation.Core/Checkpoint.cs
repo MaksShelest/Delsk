@@ -12,7 +12,8 @@ internal record SavedAccount(long Id, string Kind, long Balance, KeyValuePair<st
 internal record SavedStockHold(string Id, string Item, long Quantity);
 internal record SavedInventory(long Id, long Owner, Cell Position, long Capacity,
     KeyValuePair<string, long>[] Stock, SavedStockHold[] Reservations, KeyValuePair<string, long>[] CapacityHolds,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] OverflowLot[]? Overflow=null);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] OverflowLot[]? Overflow=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] BoxLot[]? Boxes=null);
 internal record SavedJob(long Id, string Kind, long StartTick, long CompletionTick, Cell[] Path, int PathIndex,
     int SegmentTicks, string Item, long Quantity, string CapacityHold, string CommandId, long EquipmentId,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] long[]? TimedEdges=null,
@@ -28,7 +29,9 @@ internal record SavedEnterprise(EnterpriseDefinition Definition, long Input, lon
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     System.Collections.Immutable.ImmutableArray<SupplyPlan> SupplyPlans = default,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    int PayrollRemainder = 0);
+    int PayrollRemainder = 0,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    DelegatedWork? Delegation = null);
 internal record SavedEquipment(long Id, long Owner, Cell Position, long Storage, string TypeId, int Level,
     EquipmentMode Mode, string Reason, SavedBatch? Batch, long Completed, long PersonalJobId, EmploymentView Group, EquipmentMotion? Motion=null, ExtractionRoute? Route=null, long MovedAtTick=0,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] bool? Deployed=null,
@@ -90,12 +93,12 @@ public sealed partial class SimulationEngine
                 Ordered(a.Holds))).ToArray(),
             _economy.Inventories.Values.OrderBy(i => i.Id).Select(i => new SavedInventory(i.Id, i.Owner, i.Position,
                 i.Capacity, Ordered(i.Stock), i.Reservations.OrderBy(x => x.Key, StringComparer.Ordinal)
-                    .Select(x => new SavedStockHold(x.Key, x.Value.Item, x.Value.Quantity)).ToArray(), Ordered(i.CapacityHolds),i.Overflow.Count==0?null:i.Overflow.Values.OrderBy(l=>l.Id).ToArray())).ToArray(),
+                    .Select(x => new SavedStockHold(x.Key, x.Value.Item, x.Value.Quantity)).ToArray(), Ordered(i.CapacityHolds),i.Overflow.Count==0?null:i.Overflow.Values.OrderBy(l=>l.Id).ToArray(),i.Boxes?.ToArray())).ToArray(),
             _actors.Values.OrderBy(a => a.Id).Select(a => new SavedActor(a.Id, a.Account, a.Inventory, a.Position, SaveJob(a.Job),
                 a.OffsetX, a.OffsetZ, a.HeadingX, a.HeadingZ, a.FacingX, a.FacingZ)).ToArray(),
             _enterprises.Values.OrderBy(e => e.Definition.Id).Select(e => new SavedEnterprise(e.Definition, e.Input,
                 e.Output, e.Recipe.Id, e.Enabled, e.Reason, SaveBatch(e.Batch), e.Completed, e.EnergyPaid, e.Group.View(),
-                e.SupplyPlans.IsEmpty ? default : e.SupplyPlans, e.PayrollRemainder)).ToArray(),
+                e.SupplyPlans.IsEmpty ? default : e.SupplyPlans, e.PayrollRemainder, e.Delegation)).ToArray(),
             _equipment.Values.OrderBy(e => e.Id).Select(e => new SavedEquipment(e.Id, e.Owner, e.Position, e.Storage,
                 e.Type.Id, e.Level, e.Mode, e.Reason, SaveBatch(e.Batch), e.Completed, e.PersonalJobId, e.Group.View(),e.Motion,e.Route,e.MovedAtTick,e.Deployed,e.ResourceItemId)).ToArray(),
             world.Plots, BuildingViews(true),
@@ -215,7 +218,7 @@ public sealed partial class SimulationEngine
         }
         foreach (var i in s.Inventories)
         {
-            var value = new Inventory(i.Id, i.Owner, i.Position, i.Capacity);
+            var value = new Inventory(i.Id, i.Owner, i.Position, i.Capacity){Boxes=i.Boxes==null?null:[..i.Boxes]};
             foreach (var stock in i.Stock) value.Stock.Add(stock.Key, stock.Value);
             foreach (var h in i.CapacityHolds) value.CapacityHolds.Add(h.Key, h.Value);
             foreach (var h in i.Reservations) value.Reservations.Add(h.Id, new(h.Item, h.Quantity));
@@ -244,6 +247,7 @@ public sealed partial class SimulationEngine
             value.PayrollRemainder = v.PayrollRemainder;
             if (value.PayrollRemainder < 0 || value.PayrollRemainder >= (EconomyRules.Workshops?.Denominator ?? 100) || EconomyRules.Workshops?.CyclePercent is null && value.PayrollRemainder != 0)
                 throw new CheckpointException("InvalidPayrollRemainder");
+            value.Delegation = v.Delegation;
             if (!v.SupplyPlans.IsDefault) value.SupplyPlans = v.SupplyPlans;
             LoadGroup(value.Group, v.Group); _enterprises.Add(v.Definition.Id, value);
         }
@@ -313,6 +317,7 @@ public sealed partial class SimulationEngine
         foreach (string id in s.Pending) _pending.Add(_seenCommands[id]);
         _localPrices.Clear(); _publicSales.Clear(); _saleCursor = _pickupCursor = _deliveryCursor = 0;
         _events.Clear(); ResetEventIndex(); _events.AddRange(s.Events);IndexImports();
+        if(Development?.PracticeLimit>0) VerifyIndustrialSales(true);
         if(s.Flows.Any(f=>f.Imported!=ImportQuantity(f.ItemId)))throw new CheckpointException("InvalidImportFlow");
         RestoreMarket(s.MarketOffers, s.MarketAllocations, s.MarketRandom);
         RestoreDelivery(s.BuyOffers, s.DeliveryContracts, s.CapitalCompensation);
@@ -325,7 +330,9 @@ public sealed partial class SimulationEngine
         RestoreHandcarts(s.Handcarts);
         _basket = s.Basket;
         RestoreRetail(s.Retail);
+        ValidatePackaging();
         RestoreIndustry(s.Industry);
+        if (s.Retail!=null)ValidateRoutes();
         RestoreStartingSpecializations(s.StartingSpecializations);
         _phase = Tick == 0 ? 0 : 9;
     }

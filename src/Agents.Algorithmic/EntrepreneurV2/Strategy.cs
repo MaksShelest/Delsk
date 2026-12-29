@@ -100,6 +100,22 @@ internal static class Strategy
             }
             else Evaluate(b,l);
         }
+        if (b.Industry is {} growth)
+        {
+            // Отдельно оцениваем открытие ассортимента и дублирование линии.
+            m.Proposals.RemoveAll(p=>p.Goal=="ExpandEnterprise");
+            if (b.Portfolio?.ReviewRetail==true) ShopDevelopment.Review(b);
+            b.Portfolio?.Review(b);
+            growth.Review(b);
+        }
+        // Один и тот же поток нельзя приписать двум покупкам. На площадку
+        // оставляем лучшую смету после покупки и расходов на рейсы.
+        if (b.Balanced || b.Stable)
+        {
+            var winners=m.Proposals.Where(p=>p.Goal=="BuyTruck").GroupBy(p=>p.Plant)
+                .Select(g=>g.OrderByDescending(p=>p.Benefit-p.Cost).ThenBy(p=>p.Cost).First()).ToHashSet();
+            m.Proposals.RemoveAll(p=>p.Goal=="BuyTruck" && !winners.Contains(p));
+        }
         if (m.Proposals.Count>0 && m.Strategy=="Operate") m.Strategy="Invest";
     }
 
@@ -167,14 +183,14 @@ internal static class Strategy
         if (l.Full || l.Blocker=="NoBoxes" || paid<r.OutputQuantity*2 && !haulPressure || margin<=0 || l.Buyers<=0 || l.Held>l.Buyers)
         { m.Review="DemandOrBlocker"; return; }
         if (funds<=0) return;
-        if (b.Settings.TradeEnabled && o.Retail is {} market && o.Economics?.Industry is {} rules)
+        if (b.Portfolio?.ReviewRetail!=true && b.Settings.TradeEnabled && o.Retail is {} market && o.Economics?.Industry is {} rules)
         foreach (var shop in o.Buildings.Where(x=>x.Kind==BuildingKind.Shop))
         {
             var next=o.BuildingTypes.First(t=>t.Id==shop.TypeId).Levels.FirstOrDefault(x=>x.Level==shop.Level+1);
             if (m.Proposals.Count>=28) break;
             if (next==null) continue;
             var shelves=market.Offers.Where(x=>x.Shelf.Shop==shop.Id.Value).ToArray();
-            if (shelves.Length<TradeRules.Slots(shop.Level) || shelves.Any(x=>x.Shelf.Item==l.Product)) continue;
+            if (shelves.Length<market.Slots(shop.Level) || shelves.Any(x=>x.Shelf.Item==l.Product)) continue;
             long ask=b.Base(l.Product)*b.Settings.SellPriceBasisPoints/10000;
             long demand=market.Demand.Where(d=>d.Buyer!=b.Actor && d.Item==l.Product && d.Ceiling>=ask).Sum(d=>d.Funded)
                 +(market.Residents.IsDefault ? 0 : market.Residents.Where(x=>x.ItemId==l.Product && x.UnitPriceMinor>=ask).Sum(x=>x.Quantity));
@@ -189,6 +205,9 @@ internal static class Strategy
             else m.Review="UpgradeShop:DemandOrPayback";
         }
 
+        if (b.Plan!=null && m.Proposals.Count<32 &&
+            Circuit.FleetProject(b,l,funds,horizon,batches,margin) is {} carrier)
+            m.Proposals.Add(carrier);
         if (b.Settings.LogisticsEnabled && o.Fleet is {} fleet && o.Economics?.EnterpriseSupply?.Mechanization==true &&
             fleet.OwnRequests.IsEmpty && fleet.CatalogWaits.IsDefaultOrEmpty)
         {
@@ -254,7 +273,7 @@ internal static class Strategy
                             Math.Max(0,useful-growth),growth,useful*(wages+upkeep)));
                 }
                 if (machine is not { Deployed:true } || o.Economics.Industry?.Automation!=true ||
-                    o.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id) ||
+                    o.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id && (b.Living==null || x.VehicleId>0)) ||
                     fleet.Vehicles.Any(v=>v.Model.EquipmentTypeId==null && !v.Model.MaterialsOnly && v.Logistics.Value==0)) continue;
                 var source=o.Resources.FirstOrDefault(x=>x.Position==machine.Position && x.ItemId==part.ItemId);
                 if (source==null) continue;
@@ -282,10 +301,13 @@ internal static class Strategy
                 {
                     if (Freight.Quote(b,machine.Position,l.Input.Position,truck) is not {} leg) continue;
                     long cap=Math.Min(truck.CapacityVolume,Math.Min(spec.StorageCapacity,l.Input.Capacity));
+                    if (b.Balanced || b.Stable) cap=cap/b.Volume(part.ItemId)*b.Volume(part.ItemId);
+                    if (cap<=0) continue;
                     long trip=2*(leg.Ticks+Flow.Ceil(cap,fleet.LoadingRate(truck,0)));
                     long possible=Math.Min(marketBatches,Math.Min(horizon/Math.Max(r.FullStaffTicks,saleTime),horizon*cap/(volume*Math.Max(1,trip))));
                     long trips=Flow.Ceil(possible*volume,cap);
-                    long operating=trips*(trip*o.LogisticsRules.WageMinor+2*(leg.RoadMinor+leg.WearMinor));
+                    long operating=trips*((b.Plan==null?trip*o.LogisticsRules.WageMinor:
+                        Economics.TransportPay(b,o.LogisticsRules.WageMinor,1,trip))+2*(leg.RoadMinor+leg.WearMinor));
                     long extraMargin=margin-Flow.Ceil(spec.CycleTicks*spec.CrewCapacity*spec.WageMinor*part.Quantity,spec.CycleQuantity);
                     long freed=Math.Min(horizon,current*manualPerBatch);
                     long increment=Math.Min(possible-current,freed/Math.Max(r.FullStaffTicks,saleTime));
@@ -308,6 +330,8 @@ internal static class Strategy
             o.Development.Experience.First(x=>x.Industry==type.Id).Total))
         { m.Review="Expansion:Experience"; return; }
         if (haulPressure && paid<r.OutputQuantity*2) return;
+        if (b.Plan!=null && !b.Plan.CanReplicate(b,l))
+        { m.Review="Expansion:IdleCapacity"; return; }
         bool supplied=r.Ingredients.All(i=>Business.Free(l.Input,i.ItemId)>=i.Quantity ||
             o.Equipment.Any(a=>a.Deployed==true && a.CompletedCycles>0 && o.Resources.Any(x=>x.Position==a.Position && x.ItemId==i.ItemId)
                 && (Business.Free(b.Store(a.StorageId),i.ItemId)>=i.Quantity || a.ReasonCode=="Working")) ||

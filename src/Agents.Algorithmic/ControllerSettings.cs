@@ -38,6 +38,14 @@ public sealed record CommerceOptions(bool Direct=true,bool Preorders=true)
     // Однофакторный контроль Runner. Не меняет доступность физических команд.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool SeparateTrips {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Specialize {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AnnouncedRetail {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LimitSurplus {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? PickupPolicy {get;init;}
 }
 public record AutonomousConfiguration(int Version, long HumanActorId, long FinalTick, ControllerSettings[] Npcs)
 {
@@ -53,6 +61,15 @@ public record AutonomousConfiguration(int Version, long HumanActorId, long Final
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public CommerceOptions? Commerce { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? BusinessStage { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? CityStrategy { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? EfficiencyStage { get; init; }
+
     // Полуфабрикат может поступать по импорту только для реально назначенного направления.
     public static bool HasInput(ScenarioDefinition s,ControllerSettings n) =>
         s.ResourceNodes.Any(r=>r.ItemId==n.PreferredInput) ||
@@ -65,7 +82,15 @@ public record AutonomousConfiguration(int Version, long HumanActorId, long Final
     {
         var ids=scenario.Participants.Select(p=>p.Id).ToHashSet();
         Commerce?.Forecast?.Validate();
-        if (MarketStyles?.Any(s=>Generations?.GetValueOrDefault(s.Key) is not ("V5" or "V6" or "V7" or "V8" or "V9") || !MarketMemory.Known(s.Value))==true)
+        if (EfficiencyStage!=null && (EfficiencyStage is not ("C" or "D" or "E" or "F" or "G") ||
+            Generations?.ContainsValue("V15")!=true))
+            throw new ArgumentException("Неизвестный этап проверки V15");
+        if (CityStrategy!=null && (CityStrategy is not ("E" or "F" or "G" or "H") || Generations?.ContainsValue("V14")!=true))
+            throw new ArgumentException("Неизвестный вариант V14");
+        if (BusinessStage!=null && (BusinessStage is not ("B" or "C" or "D" or "E" or "F" or "G") ||
+            Generations?.ContainsValue("V13")!=true))
+            throw new ArgumentException("Неизвестный этап проверки V13");
+        if (MarketStyles?.Any(s=>!EntrepreneurController.Integrated(Generations?.GetValueOrDefault(s.Key)) && Generations?.GetValueOrDefault(s.Key) is not ("V5" or "V6" or "V7" or "V8" or "V9") || !MarketMemory.Known(s.Value))==true)
             throw new ArgumentException("Неизвестный стиль торговли V5 или участник");
         if (Generations?.Any(g => !ids.Contains(g.Key) || g.Value!="V1" && !EntrepreneurController.IsEntrepreneur(g.Value)) == true)
             throw new ArgumentException("Unknown controller generation or participant");

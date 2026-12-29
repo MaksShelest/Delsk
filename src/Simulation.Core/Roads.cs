@@ -224,8 +224,17 @@ public sealed partial class SimulationEngine
     {
         if(Roads is null)return 0;
         long Cost(int level){var stage=Roads.Stages[level-1];return checked(stage.PriceMinor+stage.Materials.Sum(m=>checked(m.Quantity*(prices == null ? _items[m.ItemId].BasePriceMinor : prices[m.ItemId]))));}
-        return checked(_roads.Values.SelectMany(c=>c.Contributions).Where(c=>c.Builder==actor).Sum(c=>Cost(c.Level))+
-            _roadWorks.Values.Where(w=>w.Group.Owner==actor.Value&&w.Batch is not null).Sum(w=>Cost(w.Batch!.Level)));
+        // Обходим ImmutableArray напрямую: SelectMany упаковывал массив и
+        // перечислитель каждой клетки при оценке капитала каждого владельца.
+        long built = 0, pending = 0;
+        foreach (var road in _roads.Values)
+            foreach (var contribution in road.Contributions)
+                if (contribution.Builder == actor)
+                    built = checked(built + Cost(contribution.Level));
+        foreach (var work in _roadWorks.Values)
+            if (work.Group.Owner == actor.Value && work.Batch is { } batch)
+                pending = checked(pending + Cost(batch.Level));
+        return checked(built + pending);
     }
     private static int Manhattan(Cell a,Cell b)=>Math.Abs(a.X-b.X)+Math.Abs(a.Z-b.Z);
     private static Cell[] RoadNeighbors(Cell c)=>[new(c.X+1,c.Z),new(c.X,c.Z+1),new(c.X-1,c.Z),new(c.X,c.Z-1)];

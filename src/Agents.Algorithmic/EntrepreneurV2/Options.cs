@@ -31,7 +31,14 @@ internal static class Execution
 internal readonly record struct OpportunitySample(long Tick,long Participant,string Industry,string Item,
     string CandidateAction,string SourceOfDemand,long AvailableDemand,long ExpectedSales,long ExpectedPrice,
     long ImportPrice,long ExportAlternative,long ProductionCost,long Tax,long DeliveryCost,long EstimatedDuration,
-    long OpportunityCost,long ExpectedProfit,long Confidence,long RequiredCapital,string SelectedAction,string RejectionReason);
+    long OpportunityCost,long ExpectedProfit,long Confidence,long RequiredCapital,string SelectedAction,string RejectionReason)
+{
+    internal long Plant {get;init;}
+    internal long Workshop {get;init;}
+    internal string? Recipe {get;init;}
+}
+internal sealed record GrowthSample(long Tick,long Actor,long Plant,string Sector,string Kind,string Recipe,
+    string Item,int Level,long Cost,long Demand,long UnitMargin,string Reason,BusinessCase? Focus=null);
 
 internal sealed partial class Options(Business b,Action<AlgorithmicController.ResearchDecision>? trace)
 {
@@ -50,13 +57,13 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
 
     internal void Assess(Line l,string goal,string item,string reason,string source="",long demand=0,long sold=0,
         long price=0,long export=0,long production=0,long tax=0,long duration=0,long opportunity=0,
-        long profit=0,long confidence=0,long capital=0,long delivery=0)
+        long profit=0,long confidence=0,long capital=0,long delivery=0,string? recipe=null)
     {
         if (b.Memory.OpportunityObserver==null) return;
         string industry=b.O.Buildings.FirstOrDefault(x=>x.Id.Value==l.Id)?.TypeId??"";
         long import=b.O.ProductionContent?.Rules.Imports.FirstOrDefault(x=>x.ItemId==item)?.UnitPriceMinor??0;
         (examples??=[]).Add(new(b.Tick,b.Actor,industry,item,goal,source,demand,sold,price,import,export,
-            production,tax,delivery,duration,opportunity,profit,confidence,capital,"",reason));
+            production,tax,delivery,duration,opportunity,profit,confidence,capital,"",reason){Plant=l.Id,Workshop=l.Workshop.Id,Recipe=recipe});
     }
 
     private void Report(Intent chosen)
@@ -64,7 +71,8 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         if (examples==null) return;
         foreach (var e in examples)
         {
-            bool selected=chosen.Goal==e.CandidateAction && chosen.Details.Item==e.Item;
+            bool selected=chosen.Goal==e.CandidateAction && (chosen.Details.Item==e.Item ||
+                b.Living!=null && chosen.Goal=="NewIndustry" && chosen.Details.Item==e.SourceOfDemand);
             string why=e.RejectionReason!="" ? e.RejectionReason : selected ? "Chosen" : "OtherPriority";
             b.Memory.OpportunityObserver?.Invoke(e with {SelectedAction=chosen.Goal,RejectionReason=why});
         }
@@ -149,7 +157,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         return ranked;
     }
 
-    internal (Intent,ImmutableArray<UtilityScore>) Select(long next)
+    internal (Intent,ImmutableArray<UtilityScore>) Select(long next,Func<Business,StrategicOption[],int>? select=null)
     {
         b.Memory.Options+=choices.Count;
         b.Memory.Decisions++;
@@ -160,20 +168,50 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         if (b.Recovery is {} updated) ranked=Dispatch(ranked,updated);
         if (b.Memory.Economy is {Planning:true} economy) ranked=Plan(ranked,economy.Stats);
         if (b.Memory.Market!=null && ranked.Length>0) ranked=MarketTrip(ranked);
+        if (select!=null && b.Development && ranked.Length>0) ranked=SelectStrategy(ranked,select);
         var scores = ranked.Select(c=>new UtilityScore(c.Plan.Goal,c.Plan.Details.Constraint,c.Score,c.Plan.Steps.Length)).ToImmutableArray();
         if (ranked.Length>0)
         {
             var p=ranked[0].Plan;
             Report(p);
+            if (b.ForecastOrders && b.Portfolio?.Report is {} log)
+            {
+                if (p.Project is {Goal:"BuyTruck"} truck)
+                    log(new(b.Tick,b.Actor,"VehicleChoice","selected",truck.Model,truck.Plant,truck.Item,
+                        new {truck.Model,truck.Horizon,truck.Forecast,truck.Cost,truck.Entry},true));
+                if (b.Memory.Economy?.Stats.Last is {} order && order.Tick==b.Tick &&
+                    (p.Goal=="WaitForBatch" || order.Selected=="P2" && order.ExpectedArrival>=order.Deadline))
+                    log(new(b.Tick,b.Actor,"Departure","selected",order.Reason,order.Plant,order.Item,
+                        new {order.Selected,order.Deadline,order.ExpectedArrival,order.Sources,
+                            order.Chosen.OwnerTicks,order.Chosen.Units,order.Chosen.Flow,order.First.Idle,
+                            Alternative=order.First.Flow},true));
+            }
+            if (b.ForecastOrders && p.Steps.FirstOrDefault(x=>x.Mandate?.Target!=null ||
+                x.Kind==ActionKind.OfferWholesale || x.Kind==ActionKind.PublishNeed && x.Quantity>0) is {} quote)
+                b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"OrderTerms","selected",p.Details.Constraint,
+                    p.Details.Plant,p.Details.Item,new {quote.Quantity,quote.UnitPriceMinor,quote.MaximumPriceMinor,
+                    quote.Wholesale,quote.Mandate?.Target,p.Details.Need,p.Details.Available},true));
+            if(b.Portfolio is {Report:{} diary} pbook && (pbook.EfficiencyStage!=null || pbook.Stable) &&
+                (p.Project!=null || p.Goal is "NewIndustry" or "DispatchPaid" or "DispatchPurchase" or
+                    "DispatchDistribution" or "Delegate" or "ResumeFreight" or "UpgradeShop"))
+                diary(new(b.Tick,b.Actor,"DecisionReview","compared",p.Goal,p.Details.Plant,p.Details.Item,
+                    new {b.Cash,Reserve=Investment.WorkingCapital(b),Owner=b.Opportunity,
+                        Alternatives=ranked.Select(c=>new {c.Plan.Goal,c.Score,c.Plan.Details.Item,
+                            c.Plan.Details.Duration,c.Plan.Details.RiskPercent,c.Plan.Details.Constraint,
+                            OwnerMinor=b.TimeCost(c.Plan.Details.Duration)}).ToArray()},true));
             Market(p.Goal,p.Details.Item,"Chosen");
             if (b.Recovery?.Last is {} evaluation && evaluation.Tick==b.Tick)
                 p=p with {Details=p.Details with {Review="Investment "+System.Text.Json.JsonSerializer.Serialize(evaluation,SimulationJson.Options)}};
             if (b.Memory.Economy?.Stats.Last is {} comparison && comparison.Tick==b.Tick)
                 p=p with { Details=p.Details with {Review="E631 "+System.Text.Json.JsonSerializer.Serialize(comparison,SimulationJson.Options)} };
+            if (b.Industry?.Focus is {} growth && (p.Goal is "NewIndustry" or "ExpandEnterprise" or "ModernizeWorkshop"
+                or "PrepareGrowth" || p.Details.Constraint is "FundedTrial" or "TrialMaterial" or "WearMaterial" or "Trial" or "ExpansionMaterials"))
+                p=p with {Details=p.Details with {Review="V12 "+System.Text.Json.JsonSerializer.Serialize(growth,SimulationJson.Options)}};
             trace?.Invoke(new(b.Tick,b.Actor,"Chosen",p.Goal,p.Details.Constraint,ranked[0].Score,p.Steps.Length,p.Details.Plant));
             b.Memory.Enterprise?.Record(b,p,choices.Count,exclusions);
             return (p with { Details=p.Details with { Options=choices.Count,Excluded=[..exclusions] } },scores);
         }
+        if (decline!=null) return (decline,[]);
         var stalled=b.Lines.MaxBy(l=>l.Stalled);
         string reason=stalled?.Blocker ?? (b.O.Development?.Projects.Length>0 ? "Construction" : "NoFeasibleStart");
         if (stalled!=null)

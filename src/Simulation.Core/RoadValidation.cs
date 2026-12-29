@@ -53,6 +53,7 @@ public sealed partial class SimulationEngine
         var reserved=new HashSet<(Cell Cell,int Lane)>();
         foreach(var t in _traffic.Values)
         {
+            if (NonBlockingTraffic) Require(t.Resume is null && t.YieldTo==0 && !t.Assistance);
             if(t.Steering is {} steering)
             {
                 Require(UsesFreeVehicleControl&&steering.LaneX is >=-400 and <=400&&steering.LaneZ is >=-400 and <=400&&
@@ -68,8 +69,10 @@ public sealed partial class SimulationEngine
             if(t.Path.Length>0)Require(VehicleCargo(FindBody(t.VehicleId)!).Position==t.Path[t.Index]);
             if(HasRoadProgress(t))
             {
+                Require(t.Index<t.Path.Length-1);
+                if (NonBlockingTraffic) continue;
                 int lane=LaneReservation(t.VehicleId);
-                Require(t.Index<t.Path.Length-1&&reserved.All(r=>r.Cell!=t.Path[t.Index+1]||OppositeReservations(r.Lane,lane))&&
+                Require(reserved.All(r=>r.Cell!=t.Path[t.Index+1]||OppositeReservations(r.Lane,lane))&&
                     reserved.Add((t.Path[t.Index+1],lane))&&!ReservedByOther(t.VehicleId,t.Path[t.Index+1]));
             }
             if(t.Resume is {} r)Require(_map.Walkable(r)&&t.YieldTo>=0);

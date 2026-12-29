@@ -98,6 +98,14 @@ public static class TutorialGuide
             }
             if (scenario.Economy.FreeTrade)
             {
+                if (lesson==Lesson.Cart && view.Handcart is {} owned)
+                    return new(L("Ваша тележка","Your handcart"),
+                        L("Тележка уже у вас. Разгрузите её перед парковкой. Чтобы снова присоединить, вернитесь к ней пешком.",
+                          "You already own a handcart. Unload before parking. Walk back to the parked cart to attach it again."),"truck","fleet",owned.Position);
+                if (lesson==Lesson.Offers && view.Retail is {Development.FlexibleRotation:true} shop)
+                    return new(L("Товары в лавочке","Your shop"),
+                        L($"На первом уровне доступно позиций — {shop.Slots(1)}. Привезите товар и выставьте цену через планшет. Снятый товар остаётся в лавочке и занимает место на складе.",
+                          $"Level I has {shop.Slots(1)} listing slots. Deliver the goods and set the price from the tablet. Delisted goods still take up space in the shop."),"market","offers");
                 if(scenario.Economy.Industry is {} policy&&lesson is Lesson.Offers or Lesson.Order or Lesson.AutoOrder or Lesson.StopOrders)
                     return new(L("Продажа и спрос","Selling and demand"),
                         L($"Привезите товар в лавочку. Жители покупают с полок. Налог {policy.CommercialRate}% удерживается при оплате. Во вкладке «Спрос» задайте предел цены и запас, в «Обслуживании» проверьте остаток досок.",

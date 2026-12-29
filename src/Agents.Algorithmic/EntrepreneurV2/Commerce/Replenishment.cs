@@ -16,7 +16,7 @@ internal static class Replenishment
             b.O.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop) is not {} shop ||
             b.Memory.Trade?.Find(item) is not {Proven:true} trace || trace.Price<=0) return null;
         var listing=market.Offers.FirstOrDefault(x=>x.Shelf.Shop==shop.Id.Value && x.Shelf.Item==item);
-        if (listing==null && market.Offers.Count(x=>x.Shelf.Shop==shop.Id.Value)>=TradeRules.Slots(shop.Level)) return null;
+        if (listing==null && market.Offers.Count(x=>x.Shelf.Shop==shop.Id.Value)>=market.Slots(shop.Level)) return null;
         var store=b.Store(shop.InputId);
         long price=Math.Min(trace.Price,Math.Max(b.Base(item),trace.Revenue/trace.Units));
         long lot=trace.Target(m.Window,b.Settings.BatchQuantity)-Free(store,item);

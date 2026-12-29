@@ -66,6 +66,7 @@ internal sealed class RunProgress : IDisposable
     }
     private readonly GameSession _session;
     private readonly Func<object?> _modelQueue;
+    internal Func<object?>? StrategyDecisions {get;init;}
     private readonly ulong _seed;
     private readonly long _target, _start;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -232,8 +233,8 @@ internal sealed class RunProgress : IDisposable
                 LohBytes=GC.GetGCMemoryInfo().GenerationInfo.Length>3 ? GC.GetGCMemoryInfo().GenerationInfo[3].SizeAfterBytes : (long?)null },
             CheckpointFault = _checkpointFault,
             DataBytes = new { Samples = Size("economy-samples.jsonl"), Frames = Size("world-frames.jsonl"),
-                Decisions = Size("decisions.dag.zip") ?? Size("decisions.jsonl.gz") ?? Size("decisions.jsonl") ?? Size("live-decisions.jsonl"), Events = Size("events.jsonl") ?? Size("live-events.jsonl"), Ledger = Size("ledger.jsonl"), Commands = Size("commands.jsonl") },
-            Decisions = new { Requests = _requests, Resolved = _resolved, ValidIntents = _valid,
+                Decisions = Size("strategy.jsonl") ?? Size("decisions.dag.zip") ?? Size("decisions.jsonl.gz") ?? Size("decisions.jsonl") ?? Size("live-decisions.jsonl"), Events = Size("events.jsonl") ?? Size("live-events.jsonl"), Ledger = Size("ledger.jsonl"), Commands = Size("commands.jsonl") },
+            Decisions = StrategyDecisions?.Invoke() ?? new { Requests = _requests, Resolved = _resolved, ValidIntents = _valid,
                 RevalidatedSelections = _selected, AppliedDecisions = _applied, Fallbacks = _resolved - _selected,
                 FallbackReasons = _fallback },
             RecentTicksPerSecond = recent,

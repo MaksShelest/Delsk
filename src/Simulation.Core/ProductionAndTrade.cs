@@ -24,7 +24,7 @@ public sealed partial class SimulationEngine
         {
             bool starting = e.Batch is null;
             int fullStaff = e.Definition.BuildingTypeId == "" ? e.Recipe.RequiredStaff : e.Definition.Capacity;
-            long required = ParallelWorkshops ? checked(e.Recipe.FullStaffTicks * 100) : checked(e.Recipe.FullStaffTicks * fullStaff);
+            long required = ParallelWorkshops ? checked(EconomyRules.Workshops!.BatchTicks(e.Recipe, e.Definition.Level, e.Completed) * 100) : checked(e.Recipe.FullStaffTicks * fullStaff);
             long id = e.Batch?.Id ?? _nextId;
             string hold = e.Batch?.Hold ?? $"batch:{id}";
             long previousWork = e.Batch?.WorkDone ?? 0;
@@ -41,6 +41,7 @@ public sealed partial class SimulationEngine
                 ? EconomyRules.Workshops!.Accrue(wageRate, paidStaff, e.PayrollRemainder)
                 : (checked(paidStaff * wageRate), 0);
             long newTotalEnergy = checked(e.EnergyPaid + energy);
+            var scrap=starting && asset!=null && SupplyProfile!=null ? Defects(asset,e.Recipe) : null;
             var consumed = starting ? e.Recipe.Ingredients.ToDictionary(i=>i.ItemId,i=>checked(_flows[i.ItemId].RecipeInput+i.Quantity),StringComparer.Ordinal) : null;
             bool complete = nextWork == required;
             if(complete && asset!=null)
@@ -59,6 +60,9 @@ public sealed partial class SimulationEngine
             if (starting)
             {
                 foreach(var ingredient in e.Recipe.Ingredients)tx.RemoveFreeStock(e.Input,ingredient.ItemId,ingredient.Quantity);
+                if (scrap!=null)
+                    foreach(var part in scrap.Where(x=>x.Quantity>0))
+                        tx.RemoveFreeStock(e.Input,part.Item,part.Quantity);
                 tx.ReserveCapacity(e.Output, hold, e.Recipe.OutputItem, e.Recipe.OutputQuantity);
             }
             var actor = _actors[e.Definition.OwnerId];
@@ -72,7 +76,7 @@ public sealed partial class SimulationEngine
             tx.Commit();
             if(asset!=null)
             {
-                asset.Points+=checked((int)(nextWork-previousWork));
+                asset.Points+=SupplyProfile==null?checked((int)(nextWork-previousWork)):100;
                 if(complete)Pack(asset,_buildings[asset.Id],e.Recipe.OutputItem,e.Recipe.OutputQuantity);
             }
             if (_flowsObserved is not null)
@@ -93,6 +97,19 @@ public sealed partial class SimulationEngine
                     _flows[ingredient.ItemId].RecipeInput = consumed![ingredient.ItemId];
                     ConsumeProvincialInput(actor.Id, ingredient.ItemId, ingredient.Quantity);
                     Emit("ProductionBatchStarted",actor.Id,id,ingredient.ItemId,ingredient.Quantity);
+                    if (scrap!=null)
+                    {
+                        var loss=scrap.Single(x=>x.Item==ingredient.ItemId);
+                        asset!.Scrap??=new(StringComparer.Ordinal);
+                        if(loss.Carry==0)asset.Scrap.Remove(loss.Item);
+                        else asset.Scrap[loss.Item]=loss.Carry;
+                        if(loss.Quantity>0)
+                        {
+                            _flows[loss.Item].RecipeInput+=loss.Quantity;
+                            ConsumeProvincialInput(actor.Id,loss.Item,loss.Quantity);
+                            Emit("DefectMaterial",actor.Id,id,loss.Item,loss.Quantity);
+                        }
+                    }
                 }
             }
             e.Batch!.WorkDone = nextWork; e.Batch.EnergyPaid = nextEnergy;
@@ -265,6 +282,7 @@ public sealed partial class SimulationEngine
 
     private readonly Dictionary<string,CapitalOffer> _budgetOwners = new(StringComparer.Ordinal);
 
+    private readonly Dictionary<string,long> _physicalTotals = new(StringComparer.Ordinal);
     private void ValidateBeforeHistory()
     {
         ValidateProductionContent();InvariantBoundary?.Invoke("ValidateProductionContent");ValidateStorage();InvariantBoundary?.Invoke("ValidateStorage");ValidateDemolition();InvariantBoundary?.Invoke("ValidateDemolition");ValidateWorkshops();InvariantBoundary?.Invoke("ValidateWorkshops");ValidateIndustryDevelopment();InvariantBoundary?.Invoke("ValidateIndustryDevelopment");ValidateDevelopmentBuildings();InvariantBoundary?.Invoke("ValidateDevelopmentBuildings");
@@ -288,10 +306,18 @@ public sealed partial class SimulationEngine
                 throw new InvalidOperationException("I08: completed job still active");
         }
         InvariantBoundary?.Invoke("actors");
+        _physicalTotals.Clear();
+        foreach (var inventory in _economy.Inventories.Values)
+        {
+            foreach (var (item,quantity) in inventory.Stock)
+                _physicalTotals[item]=checked(_physicalTotals.GetValueOrDefault(item)+quantity);
+            foreach (var lot in inventory.Overflow.Values)
+                _physicalTotals[lot.ItemId]=checked(_physicalTotals.GetValueOrDefault(lot.ItemId)+lot.Quantity);
+        }
         foreach (var flow in _flows.Values)
         {
             if (flow.ProvincialSupplied != _provincialTotals.GetValueOrDefault(flow.Id)) throw new InvalidOperationException($"I05: {flow.Id} provincial supply");
-            long physical = _economy.Inventories.Values.Aggregate(0L, (n, inv) => checked(n + inv.Count(flow.Id)+inv.Overflow.Values.Where(l=>l.ItemId==flow.Id).Sum(l=>l.Quantity)));
+            long physical = _physicalTotals.GetValueOrDefault(flow.Id);
             long expected = checked(flow.Initial + ImportQuantity(flow.Id) + flow.ProvincialSupplied + flow.Harvested + flow.Produced + ResearchStockDelta(flow.Id) - flow.RecipeInput - flow.FinalUse - flow.Exported - flow.ConstructionInput-flow.Lost+flow.ConstructionRecovered);
             if (physical != expected || expected < 0) throw new InvalidOperationException($"I05: {flow.Id} not conserved");
         }

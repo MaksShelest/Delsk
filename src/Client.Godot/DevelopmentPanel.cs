@@ -83,6 +83,20 @@ public partial class DevelopmentPanel : VBoxContainer
                     Layout(next.Footprint.Length,next.WorkshopSlots,next.InputCapacity,next.OutputCapacity)+"\n"+
                     PlayerText.Money(next.PriceMinor, _language)+" + "+string.Join(", ",next.Materials.Select(m=>PlayerText.Item(_language,m.ItemId)+" ×"+m.Quantity))+L(" · активных тиков "," · active ticks ")+next.ConstructionTicks+L(". Земля оплачивается отдельно. Материалы — со входа; новые места оснащаются отдельно.",". Land is paid separately. Materials come from input; new places need separate outfitting."))+"\n"+
                 (project is null?preparing?L("Подготовка: завершаются начатые партии; новые не запускаются.","Preparing: current batches finish; new batches do not start."):"":L("Стройка: осталось ","Construction: remaining ")+(project.CompletesTick-view.Tick)+L(" активных тиков. Отмена — в разделе сноса с расчётом возврата."," active ticks. Cancel through the demolition preview and recovery calculation."));
+            if (view.Economy?.Workshops is {IndustrialPace:>0} schedule)
+            {
+                _status.Text+="\n"+L("Опыт дают практика и продажи своей продукции.","Practice and selling your own output earn XP.");
+                if (next!=null)
+                {
+                    var r=_scenario.Recipes.Single(x=>x.Id==e.RecipeId);
+                    var products=next.UnlockedRecipes.Except(level.UnlockedRecipes).Select(id=>
+                        PlayerText.Item(_language,_scenario.Recipes.Single(x=>x.Id==id).OutputItem)).Distinct();
+                    _status.Text+="\n"+PlayerText.Item(_language,r.OutputItem)+L(" · полная бригада, тиков "," · ticks with full crew ")+
+                        schedule.BatchTicks(r,b.Level)+" → "+schedule.BatchTicks(r,next.Level)+L(" · осталось XP "," · XP needed ")+
+                        Math.Max(0,d.Rules.ExpansionThreshold(type.Id,next.Level)-xp.Total);
+                    if(products.Any())_status.Text+="\n"+L("Новые рецепты при нужном оснащении · ","New recipes with required equipment · ")+string.Join(", ",products);
+                }
+            }
             if(next is not null&&project is null)
             {
                 Button("prepare",preparing?L("Отменить подготовку (цеха останутся выключены)","Cancel preparation (workshops stay off)"):L("Подготовить к расширению","Prepare expansion"),new(preparing?ActionKind.CancelExpansionPreparation:ActionKind.PrepareEnterpriseExpansion,Building:b.Id));

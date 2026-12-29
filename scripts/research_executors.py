@@ -305,8 +305,19 @@ class Pool:
             alias='local-'+str(key[1])+'-'+key[0]
             while alias in self.items:
                 alias+='-'
-            source=dict(id=alias,url=r['endpoint'],slots=1,models={},loaded={},completed=0,provider=r['provider'])
+            requested=r.get('strategySlots') or 1
+            if type(requested) is not int or not 1<=requested<=8:return
+            source=dict(id=alias,url=r['endpoint'],slots=requested,models={},loaded={},completed=0,provider=r['provider'])
             self.items[alias]=source
+        if r.get('strategySlots') is not None:
+            # Привязка уже записана в плане. Другие профили, теги и шардирование
+            # внешнего сервера не меняем. Все миры делят один лимит на порт.
+            slots=r['strategySlots']
+            if (r['provider']=='openai' and source.get('provider')=='openai' and
+                    type(slots) is int and 1<=slots<=8 and not source.get('managed')):
+                source['slots']=min(source['slots'],slots)
+                yield source
+            return
         pin=self.policy['pins']
         target=(pin.get(grant['job']+'/'+actor) or pin.get(grant['job']) or pin.get(actor)
                 or self.assignments.get((r['token'],actor)))

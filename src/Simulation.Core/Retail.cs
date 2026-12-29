@@ -21,7 +21,7 @@ public static class TradeRules
             or ActionKind.CounterTrade or ActionKind.AcceptTrade or ActionKind.RejectTrade or ActionKind.SetLogisticsContract => !retail,
         _ => true
     };
-    public static int Slots(int level) => level == 4 ? 5 : level;
+    public static int Slots(int level, bool extra = false) => (level == 4 ? 5 : level) + (extra ? 1 : 0);
     public static int Pickup(int level) => 50 << (level - 1);
 }
 
@@ -44,17 +44,28 @@ public sealed record RetailView(ImmutableArray<Listing> Offers, ImmutableArray<R
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ProductCard> Cards=default)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public CityDevelopment? Development { get; init; }
+    public int Slots(int level) => TradeRules.Slots(level, Development?.ExtraShelf == true);
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public ImmutableArray<ConsumerSignal> ConsumerSignals { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public ImmutableArray<ConsumerOrder> ConsumerOrders { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public PublicKit? Kit { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public ImmutableArray<WholesaleView> Wholesale {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SupplyRules? Supply {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Cell? MunicipalOffice {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public ImmutableArray<PublicOrder> InstitutionalOrders { get; init; }
 }
 internal sealed record Counter(long Shop, long Buyer, long Inventory);
 internal sealed record RetailSave(Shelf[] Shelves, Receipt[] Waiting, Counter[] Counters, Need[] Demand, RouteRun[] Routes,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ProductCard[]? Cards=null);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ProductCard[]? Cards=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    WholesaleOrder[]? Wholesale=null);
 
 public sealed partial class SimulationEngine
 {
@@ -75,7 +86,7 @@ public sealed partial class SimulationEngine
 
     private RetailSave? SaveRetail() => !EconomyRules.FreeTrade ? null :
         new([..SortedShelves()], [.._waiting.Values], [.._counters.Values.OrderBy(x => x.Inventory)],
-            [..SortedNeeds()], [.._runs.Values.OrderBy(r => r.Id)], LiveMarket ? [..SortedCards()] : null);
+            [..SortedNeeds()], [.._runs.Values.OrderBy(r => r.Id)], LiveMarket ? [..SortedCards()] : null, SupplyProfile==null?null:[.._wholesale.Values]);
     private IEnumerable<Shelf> SortedShelves() => _shelves.Values.OrderBy(x => x.Shop).ThenBy(x => x.Item,StringComparer.Ordinal);
     private IEnumerable<Need> SortedNeeds() => _needs.Values.OrderBy(x => x.Buyer).ThenBy(x => x.Item,StringComparer.Ordinal);
 
@@ -84,6 +95,7 @@ public sealed partial class SimulationEngine
         if (EconomyRules.FreeTrade != (saved is not null)) throw new CheckpointException("InvalidTradeProfile");
         if (saved is null) return;
         if (LiveMarket != (saved.Cards!=null)) throw new CheckpointException("InvalidCommerceVersion");
+        RestoreWholesale(saved.Wholesale);
         foreach (var card in saved.Cards??[])
         {
             ValidateCard(_buildings[card.Shop],card);
@@ -98,7 +110,7 @@ public sealed partial class SimulationEngine
         {
             var inv = _economy.Inventories[c.Inventory];
             var shop = _buildings[c.Shop];
-            if (shop.Type.Kind != BuildingKind.Shop || inv.Owner != c.Buyer || inv.Position != shop.Position ||
+            if (shop.Type.Kind != BuildingKind.Shop && !(Living!=null && shop.Type.Kind==BuildingKind.Production) || inv.Owner != c.Buyer || inv.Position != shop.Position ||
                 inv.Occupied(_items) > TradeRules.Pickup(shop.Level) / 2 || shop.Owner == c.Buyer ||
                 _counters.Values.Any(other => other.Buyer == c.Buyer && other.Shop == c.Shop))
                 throw new CheckpointException("InvalidCounter");
@@ -111,7 +123,6 @@ public sealed partial class SimulationEngine
             RecordSale(e.EntityId,e.ItemId,e.Quantity,e.AmountMinor,e.Tick);
         ShopTurnoverMinor = _events.Where(e => e.Type == "ShopPurchase").Sum(e => e.AmountMinor);
         ValidateRetail();
-        ValidateRoutes();
     }
 
     private void ValidateRetail()
@@ -163,25 +174,29 @@ public sealed partial class SimulationEngine
         long forecast = b.Level < 4 ? 0 : (sold.Units * 120 / Math.Max(120, Tick + 1 - sold.Since));
         bool own = b.Owner == buyer;
         return new(own ? shelf : shelf with { Target = null, Pricing = null }, b.Owner,b.Position,b.Level,units,
-            shelf.Open && !own ? Math.Min(units,room / _items[shelf.Item].UnitVolume) : 0,
+            shelf.Open && !own ? stock.Fits(shelf.Item,units,_items[shelf.Item].UnitVolume,room) : 0,
             own ? paid : 0,own ? sold.Units : 0,own ? sold.Money : 0,own ? forecast : 0);
     }
+
+    private Need[]? _barrierDemand;
+    private IEnumerable<Need> DemandAtBarrier() => _controllerBatchView==null ? VisibleDemand() :
+        _barrierDemand ??= VisibleDemand().ToArray();
 
     public RetailView? RetailOf(ParticipantId id)
     {
         if (!EconomyRules.FreeTrade || !_actors.ContainsKey(id.Value)) return null;
         return new([.. SortedShelves().Where(s => s.Open || _buildings[s.Shop].Owner == id.Value).Select(s => ListingFor(s,id.Value))],
             [.. _waiting.Values.Where(r => r.Buyer == id.Value)],
-            [.. VisibleDemand().Select(n => n.Buyer == id.Value ? n : n with { Reserve = 0, ReservedUnits=0, Policy=null, FreightMinor=0 })],
+            [.. DemandAtBarrier().Select(n => n.Buyer == id.Value ? n : n with { Reserve = 0, ReservedUnits=0, Policy=null, FreightMinor=0 })],
             [.. _runs.Values.Where(r => r.Owner == id.Value).OrderBy(r => r.Id)],_town==null?default:[..Conditions(id)],SalesRemainder(id),_town==null?default:_town.Consumers!=null?AdvertisedNeeds():[..ResidentOrders(_town)],
-            LiveMarket ? PublicCards() : default) { Kit = KitView(), InstitutionalOrders = _town?.Facts?.Procurement?.Orders ?? default, ConsumerSignals = _consumerSignals, ConsumerOrders = _town?.Consumers?.Active ?? default };
+            LiveMarket ? PublicCards() : default) { Development=Policy?.Development, Supply=SupplyProfile, MunicipalOffice=SupplyProfile!=null && Policy is {Contracts:not ContractAccess.Disabled}?TownHall:null, Wholesale=WholesaleFor(id.Value), Kit = KitView(), InstitutionalOrders = _town?.Facts?.Procurement?.Orders ?? default, ConsumerSignals = _consumerSignals, ConsumerOrders = _town?.Consumers?.Active ?? default };
     }
 
     private void ValidateShelf(BuildingState b, Shelf s)
     {
         if (b.Type.Kind != BuildingKind.Shop || DemolitionInventory(b.Input) || !_items.ContainsKey(s.Item))
             throw new RuleViolation("NotAvailable");
-        if (!_shelves.ContainsKey((b.Id,s.Item)) && _shelves.Values.Count(v => v.Shop == b.Id) >= TradeRules.Slots(b.Level))
+        if (!_shelves.ContainsKey((b.Id,s.Item)) && _shelves.Values.Count(v => v.Shop == b.Id) >= TradeRules.Slots(b.Level,Policy?.Development?.ExtraShelf == true))
             throw new RuleViolation("AssortmentFull");
         if (s.Price is <= 0 or > 1000000000 ||
             s.Target is { } t && (b.Level < 2 || !t.Valid || !Automated && t.Keep!=0 || t.Units > _economy.Inventories[b.Input].Capacity / _items[s.Item].UnitVolume) ||
@@ -192,9 +207,34 @@ public sealed partial class SimulationEngine
     private void SetShelf(ActorState actor, GameAction a)
     {
         var b = OwnBuilding(actor,a.Building);
-        if(Automated&&!a.Enabled&&_runs.Values.Any(r=>r.Plan.Stops.Any(s=>s.Actions.Any(op=>!op.Load&&op.Inventory==b.Input&&op.Item==a.ItemId))))
-            throw new RuleViolation("RouteActive");
-        if (!a.Enabled && a.UnitPriceMinor == 0) _shelves.Remove((b.Id,a.ItemId));
+        bool flexible = Policy?.Development?.FlexibleRotation == true;
+        if (flexible && !a.Enabled && (b.Type.Kind!=BuildingKind.Shop || !_items.ContainsKey(a.ItemId)))
+            throw new RuleViolation("NotAvailable");
+        if (Automated && !a.Enabled)
+        {
+            var routes = _runs.Values.Where(r=>r.Plan.Stops.Any(s=>s.Actions.Any(op=>
+                !op.Load && op.Inventory==b.Input && op.Item==a.ItemId))).OrderBy(r=>r.Id).ToArray();
+            if (routes.Length > 0 && !flexible) throw new RuleViolation("RouteActive");
+            // У отдельного задания на подвоз есть собственный флаг. Оставляем
+            // запись для текущего рейса и его брони, отключаем следующий выезд.
+            if (flexible)
+            foreach (var line in _logistics.Values.Where(l=>l.Owner==actor.Id).OrderBy(l=>l.Id))
+            for (int i=0;i<line.Queue.Count;i++)
+            {
+                var job=line.Queue[i];
+                if (!job.Enabled || job.Delegated || job.Destination.Value!=b.Input || job.ItemId!=a.ItemId) continue;
+                line.Queue[i]=job with {Enabled=false};
+                Emit("TransportRouteSet",actor.Id,line.Id,a.ItemId,reason:"ShelfClosed");
+            }
+            foreach (var route in routes)
+            {
+                if (route.Finishing) continue;
+                // Не отменяем уже погруженный товар и не перекладываем его на полку мгновенно.
+                _runs[route.Vehicle] = route with {Finishing=true,Paused=false,Retry=0};
+                Emit("RouteFinishing",actor.Id,route.Id);
+            }
+        }
+        if (!a.Enabled && (flexible || a.UnitPriceMinor == 0)) _shelves.Remove((b.Id,a.ItemId));
         else
         {
             var shelf = new Shelf(b.Id,a.ItemId,a.UnitPriceMinor,a.Enabled,a.StockTarget,a.Pricing);
@@ -205,7 +245,7 @@ public sealed partial class SimulationEngine
         Emit("ShelfChanged",actor.Id,b.Id,a.ItemId,money:a.UnitPriceMinor,reason:a.Enabled ? "Open" : "Closed");
     }
 
-    private void BuyGoods(ActorState buyer, GameAction a, string? command)
+    private void BuyGoods(ActorState buyer, GameAction a, string? command,Inventory? truck=null)
     {
         if (!_shelves.TryGetValue((a.Building.Value,a.ItemId), out var s) || !s.Open) throw new RuleViolation("NotAvailable");
         RequireUncommitted(buyer.Id,s.Item);
@@ -218,18 +258,17 @@ public sealed partial class SimulationEngine
         bool direct = a.Enabled;
         if (direct)
         {
-            RequireIdle(buyer);
-            if (buyer.Position != shop.Position) throw new RuleViolation("NotAtLocation");
+            if(truck==null)RequireIdle(buyer);
+            if ((truck?.Position??buyer.Position) != shop.Position) throw new RuleViolation("NotAtLocation");
         }
-        else if (a.Quantity * _items[s.Item].UnitVolume > PickupSpace(shop,buyer.Id,out _))
+        else if (_economy.Inventories[shop.Input].Shipment(s.Item,a.Quantity,_items[s.Item].UnitVolume) > PickupSpace(shop,buyer.Id,out _))
             throw new RuleViolation("PickupFull");
         long next = _nextId, id = next++, amount = checked(a.Quantity * s.Price);
         var counter = _counters.Values.FirstOrDefault(c => c.Shop == s.Shop && c.Buyer == buyer.Id);
-        long dest = direct ? buyer.Inventory : counter?.Inventory ?? next++;
+        long dest = direct ? truck?.Id??buyer.Inventory : counter?.Inventory ?? next++;
         var tx = _economy.Begin(Tick);
         if (!direct && counter is null) tx.CreateInventory(dest,buyer.Id,shop.Position,TradeRules.Pickup(4));
-        tx.RemoveFreeStock(shop.Input,s.Item,a.Quantity);
-        tx.AddStock(dest,s.Item,a.Quantity);
+        tx.MoveStock(shop.Input,dest,s.Item,a.Quantity);
         var order=_needs.GetValueOrDefault((buyer.Id,s.Item));
         bool funded=order is {UntilTick:>0};
         if (funded)

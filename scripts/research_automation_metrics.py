@@ -106,6 +106,12 @@ class Automation:
                       'driverShortage','manualTicks','autoTicks','queue','wait','below20','legs','emptyCapacityDistance'):
                 if all(k in w for w in rows):
                     r[k]=sum(w[k] for w in rows)
+            if any(w.get('cargo') for w in rows):
+                for key in ('units','delivered118','work118','unknown'):
+                    r[key]=sum((w.get('cargo') or {}).get(key,0) for w in rows)
+                if r['delivered118'] and not r['unknown']:
+                    r['cyclesPer1000Volume118']=r['cycles']*1000/r['delivered118']
+                    r['payrollMinorPer1000Volume118']=r['payroll']*1000/r['delivered118']
             if r.get('distance'):
                 r['emptyShare']=r['empty']/r['distance']
             if r.get('potential'):

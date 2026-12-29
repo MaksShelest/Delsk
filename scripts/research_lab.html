@@ -5,7 +5,7 @@
 <nav aria-label="Лаборатория"><button data-page="overview" class="active" aria-current="page">Обзор</button><button data-page="new">Новое исследование</button><button data-page="queue">Очередь</button><button data-page="catalog">Результаты</button><button data-page="resources">Ресурсы</button><button data-page="models">Настройки</button></nav>
 <div class="sidebar-bottom"><p class="connection">● Локальная лаборатория</p>
 </div></aside>
-<main><header><span id="breadcrumb">Рабочее пространство / Исследования</span><details id="lab-state"><summary><strong id="host-version">Проверяю версию…</strong><span id="lab-defaults"></span></summary>
+<main><header><span id="breadcrumb">Рабочее пространство / Исследования</span><details id="lab-state"><summary><strong id="host-version">Проверяю версию…</strong><span id="lab-defaults"></span><span id="lab-selected"></span></summary>
 <div class="version-details"><p id="lab-warning" role="status" hidden></p><p id="lab-technical"></p>
 <button type="button" class="quiet" id="restart">Обновить лабораторию</button></div></details><button id="shutdown" class="quiet">Завершить работу</button></header><div id="error" role="alert" hidden></div><div id="notice" role="status" hidden></div>
 <section id="page-overview" class="page">
@@ -55,6 +55,51 @@
 <div class="form-grid" id="main-policies"><label>Экономическая модель<select id="city-profile"></select></label>
 <label>Интеллект NPC<select id="generation-main"></select></label><label>Карта мира<select id="city-map"></select></label></div>
 <p class="muted" id="generation-summary" aria-live="polite"></p>
+<fieldset id="city-trial" hidden><legend>Город 1.18–1.22 · условия сравнения</legend>
+<label class="inline"><input id="city-migration" type="checkbox" checked>Миграция по благополучию города. Снимите отметку для фиксированного населения</label>
+<label class="inline"><input id="city-extraShelf" type="checkbox" checked>Дополнительная позиция на каждом уровне лавки</label>
+<label class="inline"><input id="city-flexibleRotation" type="checkbox" checked>Снятие с продажи с хранением остатка и завершением рейса</label>
+<label class="inline"><input id="city-startingCart" type="checkbox" checked>Личная тележка на старте</label>
+<label id="city-strategy-setting" hidden>Решения V14
+<select id="city-strategy"><option value="H">H · Все изменения</option>
+<option value="E">E · Ассортимент и развитие лавки</option>
+<option value="F">F · Личные перевозки</option>
+<option value="G">G · Загрузка производства</option></select></label>
+<p class="muted">Для трёх предпринимателей задайте 2 NPC. В этом опыте на старте 200 жителей.</p></fieldset>
+<label id="industrial-mode" hidden>Промышленная прогрессия 1.17
+<select id="industrial-trial">
+<option value="F">F · Отраслевые циклы P4</option>
+<option value="P1">P1 · Базовое время ×1,5</option>
+<option value="P2">G · Базовое время ×2</option>
+<option value="P3">P3 · Базовое время ×3</option>
+<option value="H">H · P4, доступнее оснащение и уровни</option>
+</select></label>
+<label id="living-mode" hidden>Режим экономики 1.16
+<select id="living-trial">
+<option value="B">B · Снабженцы</option>
+<option value="K">K · Снабженцы с платными закупками</option>
+<option value="C">C · Автопарк и закупки</option>
+<option value="D" selected>D · Включая инвестиции V11</option>
+<option value="E">E · Единый остаток импорта</option>
+<option value="F">F · Умеренный дефицит 68%</option>
+<option value="G">G · Выраженный дефицит 45%</option>
+<option value="S">S · Сильный дефицит 30%</option>
+<option value="R">R · Общий рынок и региональный грант</option>
+<option value="T">T · Общий рынок и заказы компонентов</option>
+<option value="H">H · Грант и заказы компонентов</option>
+<option value="N">N · Как H без поиска новых отраслей</option>
+</select></label>
+<label id="production-mode" hidden>Длительность партии и ставка рабочих
+<select id="production-trial">
+<option value="">T100 · исходная ставка</option>
+<option value="T150-full">T150 · исходная ставка</option>
+<option value="T150-neutral">T150 · нейтральная 66,67%</option>
+<option value="T150-balanced">T150 · компромиссная 80%</option>
+<option value="T170-full">T170 · исходная ставка</option>
+<option value="T170-neutral">T170 · нейтральная 58,82%</option>
+<option value="T170-balanced">T170 · компромиссная 70%</option>
+</select></label>
+<label id="prepared-city" hidden><input type="checkbox" id="prepared-supply">Подготовленный город для 10 участников. В начале выданы 10 заводов III уровня, 11 линий, опыт, 10 грузовиков и 2 добывающие машины.</label>
 <details class="person" id="industry-options"><summary>Отрасли промышленности <span id="industry-count"></span></summary>
 <div class="npc-block"><p>Отметьте доступные стартовые специализации. Позднее можно строить предприятия любой отрасли.</p>
 <div id="support-110" hidden>
@@ -101,8 +146,12 @@
 <label>Сравнить<select id="generation-arms"></select></label></div>
 <p class="muted" id="generation-help">Индивидуальный выбор сохраняет настройки поведения. Гибрид и классические политики производства работают с V1.</p>
 <div id="commerce-settings" hidden>
-<label class="inline"><input id="commerce-direct" type="checkbox" checked>Прямые переговоры V6–V9</label>
+<label id="v18-bid-label" class="inline" hidden><input type="checkbox" id="v18-bid">Переговоры о самовывозе · V18 и V19 · эксперимент bid-v1</label>
+<label class="inline"><input id="commerce-direct" type="checkbox" checked>Прямые переговоры V6–V9 и bid-v1</label>
 <label class="inline"><input id="commerce-preorders" type="checkbox" checked>Предзаказы с доставкой</label>
+<label class="inline" id="announced-retail-setting" hidden><input id="commerce-announced-retail" type="checkbox">V12–V19 · учитывать объявления о крупных покупках при выкладке в лавке</label>
+<label class="inline" id="specialize-setting" hidden><input id="commerce-specialize" type="checkbox">V12–V19 · перед новой стройкой учитывать занятость владельца и сбыт действующих линий</label>
+<label class="inline" id="surplus-setting" hidden><input id="commerce-surplus" type="checkbox">V12–V17 (в V18 и V19 всегда) · приостанавливать выпуск при излишке запасов</label>
 <p class="muted">Участники V6–V9 сохраняют каталог при отключении переговоров. Для договоров поставки включите оба параметра.</p>
 <div id="forecast-settings" hidden>
 <label>Горизонт V9, периодов<input id="forecast-horizon" type="number" min="1" max="8" value="3"></label>
@@ -126,7 +175,51 @@
 <div id="balance-editor"></div>
 </details>
 <details class="design-group" id="group-model"><summary>Нейросети и подключения<span id="sum-model"></span></summary>
-<div class="form-grid"><label>Способ управления NPC<select id="city-management"><option value="algorithmic">Алгоритмический</option><option value="hybrid">Гибридный</option></select></label></div><div id="city-model-settings" hidden><h3>Нейросети и подключения</h3><p>Контролируемое исследование ожидает ответ модели в точке решения. В обычной новой игре NPC продолжают работу во время запроса.</p><div class="form-grid">
+<div class="form-grid"><label>Способ управления NPC<select id="city-management"><option value="algorithmic">Алгоритмический</option><option value="hybrid">Гибридный V1</option><option value="strategy">V18 и V19 · локальные модели</option></select></label></div><div id="v18-panel" hidden>
+<h3>Локальные модели · V18 и V19</h3>
+<p>Начните с контроля или короткой проверки на 1 000 тиков. В готовых планах 11 предпринимателей V18, экономика 1.21, Long Tract v3 и seed 42. Применение сбросит настройки мира. Для опыта с V19 смените поколение после применения плана.</p>
+<div class="toolbar"><select id="v18-preset" aria-label="Готовые планы V18">
+<option value="pure">Чистый V18</option><option value="one">1 с моделью</option><option value="two">2 с одной моделью</option>
+<option value="different">2 с разными моделями</option><option value="custom">Несколько с моделями</option>
+<option value="pair">Парное сравнение с V18</option></select>
+<button type="button" id="v18-apply">Применить план</button></div>
+<fieldset><legend>Basalt и другие локальные серверы</legend>
+<div class="form-grid">
+<label>Сохранённые профили<select id="v18-saved"><option value="">Новое подключение</option></select></label>
+<label>Имя профиля<input id="v18-name" maxlength="64" value="Локальный"></label>
+<label>Адрес и порт API<input id="v18-url" placeholder="http://127.0.0.1:8080/v1/" autocomplete="off"></label>
+<label>ID модели<input id="v18-model" list="v18-list" maxlength="120" autocomplete="off"><datalist id="v18-list"></datalist></label>
+<label>Таймаут с очередью, с<input id="v18-timeout" type="number" min="1" max="120" value="60"></label>
+<label>Общие слоты порта<input type="number" id="v18-slots" min="1" max="8" value="1"></label>
+</div>
+<details><summary>Параметры запроса и размещение</summary>
+<div class="form-grid">
+<label>Максимум токенов ответа<input type="number" id="v18-tokens" min="16" max="4096" value="512"></label>
+<label>Лимит контекста, байты UTF-8<input type="number" id="v18-context" min="1024" max="65536" value="16384"></label>
+<label>Температура<input id="v18-temp" type="number" step="0.05" min="0" max="2" value="0"></label>
+<label>Seed генерации, необязательно<input id="v18-seed" type="number" min="0" max="2147483647" value="42"></label>
+<label>Формат<select id="v18-format"><option value="json-schema">JSON Schema</option><option value="json-object">JSON Object</option><option value="prompt">По инструкции</option></select></label>
+</div>
+<p>Укажите фактическое размещение сервера, если оно известно. Можно отметить несколько карт. Веса распределяет сервер. Память карт учитывается отдельно.</p>
+<div id="v18-devices" class="check-grid"></div>
+</details>
+<div class="toolbar"><button type="button" id="v18-fetch" class="quiet">Список моделей</button>
+<button type="button" id="v18-test">Проверить генерацию</button>
+<button type="button" id="v18-save" class="quiet">Сохранить профиль</button>
+<button type="button" id="v18-auto" class="quiet">Подобрать по нагрузке GPU</button></div>
+<p id="v18-connection" role="status">Введите локальный адрес. Если список недоступен, укажите ID вручную. Начните с одного слота.</p>
+</fieldset>
+<div class="form-grid">
+<label>Синхронизация<select id="v18-timing"><option value="strict">Строгое исследование</option><option value="async">Асинхронный консультант</option></select></label>
+<label>Интервал, тиков<input id="v18-interval" type="number" value="500" min="1" max="100000"></label>
+<label>Срок ответа, тиков<input id="v18-ttl" type="number" value="300" min="1" max="100000"></label>
+<label>При ошибке<select id="v18-error"><option value="stop">Остановить</option><option value="continue">Продолжить с алгоритмом</option></select></label>
+</div>
+<p>В строгом режиме мир ждёт весь пакет. Стратег выбирает один из вариантов своего поколения, совет проходит дополнительную оценку выгоды. Асинхронные советы зависят от задержки.</p>
+<label class="inline"><input type="checkbox" id="v18-pair">Добавить контроль с тем же seed и составом</label>
+<fieldset><legend id="v18-count">Участники V18 и V19</legend><div class="form-grid" id="v18-roster"></div></fieldset>
+</div>
+<div id="city-model-settings" hidden><h3>Нейросети и подключения</h3><p>Контролируемое исследование ожидает ответ модели в точке решения. В обычной новой игре NPC продолжают работу во время запроса.</p><div class="form-grid">
 <label>Сохранённое подключение Ollama<select id="city-model-profile"><option value="">Своё подключение</option></select></label>
 <label>Провайдер<select id="city-provider"><option value="">Выберите провайдер</option><option value="openai">OpenAI-compatible / llama.cpp</option><option value="ollama">Ollama</option></select></label><label>Локальный адрес<input id="city-endpoint" placeholder="http://127.0.0.1:8080/"></label><label>ID модели<input id="city-model" list="city-ids" autocomplete="off"><datalist id="city-ids"></datalist></label></div><div class="toolbar"><button type="button" id="city-check-model">Обновить список</button><span id="city-model-status" role="status"></span></div>
 <p>Список даёт сервер по указанному адресу. Путь к весам обычно не нужен. Наличие ID в списке не подтверждает загрузку или успешный ответ модели.</p><fieldset><legend>NPC с гибридным управлением</legend><div class="check-grid" id="city-roster"></div><label hidden>ID гибридных NPC<input id="city-hybrid-actors"></label></fieldset>
@@ -142,6 +235,7 @@
 <label>Секунды<input id="city-limit" type="number" value="0" min="0" max="59"></label></div>
 <p id="city-timeout"></p><span id="city-budget-label" hidden></span>
 <details><summary>Сохранение результатов и состояния для 3D</summary><div class="form-grid">
+<label>Дневник решений<select id="city-diary"><option value="strategic">Стратегические решения</option><option value="extended">Расширенная диагностика</option><option value="off">Выключен</option></select></label>
 <label>Запись<select id="city-recording"><option value="brief">Краткая — итог без промежуточных срезов</option><option value="normal" selected>Обычная — показатели, события и графики</option><option value="detailed">Подробная — ещё и кадр мира на каждый тик</option></select></label><label>Интервал контрольных точек 3D, тики<input id="city-inspection-interval" type="number" min="1" placeholder="Только финал"></label>
 <label>Интервал восстановления Runner, тики<input id="city-recovery-interval" type="number" min="1" placeholder="Автоматически"></label>
 </div><p>Контрольные точки для 3D доступны при обычной записи. Подробная запись добавляет визуальные кадры каждого тика.</p></details><details><summary>Альтернативы и ограничения NPC</summary><div class="toolbar"><label class="inline"><input type="checkbox" id="city-trace">Записать проверки и оценки кандидатов</label></div><div class="form-grid"><label>Участник<input id="city-trace-actor" type="number" min="1" placeholder="Все"></label><label>Начальный тик<input id="city-trace-from" type="number" min="0" placeholder="0"></label><label>Конечный тик<input id="city-trace-to" type="number" min="0" placeholder="Итог"></label></div><p>До 50 000 строк или 16 МБ. Журнал доступен в результатах выбранной попытки.</p></details>
@@ -182,6 +276,7 @@
 <label>Готовое исследование<select id="preset"></select></label><label>Название / ID<input id="experiment-name" value="quick-check"></label><label>Карта<select id="map"></select></label><label>Режим<select id="mode"><option value="algorithmic">Алгоритмы</option><option value="hybrid">Алгоритмы + локальные модели</option></select></label>
 <label>Число тиков<input id="ticks" type="number" min="1" max="10000" value="120"></label><label>Seed через запятую<input id="seeds" value="42"></label><label>Повторов каждого seed<input id="repetitions" type="number" min="1" max="500" value="1"></label><label>Лимит всего прогона, секунд<input id="timeout" type="number" min="1" max="14400" placeholder="Выключен"></label>
 <label>Режим исследования<select id="advanced-research-mode"><option value="fast">Быстрый · без потиковой проверки</option><option value="scientific">Научный · полная проверка</option></select></label>
+<label>Дневник решений<select id="advanced-diary"><option value="strategic">Стратегические решения</option><option value="extended">Расширенная диагностика</option><option value="off">Выключен</option></select></label>
 <label>Запись<select id="recording"><option value="">Как в плане: кадры мира, без срезов экономики</option><option value="brief">Краткая</option><option value="normal">Обычная</option><option value="detailed">Подробная</option></select></label></div>
 <p id="preset-description" class="muted"></p><div class="callout" id="estimate"></div><details><summary>Изменяемые параметры — добавить свой фактор</summary><div class="toolbar"><select id="factor" aria-label="Фактор"></select><input id="factor-values" placeholder="Значения через запятую" aria-label="Значения фактора"><button id="add-factor">Добавить фактор</button></div><div id="factors"></div></details><div class="toolbar"><button id="queue">Добавить в очередь</button><span class="muted">Все сочетания проходят валидатор C#.</span></div></div>
 <div id="setup-members" class="panel setup-panel" hidden><div class="section-title"><div><h2>Участники одного мира</h2><p>Человек в headless-опыте не управляет хозяйством и голосует за себя.</p></div><label>NPC<input id="npc-count" type="number" min="1" max="15" value="3"></label></div><div id="members"></div><p class="muted">Права и проверки одинаковы. Выбор модели — отдельно для каждого NPC; общий слот запросов один.</p></div>
@@ -216,7 +311,7 @@
 </div>
 <progress id="export-progress" hidden max="100"></progress>
 <p role="status" id="analysis-status"></p><textarea id="analysis-text" aria-label="Текст отчёта" readonly hidden></textarea></details>
-<div class="tabs" id="detail-tabs"><button data-tab="overview" class="active">Обзор</button><button data-tab="hiring" hidden>Сводка найма</button><button data-tab="analysis">Экономика</button><button data-tab="npc">Участники</button><button data-tab="talks">Переговоры</button><button data-tab="neural">Работа нейросети</button><button data-tab="journal">Журналы</button><button data-tab="diagnostics">Диагностика</button><button data-tab="runs">Прогоны</button><button data-tab="world">Мир</button><button data-tab="files">Файлы и экспорт</button></div>
+<div class="tabs" id="detail-tabs"><button data-tab="overview" class="active">Обзор</button><button data-tab="hiring" hidden>Сводка найма</button><button data-tab="analysis">Экономика</button><button data-tab="npc">Участники</button><button data-tab="diary">Дневник решений</button><button data-tab="talks">Переговоры</button><button data-tab="neural">Работа нейросети</button><button data-tab="journal">Журналы</button><button data-tab="diagnostics">Диагностика</button><button data-tab="runs">Прогоны</button><button data-tab="world">Мир</button><button data-tab="files">Файлы и экспорт</button></div>
 <div id="detail-hiring" class="panel detail-panel" hidden><div id="hiring-report"></div><button id="hiring-download" hidden>Скачать журнал решений</button></div>
 <div id="detail-overview" class="panel detail-panel"><h2>Выбранная попытка</h2><div id="result-overview"></div></div>
 <div id="detail-runs" class="panel detail-panel" hidden><div id="runs"></div><div class="button-row"><button id="runs-prev">←</button><span id="runs-page"></span><button id="runs-next">→</button></div></div>
@@ -269,6 +364,22 @@
 <div class="toolbar"><button id="nn-copy-q">Запрос</button><button id="nn-copy-a">Ответ</button><button id="nn-copy-both">Скопировать оба</button><button id="nn-copy">Карточка Markdown</button></div>
 <div class="toolbar"><label><input id="nn-brief" type="checkbox">Кратко</label><button id="nn-md">Выборка Markdown</button><button id="nn-json">Выборка JSONL</button></div>
 </div>
+<div id="detail-diary" class="panel detail-panel" hidden>
+<div class="section-title"><h2>Дневник решений</h2><button id="diary-refresh">Обновить</button></div>
+<p id="diary-model" class="muted"></p>
+<form id="diary-filters"><div class="filter-grid">
+<label>Предприниматель<select name="actor"><option value="">Все NPC</option></select></label>
+<label>С тика<input type="number" min="0" name="from"></label><label>По тик<input type="number" min="0" name="to"></label>
+<label>Категория<select name="category"><option value="">Все категории</option></select></label>
+<label>Товар<input name="item" placeholder="мебель"></label><label>Предприятие<input type="number" min="1" name="plant"></label>
+<label>Текст или код<input name="search" type="search" maxlength="160" placeholder="Нет полки, NoSlot…"></label>
+<label>Порядок<select name="order"><option value="desc">Сначала новые</option><option value="asc">Сначала ранние</option></select></label>
+</div><div class="toolbar"><label><input name="refused" type="checkbox" value="true"> Только отказы</label>
+<label><input name="issues" type="checkbox" value="true"> Проблемы и простои</label>
+<button type="submit" class="primary">Показать</button><button type="reset">Сбросить</button></div></form>
+<p id="diary-status" role="status"></p><div id="diary-feed"></div>
+<div class="toolbar"><button id="diary-back" disabled>Назад</button><button id="diary-more" disabled>Дальше</button></div>
+</div>
 <div id="detail-journal" class="panel detail-panel" hidden><div class="toolbar"><select id="journal-kind" aria-label="Категория"><option value="events">События</option><option value="decisions">Решения NPC</option><option value="candidate-trace">Альтернативы и ограничения NPC</option><option value="models">Запросы и ответы моделей</option></select><input id="journal-actor" placeholder="ID участника" aria-label="Фильтр участника" type="number" min="1"><input id="journal-tick" placeholder="Тик" aria-label="Фильтр по тику" type="number" min="0"><input id="journal-search" placeholder="Поиск по записи" aria-label="Поиск в журнале"><label class="inline"><input id="journal-important" type="checkbox">Только проблемы</label><button id="journal-load">Показать</button></div><div id="journal"></div><button id="journal-more" hidden>Следующая страница</button></div>
 <div id="detail-npc" class="panel detail-panel" hidden><div id="npc-report"></div><section id="actor-card" hidden></section></div>
 <div id="detail-diagnostics" class="panel detail-panel" hidden><div id="diagnostics"></div><pre id="diagnostics-log"></pre></div>
@@ -319,4 +430,4 @@
 <div id="rs-diagnostics"></div></article>
 </section>
 <section id="page-models" class="page" hidden><div class="page-title"><div><span class="eyebrow">МОДЕЛИ И ПОДКЛЮЧЕНИЯ</span><h1>Настройки лаборатории</h1><p>Профили экономики и подключения локальных моделей.</p></div><button type="button" data-page="profiles">Профили экономики</button></div><div class="panel"><h2>Нейросети и подключения</h2><p>Здесь сохраняются профили Ollama. Совместимый с OpenAI локальный сервер задаётся при создании опыта «Экономика города».</p><div class="form-grid"><label>Название профиля<input id="model-name" value="Локальная модель"></label><label>Адрес Ollama<input id="model-endpoint" value="http://127.0.0.1:11434/"></label><label>Имя модели<input id="model-tag" value="qwen3.5:4b" list="installed-models"><datalist id="installed-models"></datalist></label><label>Таймаут запроса, секунд<input id="model-timeout" type="number" min="1" max="120" value="30"></label></div><div class="toolbar"><button id="scan-models">Показать установленные</button><button id="save-model" class="primary">Сохранить профиль</button></div><p id="model-status" class="muted"></p></div><div id="model-profiles" class="cards"></div></section>
-<footer>Delsk · исследовательское пространство <span>Все игровые правила выполняет C# Simulation.Core</span></footer></main></div><script src="/research_lab.js"></script><script src="/research_lab_eta.js"></script><script src="/research_lab_industries.js"></script><script src="/research_lab_policies.js"></script><script src="/research_lab_design.js"></script><script src="/research_lab_actor.js"></script><script src="/research_lab_science.js"></script><script src="/research_lab_commerce.js"></script><script src="/research_lab_automation.js"></script><script src="/research_lab_exports.js"></script><script src="/research_lab_quick.js"></script></body></html>
+<footer>Delsk · исследовательское пространство <span>Все игровые правила выполняет C# Simulation.Core</span></footer></main></div><script src="/research_lab.js"></script><script src="/research_lab_eta.js"></script><script src="/research_lab_industries.js"></script><script src="/research_lab_policies.js"></script><script src="/research_lab_strategy.js"></script><script src="/research_lab_design.js"></script><script src="/research_lab_diary.js"></script><script src="/research_lab_actor.js"></script><script src="/research_lab_science.js"></script><script src="/research_lab_commerce.js"></script><script src="/research_lab_automation.js"></script><script src="/research_lab_exports.js"></script><script src="/research_lab_quick.js"></script></body></html>

@@ -1,0 +1,7 @@
+item,busy,paidSignal,recordedBread,offer,reason,attendance,spare,displaced,net,competitors,unproven,ownUse,outsideMinor,capitalMinor,capitalReserve,travel,exposure,paidMinor,cashDeltaMinor,newSector,chosen,id,payback
+gravel,True,10,0,Diversify,OwnerCapacity,104,0,1734,40302,0,0,0,0,40715,4016,2700,3000,180000,24000,,,,
+gravel,False,10,0,Diversify,Feasible,104,660,1734,40302,0,0,0,0,40715,4016,720,3000,180000,24000,materials,Diversify,0,2490
+flour,True,10,0,Vertical,OwnerCapacity,104,0,1734,9567,0,0,3,921,36956,4887,2700,3000,180000,24000,,Product,101,18
+flour,False,10,0,Vertical,Feasible,104,660,1734,9567,0,0,3,921,36956,4887,720,3000,180000,24000,,Product,101,18
+flour,True,120,120,Vertical,OwnerCapacity,104,0,2167,16451,0,0,40,659,36956,4887,2700,3000,180000,24000,,,,
+flour,False,120,120,Vertical,Feasible,104,660,2167,16451,0,0,40,659,36956,4887,720,3000,180000,24000,food,Vertical,0,5365

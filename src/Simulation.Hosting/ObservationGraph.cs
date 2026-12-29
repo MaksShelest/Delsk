@@ -67,15 +67,21 @@ internal sealed class ObservationGraph
         var names = new string[count];
         int i = 0;
         foreach (var field in value.EnumerateObject()) names[i++] = field.Name;
+        return _lastShape[count] = Shape(names);
+    }
+    internal int Shape(string[] names)
+    {
         string key = JsonSerializer.Serialize(names);
-        if (!_shapes.TryGetValue(key, out shape))
+        if (!_shapes.TryGetValue(key, out int shape))
         {
             shape = Shapes.Count;
             Shapes.Add(names);
             _shapes.Add(key, shape);
         }
-        return _lastShape[count] = shape;
+        return shape;
     }
+    internal int AddRecord(int shape, int[] ids) => Branch(1,shape,ids);
+
     private int Add(JsonElement value)
     {
         if (value.ValueKind == JsonValueKind.Array)

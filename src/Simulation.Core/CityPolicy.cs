@@ -2,6 +2,13 @@ using System.Collections.Immutable;
 
 namespace Simulation.Core;
 
+// Параметры фиксируются в сценарии. null оставляет правила уже начатых партий.
+public sealed record CityDevelopment(bool ExtraShelf = true, bool FlexibleRotation = true, bool StartingCart = true);
+
+public sealed record MigrationReading(long Tick, long Initial, long Before, long? Maximum, bool Enabled,
+    int Employment, int Purchasing, int Food, int Other, int Fiscal, int Roads, int Score, int Smoothed,
+    int Potential, int Rate, long Carry, long Change, string Reason);
+
 public enum ContractAccess { Disabled, Recovery, Always }
 
 public sealed record DurableLimit(string Item, int Quantity);
@@ -17,6 +24,8 @@ public sealed record CityPolicy(
     int DurablePeriod = 1000, long DurableBudgetMinor = 85000, int SmoothingTicks = 1500,
     int CrisisTicks = 1500, int MinimumEmployment = 65, int MinimumSupply = 67)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CityDevelopment? Development { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ProcurementRules? Institutions { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -69,7 +78,7 @@ public sealed record CityAccounts
     public long Crisis { get; set; }
     public long MigrationCarry { get; set; }
     public int Rate { get; set; }
-    public long RemoteCapacity { get; init; }
+    public long RemoteCapacity { get; set; }
     public long[] MunicipalCapacity { get; init; } = [];
     internal CityAccounts Copy() => this with
     {
@@ -96,11 +105,23 @@ public sealed record CityAccounts
 public sealed partial class SimulationEngine
 {
     private CityPolicy? Policy => EconomyRules.Industry?.City?.Policy;
+    // Измерение только последней проверки. Не меняет мир и не читается контроллером.
+    public MigrationReading? ResearchMigration { get; private set; }
+
+    private void ResizeCivicJobs(long population)
+    {
+        if (Policy is not { Development: not null, Migration: true }) return;
+        var seats = EconomyRules.Industry!.Split(population);
+        var state = _town!.Facts!;
+        state.RemoteCapacity = seats[0];
+        Array.Copy(seats, 1, state.MunicipalCapacity, 0, 3);
+    }
+
     private int WageFactor => EconomyRules.Workshops?.WagePercent ?? 100;
 
     private long CrewCost(EmploymentGroup g, int count, long? wage = null) =>
-        checked((long)(((Int128)(wage ?? g.Wage) * count * WageFactor + g.CrewRemainder) / 100));
-    private long CrewBudget(long nominal) => checked((long)(((Int128)nominal * WageFactor + 99) / 100));
+        WorkshopRules.CrewPayroll(checked((wage ?? g.Wage) * count), WageFactor, g.CrewRemainder);
+    private long CrewBudget(long nominal) => WorkshopRules.CrewPayroll(nominal, WageFactor, 99);
 
     // После успешного платежа. Резервирование само по себе временем работы не считается.
     private void RecordCrew(EmploymentGroup g, int count)
@@ -181,15 +202,23 @@ public sealed partial class SimulationEngine
         int smooth = state.Scores.Sum()/state.Scores.Length;
         state.Crisis = smooth < p.Thresholds[^2] ? state.Crisis+step : 0;
         int rate = p.MigrationPerMille[p.Thresholds.Count(x => x > smooth)];
-        if (!p.Migration || rate < 0 && state.Crisis < p.CrisisTicks ||
-            rate > 0 && (employment < p.MinimumEmployment || food < p.MinimumSupply || available <= 0 ||
-            _population >= Labor.MaximumPopulation)) rate = 0;
+        int potential = rate;
+        string reason = !p.Migration ? "Disabled" :
+            rate < 0 ? state.Crisis < p.CrisisTicks ? "ShortCrisis" : "Crisis" :
+            _population >= Labor.MaximumPopulation ? "PopulationCap" :
+            employment < p.MinimumEmployment ? "BelowEmployment" :
+            food < p.MinimumSupply ? "Food" : available <= 0 ? "Treasury" :
+            rate == 0 ? "Welfare" : "Growth";
+        if (reason is not ("Growth" or "Crisis")) rate = 0;
         state.Rate = rate;
-        state.MigrationCarry += _population * rate * step;
-        long change = state.MigrationCarry / 1_000_000;
-        state.MigrationCarry %= 1_000_000;
-        // Выбывают только свободные жители. Вакансии зафиксированы при создании города.
-        return Math.Clamp(change,-Math.Min(_population-1, FreeResidents),
+        Int128 total = state.MigrationCarry + (Int128)_population * rate * step;
+        // Выбывают только незанятые. Отсечённый пределом поток не создаёт очередь переселенцев.
+        long change = (long)Int128.Clamp(total / 1_000_000, -Math.Min(_population-1, FreeResidents),
             (Labor.MaximumPopulation ?? long.MaxValue) - _population);
+        state.MigrationCarry = (long)(total % 1_000_000);
+        if (rate != 0 && change == 0) reason = rate < 0 && FreeResidents == 0 ? "NoFreeResidents" : "Fraction";
+        ResearchMigration = new(Tick,_config.Population,_population,Labor.MaximumPopulation,p.Migration,
+            employment,purchasing,food,other,fiscal,roads,score,smooth,potential,rate,state.MigrationCarry,change,reason);
+        return change;
     }
 }

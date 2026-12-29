@@ -1,0 +1,2 @@
+continuous,replica,tick,stateHash,fields,prefixBytes,pending,journalRows,prefixSha256
+resume20,Resume10,20000,c6b1fde90c673423e0a2d7507395e74808e97c8fcbb964d91035c81e420e3d5d,"[""stateHash"",""observedTicks"",""industrial"",""vehicles"",""movement"",""motionStart"",""cartTicks""]",38345986,1350,89588,d8c5ca5d41614d9cae58e886f9995576c99abdd42361131a9ca9358822cb26b7

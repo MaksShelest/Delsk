@@ -1,0 +1,35 @@
+InvalidOperationException: expected Cell { X = 98, Z = 10 } -> Cell { X = 56, Z = 21 }, found Cell { X = 98, Z = 10 } -> Cell { X = 56, Z = 20 } length 53 tick=22088 line=4596 owner=8 truck=0 trip=29532 state=FetchingEmpty prepared=22087 item=stone goods=1998 location=Cell { X = 56, Z = 21 } loading=Cell { X = 56, Z = 21 } end=Cell { X = 98, Z = 10 } home=Cell { X = 98, Z = 10 } isEquipment=True 22081.WagesPaid:12049.
+22081.EnergyPaid:12049.
+22081.WagesPaid:1295.
+22081.EnergyPaid:1295.
+22082.LogisticsWagesPaid:29435.
+22082.WagesPaid:12049.
+22082.EnergyPaid:12049.
+22082.WagesPaid:1295.
+22083.MovementArrived:29520.
+22083.LogisticsWagesPaid:29435.
+22083.WagesPaid:12049.
+22083.EnergyPaid:12049.
+22083.IndustryExperienceEarned:29525.food Production|22083.ProductionCompleted:29525.flour
+22083.WagesPaid:1295.
+22083.EnergyPaid:1295.
+22084.VehicleBoarded:1999.
+22084.CommandAccepted:0.
+22084.LogisticsWagesPaid:29435.
+22084.WagesPaid:1295.
+22084.EnergyPaid:1295.
+22085.MovementStarted:29529.
+22085.CommandAccepted:0.
+22085.LogisticsWagesPaid:29435.
+22085.WagesPaid:1295.
+22086.LogisticsInputReceived:29435.plank
+22086.FreightUnitsReceived:29435.plank
+22086.LogisticsWagesPaid:29435.
+22086.LogisticsTripCompleted:29435.plank
+22086.WagesPaid:1295.
+22086.EnergyPaid:1295.
+22087.LogisticsJobDispatched:29532. transport:1998:1158:stone|22087.LogisticsTripPrepared:29532.stone
+22087.WagesPaid:1295.
+22088.TrafficCellEntered:1999. 56,20>56,21|22088.WagesPaid:1295.
+22088.EnergyPaid:1295.
+22088.LogisticsWagesPaid:29532.

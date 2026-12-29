@@ -1,0 +1,5 @@
+world,start,end,bread,demand,localUnits,importUnits,noMoney,noStock,tooDear,pct,items,served
+N42,50000,60000,1,9146,6483,1399,917,305,19,70.883,9,bread=4989 milk=762 cheese=334 pastry=138 plank=125 curd=91 cream=31 furniture=7 spare=6
+N42,50000,60000,0,3902,1494,1269,830,272,17,38.288,8,milk=762 cheese=334 pastry=138 plank=125 curd=91 cream=31 furniture=7 spare=6
+N42,60000,70000,1,10057,6926,1868,838,395,50,68.867,9,bread=5761 cheese=370 milk=326 pastry=139 cream=114 curd=101 plank=80 glass=21 spare=14
+N42,60000,70000,0,4261,1165,1868,810,395,39,27.341,8,cheese=370 milk=326 pastry=139 cream=114 curd=101 plank=80 glass=21 spare=14

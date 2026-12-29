@@ -7,6 +7,11 @@ public sealed partial class SimulationEngine
     private void SetSupplyPolicy(ActorState actor, CommandEnvelope command)
     {
         var action = command.Action;
+        if (action.Mandate is {} mandate)
+        {
+            SetDelegation(actor, command, mandate);
+            return;
+        }
         if (ContinuousSupply is not { LocalOrders: true } ||
             !_enterprises.TryGetValue(action.Enterprise.Value, out var enterprise) ||
             enterprise.Definition.OwnerId != actor.Id || Demolished(action.Enterprise.Value))
@@ -18,7 +23,7 @@ public sealed partial class SimulationEngine
             RequireTradingAccess(actor.Id);
             if (DemolitionInventory(enterprise.Input)) throw new RuleViolation("PreparingDemolition");
             if (!ProductionUses(enterprise, action.ItemId)) throw new RuleViolation("IncompatibleRecipe");
-            if (action.Supply is not { Valid: true }) throw new RuleViolation("InvalidSupplyPolicy");
+            if (action.Supply?.ValidFor(ForecastSupply)!=true) throw new RuleViolation("InvalidSupplyPolicy");
             if (old?.Policy == action.Supply) return;
         }
         else if (old is null) throw new RuleViolation("NotAvailable");
@@ -57,13 +62,14 @@ public sealed partial class SimulationEngine
     {
         foreach (var e in _enterprises.Values)
         {
+            if (e.Delegation is {} work) ValidateDelegation(e, work);
             if (e.SupplyPlans.IsEmpty) continue;
             if (ContinuousSupply is not { LocalOrders: true } || Demolished(e.Definition.Id))
                 throw new InvalidOperationException("Unexpected supply plan");
             string? last = null;
             foreach (var plan in e.SupplyPlans)
             {
-                if (plan.Policy is not { Valid: true } || !ProductionUses(e, plan.ItemId) ||
+                if (plan.Policy?.ValidFor(ForecastSupply)!=true || !ProductionUses(e, plan.ItemId) ||
                     string.CompareOrdinal(last, plan.ItemId) >= 0 ||
                     plan.OfferId != 0 && (!_buyOffers.TryGetValue(plan.OfferId, out var offer) ||
                         offer.View.Buyer.Value != e.Definition.OwnerId || offer.View.DestinationInventory.Value != e.Input ||
@@ -158,7 +164,7 @@ public sealed partial class SimulationEngine
                 unit.Group.PendingWage ?? unit.Group.Wage);
             if (EconomyRules.Workshops?.CyclePercent is not null)
             {
-                cost += ((Int128)recipe.RequiredStaff * EconomyRules.Workshops.Rate100(wage) * recipe.FullStaffTicks + 99) / 100
+                cost += ((Int128)recipe.RequiredStaff * EconomyRules.Workshops.Rate100(wage) * EconomyRules.Workshops.BatchTicks(recipe, unit.Definition.Level, unit.Completed) + 99) / 100
                     + recipe.EnergyPerBatchMinor;
                 continue;
             }
@@ -172,8 +178,44 @@ public sealed partial class SimulationEngine
 
     // Свободные единицы и уже направленный товар считаются по одному разу, в том числе
     // при частичной приёмке. Место для других компонентов и зарплату нельзя потратить дважды.
+    private StockForecast ForecastFor(EnterpriseState e, EnterpriseState line, long ticks, long lead,
+        ContinuousSupplyRules rules, int target, EnterpriseMandate? mandate)
+    {
+        var r=line.Recipe;
+        var output=_economy.Inventories[e.Output];
+        long room=(output.Capacity-output.Occupied(_items)-output.Incoming)/_items[r.OutputItem].UnitVolume/r.OutputQuantity;
+        var input=_economy.Inventories[e.Input];
+        room=Math.Min(room,input.Capacity/r.Ingredients.Sum(i=>i.Quantity*_items[i.ItemId].UnitVolume));
+        if (room<=0 || line.Reason=="NoMoney" || (line.Group.PendingWage??line.Group.Wage)<=0) return default;
+        if (target>0) return new(0,room,Math.Min(target,1+(lead+rules.ReviewTicks-1)/ticks+rules.SafetyBatches),Math.Min(target,room));
+        if (mandate?.Target is {} goal && goal.Recipe==r.Id && goal.Until>Tick)
+            return new(goal.Until-Tick,room,Math.Min(room,goal.Reorder),Math.Min(room,goal.Batches));
+
+        long owner=e.Definition.OwnerId;
+        long unsold=output.Free(r.OutputItem);
+        long ordered=_deliveryContracts.Where(c=>c.Supplier.Value==owner && c.ItemId==r.OutputItem &&
+            c.ClosedTick==null && c.DeadlineTick>Tick+ticks).Sum(c=>Math.Min(c.UnprovidedQuantity,
+                (c.DeadlineTick-Tick)/ticks*r.OutputQuantity));
+        long sales=0;
+        foreach (var shelf in _shelves.Values)
+        {
+            var b=_buildings[shelf.Shop];
+            if (b.Owner!=owner || shelf.Item!=r.OutputItem) continue;
+            unsold+=_economy.Inventories[b.Input].Free(r.OutputItem);
+            var paid=_sold.GetValueOrDefault((b.Id,r.OutputItem));
+            if (shelf.Open) sales+=paid.Units*250/Math.Max(120,Tick+1-paid.Since);
+        }
+        // При отсутствии прогноза владельца ориентируемся на оборот полок
+        // и срок подвоза. Само предложение опта не является обязательством.
+        long due=Math.Max(0,ordered-unsold);
+        long demand=Math.Max(0,Math.Max(sales,((lead+rules.ReviewTicks)/ticks+1)*r.OutputQuantity)-unsold);
+        long evidence=mandate is {Planned:true} ? (demand+r.OutputQuantity-1)/r.OutputQuantity : room;
+        return StockForecast.Calculate(ticks,lead,rules.ReviewTicks,mandate?.Stock??StockMode.Standard,
+            evidence,room,long.MaxValue,(due+r.OutputQuantity-1)/r.OutputQuantity,safety:rules.SafetyBatches);
+    }
+
     private SupplyEstimate EstimateSupply(EnterpriseState e, string item, int target, long lead,
-        ContinuousSupplyRules rules, long ignoreOffer = 0, StockTarget? stockTarget = null)
+        ContinuousSupplyRules rules, long ignoreOffer = 0, StockTarget? stockTarget = null, EnterpriseMandate? mandate = null)
     {
         var inventory = _economy.Inventories[e.Input];
         long available = inventory.Free(item);
@@ -212,10 +254,20 @@ public sealed partial class SimulationEngine
             long units = recipe.Ingredients.Single(i => i.ItemId == item).Quantity;
             int rate = EconomyRules.Workshops!.Productivity(unit.Group.Headcount, recipe);
             // При отсутствии бригады ориентируемся на штатную, а не на нулевую скорость.
-            long ticks = (long)Int128.Min(long.MaxValue, ((Int128)recipe.FullStaffTicks * 100 - 1) / (rate > 0 ? rate : 100) + 1);
+            long ticks = (long)Int128.Min(long.MaxValue, ((Int128)EconomyRules.Workshops.BatchTicks(recipe, unit.Definition.Level, unit.Completed) * 100 - 1) / (rate > 0 ? rate : 100) + 1);
             long duringTransit = (lead + rules.ReviewTicks - 1) / ticks + 1;
-            long threshold = Math.Min(12, duringTransit + rules.SafetyBatches);
-            int batches = target == 0 ? (int)Math.Min(12, threshold + 1) : target;
+            if (PlansSeries(mandate))
+            {
+                var forecast=ForecastFor(e,unit,ticks,lead,rules,target,mandate);
+                desired+=(Int128)forecast.Target*units;
+                trigger+=(Int128)forecast.Reorder*units;
+                batch+=units;
+                shortest=Math.Min(shortest,ticks);
+                continue;
+            }
+            long limit = ForecastSupply ? long.MaxValue : 12;
+            long threshold = Math.Min(limit, duringTransit + rules.SafetyBatches);
+            long batches = target == 0 ? Math.Min(limit, threshold + 1) : target;
             desired += (Int128)batches * units;
             trigger += (Int128)Math.Min(batches, threshold) * units;
             batch += units;

@@ -81,7 +81,8 @@ public sealed class TrafficRecoveryTests
         Assert.NotNull(active.Trip);
 
         // Переносим только разрешённую телеметрию рейса на карту с физическими полосами.
-        var s = new GameSession(new(SustainableEconomyTests.World()));
+        var world = SustainableEconomyTests.World();
+        var s = new GameSession(new(world with { Economy=world.Economy! with { NonBlockingTraffic=false } }));
         I2Fixture.Move(s,new(19,0));
         s.AdvanceTo(s.Engine.Tick+120);
         var o = s.Engine.ObserveController(new(1),true);
@@ -103,6 +104,8 @@ public sealed class TrafficRecoveryTests
             Economics=rules with { EnterpriseSupply=rules.EnterpriseSupply! with { IndustrialPlanning=true } },
             Roads=roads with { OwnTraffic=[departure] }, OwnLogistics=[active]
         };
+        Assert.NotEqual("ClearFreightStop",NpcEconomyG1Tests.Controller(1).Decide(industrial with
+            { Map=industrial.Map with { NonBlockingTraffic=true } },[]).Goal);
         var away = NpcEconomyG1Tests.Controller(1).Decide(industrial, []);
         Assert.Equal("ClearFreightStop",away.Goal);
         Assert.NotEqual(departure.Path[2],Assert.Single(away.Actions).Target);
@@ -221,6 +224,32 @@ public sealed class TrafficRecoveryTests
     }
 
     [Fact]
+    public void OwnerHaulStopsCountingAtBlockedDestinationWithoutRecordingAnArrival()
+    {
+        var (s,_)=I2Fixture.Car();
+        Cell stop=new(15,1);
+        I2Fixture.Move(s,stop,2);
+        var haul=new OwnerHaul();
+        long sequence=s.Engine.EventsSince(0).Last().Sequence;
+        s.StateSampled+=world=>
+        {
+            var delta=s.Engine.EventsSince(sequence);
+            haul.Observe(s.Engine,world,delta,[]);
+            if (delta.Length>0) sequence=delta[^1].Sequence;
+        };
+        Start(s,(1,stop));
+        Assert.Equal(1,haul.Moves);
+        Finish(s);
+        Assert.Equal(1,haul.InterruptedLegs);
+        Assert.False(haul.Current[1].Moving);
+        Assert.Equal(0,haul.Trips);
+        long elapsed=haul.Moves;
+        s.AdvanceTo(s.Engine.Tick+20);
+        Assert.Equal(elapsed,haul.Moves);
+        Assert.NotEqual(stop,Person(s,1).Position);
+    }
+
+    [Fact]
     public void OccupiedDestinationDoesNotAcquireAnArrivalOrKeepBusyForever()
     {
         var (s,car) = I2Fixture.Car();
@@ -276,9 +305,11 @@ public sealed class TrafficRecoveryTests
     [Theory]
     [InlineData(42)]
     [InlineData(89)]
-    public void FourCarsBreakCircularWaitAtIntersection(ulong seed)
+    public void FourCarsBreakCircularWaitAtIntersection(ulong seed) =>
+        ExerciseIntersection(I2Fixture.Definition(offroad:true),seed);
+
+    internal static void ExerciseIntersection(ScenarioDefinition d,ulong seed)
     {
-        var d = I2Fixture.Definition(offroad:true);
         Cell[] square = [new(35,2),new(36,2),new(36,3),new(35,3)];
         // Полоса поперечной улицы даёт законный выход вокруг уже занятых конечных точек.
         Cell[] crossing = [..Enumerable.Range(34,5).Select(x=>new Cell(x,4)),

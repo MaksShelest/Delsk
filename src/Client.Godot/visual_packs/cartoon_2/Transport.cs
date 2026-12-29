@@ -26,7 +26,7 @@ public static partial class WorldArt
                 Axles(.652f,.16f,.266f);
                 Windows(.268f,.375f,-.112f,.299f);
                 break;
-            case "muravey70":
+            case "sputnik_mini" or "muravey70":
                 Axles(.67f,.12f,-.32f,.32f);
                 Windows(.261f,.346f,-.424f,.216f);
                 break;

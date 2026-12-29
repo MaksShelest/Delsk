@@ -1,0 +1,15 @@
+world,decision,actor,tick,plant,item,receiver,measured,matching,routes,service,vehicle,trips,reason,trip,cargo,units,state
+G42,56321,1,14493,1317,wood,1152,0,0,,1382,,199,ReturningInput,19633,wood,4,ReturningInput
+G42,56321,1,14493,1317,wood,1152,0,0,,5234,4645,2,UserPaused,,,,
+G42,173149,5,32982,1359,wood,1192,0,0,,2149,,226,FetchingEmpty,46991,wood,4,FetchingEmpty
+G42,173149,5,32982,1359,wood,1192,0,0,,10495,7489,180,UserPaused,,,,
+G42,179476,5,33950,1359,wood,1192,0,0,,2149,,238,FetchingEmpty,48254,wood,8,FetchingEmpty
+G42,179476,5,33950,1359,wood,1192,0,0,,10495,7489,181,UserPaused,,,,
+G42,360350,1,60078,1317,wood,1152,0,0,,1382,,835,ReturningInput,81277,wood,8,ReturningInput
+G42,360350,1,60078,1317,wood,1152,0,0,,5234,4645,2,UserPaused,,,,
+G42,379766,1,62849,1317,wood,1152,0,0,,1382,,880,FetchingEmpty,84841,wood,4,FetchingEmpty
+G42,379766,1,62849,1317,wood,1152,0,0,,5234,4645,2,UserPaused,,,,
+G100,53290,1,13408,1346,wood,1205,0,0,18406,2784,,182,ReturningInput,19057,wood,4,ReturningInput
+G100,54164,1,13607,1346,wood,1205,0,0,18406,2784,,185,FetchingEmpty,19398,wood,4,FetchingEmpty
+G100,55010,1,13787,1346,wood,1205,0,0,18406,2784,,187,SupplyCovered,,,,
+G100,55010,1,13787,1346,wood,1205,0,0,18406,19459,17018,1,UserPaused,,,,

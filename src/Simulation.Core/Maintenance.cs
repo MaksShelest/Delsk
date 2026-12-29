@@ -3,7 +3,12 @@ using System.Collections.Immutable;
 namespace Simulation.Core;
 
 public sealed record ConditionView(long Id,string Kind,long Inventory,int Condition,int Efficiency,long Warning,
-    ImmutableArray<PartView> Parts,long Distance,long Work);
+    ImmutableArray<PartView> Parts,long Distance,long Work)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public ImmutableArray<WearRequirement> WearInputs { get; init; }
+}
+public sealed record WearRequirement(long Workshop,string Recipe,MaterialCost Required);
 public sealed record PartView(string Item,long Stock,long Used,long Due,long Ticks);
 internal sealed record ServiceRecord(long Id,string Kind,long Bay)
 {
@@ -19,7 +24,15 @@ internal sealed record ServiceRecord(long Id,string Kind,long Bay)
     public int Points {get;set;}
     public int Duty {get;set;}
     public long Boxes {get;set;}
-    internal ServiceRecord Copy()=>this with {Meter=[..Meter],Used=[..Used],Packed=[..Packed]};
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public long WearRemainder {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int Load {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<string,int>? Scrap {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Warned {get;set;}
+    internal ServiceRecord Copy()=>this with {Meter=[..Meter],Used=[..Used],Packed=[..Packed],Scrap=Scrap==null?null:new(Scrap,StringComparer.Ordinal)};
 }
 
 public sealed partial class SimulationEngine
@@ -35,7 +48,7 @@ public sealed partial class SimulationEngine
         long bay=_nextId++;
         bool shop=b.Type.Kind==BuildingKind.Shop;
         var tx=_economy.Begin(Tick);
-        tx.CreateInventory(bay,b.Owner,b.Position,shop?200:48);
+        tx.CreateInventory(bay,b.Owner,b.Position,shop?200:SupplyProfile?.BayCapacity??48);
         tx.Commit();
         ServiceRecord row=new(b.Id,shop?"shop":"plant",bay);
         _service.Add((false,b.Id),row);
@@ -47,21 +60,39 @@ public sealed partial class SimulationEngine
             _service.Add((true,id),m=new(id,_equipment.ContainsKey(id)?"machine":"vehicle",0));
         return m;
     }
-    private ServiceRecord[] SaveService()=>[.._service.Values.OrderBy(x=>x.Kind,StringComparer.Ordinal).ThenBy(x=>x.Id).Select(x=>x.Copy())];
+    // Одинаковая очерёдность списания из общего запаса нужна и в живом мире,
+    // и после загрузки. Состав меняется только при добавлении и восстановлении.
+    private ServiceRecord[] _orderedService=[];
+    private ServiceRecord[] ServiceOrder()
+    {
+        if (_orderedService.Length!=_service.Count)
+            _orderedService=[.._service.Values.OrderBy(x=>x.Kind,StringComparer.Ordinal).ThenBy(x=>x.Id)];
+        return _orderedService;
+    }
+    private ServiceRecord[] SaveService()=>[..ServiceOrder().Select(x=>x.Copy())];
     private void RestoreService(ServiceRecord[] saved)
     {
-        _service.Clear();_bays.Clear();
+        _service.Clear();_bays.Clear();_orderedService=[];
         foreach(var state in saved)
         {
             var r=state.Copy();
             if(r.Damage is <0 or >Scale||r.Meter.Length!=4||r.Meter.Any(x=>x<0)||r.Used.Length!=4||
                r.Used.Any(x=>x<0)||r.Packed.Length!=PackItems.Length||r.Packed.Any(x=>x<0)||r.Repair<0||r.Warning<0||r.Points!=0)
                 throw new CheckpointException("InvalidMaintenanceMeter");
+            if (r.Kind=="plant" && SupplyProfile!=null)
+            {
+                if(r.WearRemainder<0 || r.WearRemainder>=200L*EconomyRules.Industry!.WearTicks ||
+                    r.Load<0 || r.Repair>=EconomyRules.Industry!.RepairTicks ||
+                    r.Scrap?.Any(x=>!_items.ContainsKey(x.Key) || x.Value is <=0 or >=100)==true)
+                    throw new CheckpointException("InvalidPlantWear");
+                if(r.Scrap!=null)r.Scrap=new(r.Scrap,StringComparer.Ordinal);
+            }
+            else if(r.WearRemainder!=0||r.Load!=0||r.Warned||r.Scrap!=null)throw new CheckpointException("UnexpectedPlantWear");
             if(r.Bay!=0)
             {
                 var b=_buildings[r.Id];var inv=_economy.Inventories[r.Bay];
                 if(inv.Owner!=b.Owner||inv.Position!=b.Position||inv.Id==b.Input||inv.Id==b.Output||
-                    r.Kind!=(b.Type.Kind==BuildingKind.Shop?"shop":"plant")||inv.Capacity!=(r.Kind=="shop"?200:48))
+                    r.Kind!=(b.Type.Kind==BuildingKind.Shop?"shop":"plant")||inv.Capacity!=(r.Kind=="shop"?200:SupplyProfile?.BayCapacity??48))
                     throw new CheckpointException("InvalidMaintenanceBay");
                 _bays.Add(r.Bay,r);
             }
@@ -74,14 +105,15 @@ public sealed partial class SimulationEngine
     }
     private bool BayAccepts(ServiceRecord r,string item)=>r.Kind=="plant"?item=="box"||Parts.Contains(item):
         _buildings[r.Id].Type.Levels.Skip(1).SelectMany(l=>l.Materials).Any(m=>m.ItemId==item);
-    private static int EfficiencyOf(ServiceRecord r)=>r.Damage switch
+    private int EfficiencyOf(ServiceRecord r)=>SupplyProfile!=null && r.Kind=="plant"
+        ? SupplyRules.Efficiency((int)(r.Damage/1000)) : r.Damage switch
     {
         <=1000000=>100,<=2500000=>97,<=5000000=>90,<=7500000=>80,_=>65
     };
     public static int ServiceUnits(int index,int level)=>Math.Max(0,level-index);
-    private static long Denominator(ServiceRecord r,IndustrialRules p)=>r.Kind switch
+    private long Denominator(ServiceRecord r,IndustrialRules p)=>r.Kind switch
     {
-        "plant"=>Scale,"vehicle"=>800L*p.TruckDistance*100,_=>p.MachineTicks*100L
+        "plant"=>SupplyProfile is {} rules?rules.ServiceDenominator():Scale,"vehicle"=>800L*p.TruckDistance*100,_=>p.MachineTicks*100L
     };
     public ConditionView[] Conditions(ParticipantId actor)
     {
@@ -101,9 +133,13 @@ public sealed partial class SimulationEngine
                 string item=Parts[i];
                 long stock=b==null?0:_economy.Inventories[r.Bay].Free(item)+_economy.Inventories[b.Input].Free(item);
                 long rate=units*(mobile?r.Kind=="vehicle"?800L*p.VehicleUse:p.MineUse:100L*p.PlantUse);
+                if (r.Kind=="plant" && SupplyProfile!=null) rate=units*(long)(r.Load==0?200:r.Load);
                 info.Add(new(item,stock,r.Used[i],r.Meter[i]/den,rate==0?-1:Math.Max(0,((stock+1)*den-r.Meter[i])/rate)));
             }
-            list.Add(new(r.Id,r.Kind,r.Bay,(int)((Scale-r.Damage)/1000),EfficiencyOf(r),r.Warning,[..info],r.Distance,r.Work));
+            list.Add(new ConditionView(r.Id,r.Kind,r.Bay,(int)((Scale-r.Damage)/1000),EfficiencyOf(r),r.Warning,[..info],r.Distance,r.Work)
+            {
+                WearInputs=WearInputs(r)
+            });
         }
         return [..list];
     }
@@ -141,7 +177,7 @@ public sealed partial class SimulationEngine
         if(Tick==0)return;
         foreach(var id in _vehicles.Keys)MobileService(id);
         foreach(var id in _equipment.Keys)MobileService(id);
-        foreach(var r in _service.Values)
+        foreach(var r in ServiceOrder())
         {
             if(r.Kind=="shop")continue;
             int use=r.Kind switch {"plant"=>p.PlantUse,"vehicle"=>p.VehicleUse,_=>p.MineUse};
@@ -152,6 +188,7 @@ public sealed partial class SimulationEngine
                 var b=_buildings[r.Id];
                 if(Demolished(b.Id))continue;
                 owner=b.Owner;store=r.Bay;backup=b.Input;
+                if(SupplyProfile!=null) {ServicePlant(b,r,p,den);continue;}
                 // 20% постоянной части, при 50 очках выполненной работы расход равен норме.
                 activity=20+160L*r.Points/100;
                 r.Work+=r.Points;r.Points=0;

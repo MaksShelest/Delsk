@@ -1,0 +1,87 @@
+{
+  "implementation": "76a9257ca4e1b66fa504c219e7b0c48d25688dd5",
+  "checks": {
+    "release": {
+      "suite": "supply",
+      "status": "succeeded",
+      "testsPassed": 22,
+      "testPartitions": [
+        {
+          "file": "tests-supply-0.trx",
+          "passed": 12,
+          "timeout_seconds": 120,
+          "started_at": "2026-12-24T11:34:53.961646+00:00",
+          "exit_code": 0,
+          "elapsed_seconds": 64.533,
+          "finished_at": "2026-12-24T11:35:58.494986+00:00"
+        },
+        {
+          "file": "tests-supply-1.trx",
+          "passed": 9,
+          "timeout_seconds": 120,
+          "started_at": "2026-12-24T11:35:58.591332+00:00",
+          "exit_code": 0,
+          "elapsed_seconds": 69.704,
+          "finished_at": "2026-12-24T11:37:08.295873+00:00"
+        },
+        {
+          "file": "tests-supply-2.trx",
+          "passed": 1,
+          "timeout_seconds": 120,
+          "started_at": "2026-12-24T11:37:08.341947+00:00",
+          "exit_code": 0,
+          "elapsed_seconds": 82.237,
+          "finished_at": "2026-12-24T11:38:30.579173+00:00"
+        }
+      ],
+      "scope": "Exhaustive ordinary unit phase; runner checks are a separate required gate"
+    },
+    "developer": {
+      "suite": "supply",
+      "status": "succeeded",
+      "testsPassed": 22,
+      "testPartitions": [
+        {
+          "file": "tests-supply-0.trx",
+          "passed": 12,
+          "timeout_seconds": 180,
+          "started_at": "2026-12-24T11:35:21.364035+00:00",
+          "exit_code": 0,
+          "elapsed_seconds": 72.281,
+          "finished_at": "2026-12-24T11:36:33.645075+00:00"
+        },
+        {
+          "file": "tests-supply-1.trx",
+          "passed": 9,
+          "timeout_seconds": 180,
+          "started_at": "2026-12-24T11:36:33.736953+00:00",
+          "exit_code": 0,
+          "elapsed_seconds": 77.709,
+          "finished_at": "2026-12-24T11:37:51.445795+00:00"
+        },
+        {
+          "file": "tests-supply-2.trx",
+          "passed": 1,
+          "timeout_seconds": 180,
+          "started_at": "2026-12-24T11:37:51.501039+00:00",
+          "exit_code": 0,
+          "elapsed_seconds": 104.07,
+          "finished_at": "2026-12-24T11:39:35.571390+00:00"
+        }
+      ],
+      "release_negative_build": "expected rejection",
+      "scope": "Developer variant; ordinary release/client metadata checked separately"
+    }
+  },
+  "adjacentXunit": 122,
+  "ciTools": 52,
+  "researchLab": 244,
+  "browserTicks": 240,
+  "godot": [
+    "Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org",
+    "",
+    "SUPPLY_PROBE_OK ru 1059 171",
+    "SUPPLY_PROBE_OK en 1059 171"
+  ],
+  "identicalScenarioFiles": 43
+}

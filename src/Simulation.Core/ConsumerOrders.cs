@@ -142,7 +142,8 @@ public sealed partial class SimulationEngine
                 held += Reassign(town,surplus,k,Math.Max(0,left*cap-held));
                 ceiling = Math.Min(cap,held);
             }
-            long limit = Math.Min(door ?? long.MaxValue, ceiling);
+            long limit = Living is {SharedMarket:true} && door!=null && _imports[order.Item].Remaining<left
+                ? ceiling : Math.Min(door ?? long.MaxValue, ceiling);
             var offers = shelves[order.Item].Select(x => new GoodsOffer(x, ListingFor(x,0).Units,index))
                 .Where(x => x.Left > 0).ToArray();
             var random = new DeterministicRandom(unchecked(_config.Seed ^ (ulong)order.Id ^ (ulong)Tick*0x9E3779B97F4A7C15UL));
@@ -176,7 +177,7 @@ public sealed partial class SimulationEngine
                     Emit("ConsumerDeadline",entity:order.Id,item:order.Item,quantity:left,reason:"Time");
                 if (left > 0 && Tick >= order.Expires && door is {} price && price <= ceiling)
                 {
-                    imported = Math.Min(left,held/price);
+                    imported = HouseholdStock(order.Item,Math.Min(left,held/price));
                     if (imported > 0)
                     {
                         ImportForResidents(town,order.Item,k,imported,price);
@@ -187,7 +188,12 @@ public sealed partial class SimulationEngine
                 }
                 long priceLimit = town.Facts == null ? ceiling :
                     Portion(_items[order.Item].BasePriceMinor,EconomyRules.CityDemand!.PricePercent);
-                if (door <= priceLimit || held == paid || offers.Any(o => o.Left > 0 && o.Shelf.Price <= limit))
+                if (Living is {SharedMarket:true} && door<=priceLimit && _imports[order.Item].Remaining==0)
+                {
+                    absent=Math.Min(left,(held-paid)/door.Value);
+                    money=left-absent;
+                }
+                else if (door <= priceLimit || held == paid || offers.Any(o => o.Left > 0 && o.Shelf.Price <= limit))
                     money = left;
                 else if (door > priceLimit || offers.Any(o => o.Left > 0)) dear = left;
                 else absent = left;

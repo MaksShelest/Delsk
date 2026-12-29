@@ -2,7 +2,7 @@ using Agents.Algorithmic;
 using Simulation.Core;
 using Simulation.Hosting;
 
-// Окно текущей попытки. Публичный остаток полки и частный запас цеха — разные показатели.
+// Окно от первого доступного измерения. Публичный остаток полки и частный запас цеха — разные показатели.
 // Замеры после команд принадлежат только отчёту и никогда не передаются контроллерам.
 internal sealed class MarketMeasurements : IDisposable
 {
@@ -24,10 +24,31 @@ internal sealed class MarketMeasurements : IDisposable
         }
     }
 
-    internal MarketMeasurements(GameSession session)
+    internal sealed record Counter(long Actor,string Goal,string Item,string Stage,long Count);
+    internal sealed record Snapshot(long FromExclusive,long Omitted,Counter[] Counts,OpportunitySample[] Opportunities);
+
+    internal Snapshot Capture()=>new(_start,_omitted,[.._counts.Select(x=>new Counter(x.Key.Actor,
+        x.Key.Goal,x.Key.Item,x.Key.Stage,x.Value))],[.._examples.Values]);
+
+    internal MarketMeasurements(GameSession session,Snapshot? saved=null)
     {
         _session=session;
-        _start=session.Engine.Tick;
+        _start=saved?.FromExclusive??session.Engine.Tick;
+        if (saved!=null)
+        {
+            if (_start<0 || _start>session.Engine.Tick || saved.Omitted<0 ||
+                saved.Counts is not {Length:<=Limit} || saved.Opportunities is not {Length:<=512})
+                throw new InvalidDataException("RecoveryMarketMismatch");
+            _omitted=saved.Omitted;
+            foreach (var c in saved.Counts)
+                if (c is null || c.Count<=0 || c.Goal==null || c.Item==null || c.Stage==null ||
+                    !_counts.TryAdd((c.Actor,c.Goal,c.Item,c.Stage),c.Count))
+                    throw new InvalidDataException("RecoveryMarketCounter");
+            foreach (var e in saved.Opportunities)
+                if (e.Tick<_start || e.Tick>session.Engine.Tick || e.CandidateAction==null || e.RejectionReason==null ||
+                    !_examples.TryAdd((e.Participant,e.CandidateAction,e.RejectionReason),e))
+                    throw new InvalidDataException("RecoveryMarketExample");
+        }
         _sequence=session.Engine.HistoryCounts.Events;
         session.VisitControllers(c=>{ if (c is EntrepreneurController v)
         {
@@ -80,7 +101,7 @@ internal sealed class MarketMeasurements : IDisposable
         _session.VisitControllers(c=>
         {
             if (c is EntrepreneurController v && v.Memory.Market is {} m)
-                rows.Add(new {Actor=v.Actor.Value,m.Style,m.Stats,m.History,m.Active,m.Companion,Operations=v.Memory.Enterprise,Adaptive=v.Memory.Trade?.Stats,Examples=v.Memory.Trade?.Examples});
+                rows.Add(new {Actor=v.Actor.Value,m.Style,m.Stats,m.History,m.Active,m.Companion,v.Memory.Production,Operations=v.Memory.Enterprise,Adaptive=v.Memory.Trade?.Stats,Examples=v.Memory.Trade?.Examples});
         });
         return [..rows];
     }

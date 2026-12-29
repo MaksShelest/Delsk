@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DELSK · Экономика 1.15 · E6.7.12</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4ef;color:#162e35;font:16px/1.5 system-ui,sans-serif}
+main,header>div{max-width:1180px;padding:24px;margin:auto}header{background:#102e36;color:#fff}
+small,footer,p{color:#485f64}header p{color:#dbebe8;max-width:820px}header b{font-size:.83rem;color:#91dbbc;letter-spacing:.13em}
+h1{font-size:clamp(29px,4vw,47px);letter-spacing:-.03em;line-height:1.04;margin:16px 0}
+h2{font-size:1.2rem;margin:0 0 10px}p{margin:.65em 0}main{display:grid;gap:18px}
+section,nav{background:#fff;border:1px solid #dfe6dc;border-radius:14px;padding:20px;min-width:0}
+nav,.tabs,.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}nav{justify-content:space-between}
+button,select{cursor:pointer;background:white;color:#163943;border:1px solid #bac9c5;border-radius:8px;font:inherit;padding:8px 12px}
+button[aria-pressed=true]{background:#10594f;color:white;border-color:#10594f}
+.chart{margin:20px 0 12px;display:grid;grid-template-columns:175px auto 110px;gap:15px 10px;align-items:center}
+.bar{display:flex;height:23px;background:#edf2f0;border-radius:5px;overflow:hidden}
+.f0{background:#14786a}.f1{background:#edb353}.f2{background:#5376b5}.f3{background:#788a89}
+i{display:inline-block;width:11px;height:11px;margin-right:5px;border-radius:2px}.legend{font-size:.86rem}
+.num,td,th{font-variant-numeric:tabular-nums;text-align:right}.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:10px 12px;border-bottom:1px solid #e3ebe9;font-size:.92rem}
+td:first-child,th:first-child{text-align:left;padding-left:0}th{font-size:.82rem;color:#39565d}
+tr.model{background:#f2f4ef}td.loss{color:#9e3326}footer{font-size:.88rem}label{font-weight:550}
+@media(max-width:670px){main,header>div{padding:12px}nav,section{padding:13px}.chart{grid-template-columns:106px 1fr 72px;font-size:.8rem;gap:9px 5px}button,select{font-size:.9rem}main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header><div><b>DELSK　 /　 E6.7.12</b><h1>Кому продаёт город</h1>
+<p>С V9E жители тратят больше у местных продавцов, но получают меньше товаров. Импорт обеспечивает основную часть регулярных покупок. Казна зависит от разовых поступлений.</p></div></header>
+<main><nav><div class="tabs" aria-label="Горизонт в тиках">
+<button data-time="6000">6 000 тиков</button><button data-time="24000">24 000</button><button data-time="50000">50 000</button></div>
+<label>Подробнее　<select id="arm"></select></label></nav>
+<section><h2>Продажи предпринимателей, монеты</h2>
+<div class="legend"><span><i class="f0"></i>Жителям и учреждениям</span><span><i class="f1"></i>Между владельцами</span><span><i class="f2"></i>Экспорт</span></div>
+<div class="chart" id="chart"></div><small id="note"></small>
+<div id="totals" class="scroll"></div><p id="model"></p></section>
+<section><h2 id="detail"></h2><div id="seeds" class="scroll"></div>
+<p>Доля местного спроса, удовлетворённого на месте, и общее покрытие рассчитаны в единицах регулярной корзины. Изменение казны учитывает все проводки. Регулярное сальдо исключает разовые статьи.</p></section>
+<section><h2>Результат владельца за минуту</h2><div id="industry" class="scroll"></div>
+<p>По стартовому направлению. Денежные гранты вычтены. Личный результат после инвестиций учитывает только минуты занятости. Сопоставьте с 10 монетами за минуту оплаченной муниципальной смены.</p></section>
+<section><h2>Самостоятельные действия</h2><div id="actions" class="scroll"></div>
+<small>Суммы за все миры выбранной группы. Этапы одной сделки могут попадать в несколько строк. Направленные испытания исключены.</small></section>
+<footer>Long Tract v3 · 10 предпринимателей · 60 тиков в минуте. R — 80 жителей, остальные группы — 200. Основные миры E и P воспроизведены на seed 42 с окончательным кодом. Длинные обычные прогоны — c1c62840, подготовленный — e8b284c4. Источники и все определения входят в отчёт E6.7.12.</footer></main>
+<script>
+const d=/*DATA*/null;
+const q=id=>document.getElementById(id);
+const labels={R:'1.14 · V9',A:'1.15 · V9',E:'1.15 · V9E',P:'1.15 · V9E с активами'};
+const sectors={dairy:'Молочная',food:'Пищевая',materials:'Стройматериалы',metallurgy:'Металлургия',woodworking:'Деревообработка',chemical:'Химия',machinery:'Машиностроение',electronics:'Электроника'};
+const money=(n,p=2)=>n==null||n===''?'—':Number(n).toLocaleString('ru-RU',{maximumFractionDigits:p,minimumFractionDigits:p});
+const fmt=(x,k)=>k.map(v=>money(x[v]));
+function table(id,head,rows){
+ const t=document.createElement('table');
+ for(const [i,row] of [head,...rows].entries()){
+  const tr=t.insertRow();if(row[0]==='Модель')tr.className='model';
+  row.forEach(v=>{const cell=document.createElement(i?'td':'th');cell.textContent=v;
+    if(String(v).startsWith('-'))cell.className='loss';tr.append(cell)})
+ }
+ q(id).replaceChildren(t)
+}
+let time='6000';
+function show(t){
+ time=t;document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.time===t)));
+ const ids=({'6000':'RAEP','24000':'EP','50000':'E'})[t].split('');
+ const old=q('arm').value;q('arm').replaceChildren(...ids.map(a=>new Option(labels[a],a)));
+ q('arm').value=ids.includes(old)?old:'E';
+ const rows=ids.map(a=>d.means.find(r=>r.group===a+t)),top=Math.max(...rows.map(r=>+r.npc));
+ q('chart').replaceChildren();
+ for(const r of rows){
+   const name=document.createElement('span');name.textContent=labels[r.group[0]];
+   const bar=document.createElement('div');bar.className='bar';
+   [+r.residents + +r.municipality,+r.b2b,+r.exports].forEach((value,i)=>{
+     const segment=document.createElement('div');segment.className='f'+i;segment.style.width=100*value/top+'%';segment.title=money(value);bar.append(segment)
+   });
+   const total=document.createElement('strong');total.className='num';total.textContent=money(r.npc,0);
+   q('chart').append(name,bar,total)
+ }
+ q('note').textContent='Каждая полоса — средний город за выбранный срок. Масштаб задан максимальным наблюдаемым оборотом на этом горизонте.';
+ const result=rows.map(r=>[labels[r.group[0]],r.count,...fmt(r,['npc','internal','b2b','exports','coverage','local','delta','recurring'])]);
+ const target=t==='6000'?[56059,29671,10302,26387,95.59,77.50,789]:t==='24000'?[225548,120001,40418,105547,93.65,73.53,3504]:null;
+ if(target)result.push(['Модель','—',...target.map(x=>money(x)),'—']);
+ table('totals',['Группа','Миров','Оборот','Внутри','Из них B2B','Экспорт','Покрыто, %','Местное, %','Δ казны','Регулярное сальдо'],result);
+ q('model').textContent=target?'Расчётный ориентир относится к подготовленному городу. Доходы от продаж отражены один раз.':'Продолжение с тика 20 000. Первые 24 000 сверены с отдельным проходом.';
+ select()
+}
+function select(){
+ const a=q('arm').value,g=a+time;
+ const detailed=time!=='6000' && !(time==='24000'&&a==='E');
+ const rows=(detailed?d.trajectory:d.worlds).filter(r=>r.world.startsWith(a+'-')&&r.world.endsWith('-'+time+'-fast'));
+ q('detail').textContent=labels[a]+(detailed?' · накопительно, seed 42':' · по отдельным мирам');
+ table('seeds',[detailed?'Тик':'Seed','Оборот','Внутри','B2B','Покрыто, %','Местное, %','Казна','После вложений'],
+ rows.map(r=>[detailed?r.tick:r.seed,...fmt(r,['npc','internal','b2b','coverage','local','treasury',detailed?'after':'afterInvestment'])]));
+ table('industry',['Отрасль','До вложений','После','Лично','Загрузка, %','Без сырья, %','Пустая касса'],
+ d.industries.filter(r=>r.group===g).map(r=>[sectors[r.sector],...fmt(r,['operating','after','personal','working','noInputs']),r.broke]));
+ const v=d.actions.find(r=>r.group===g);
+ table('actions',['Событие','Количество'],Object.entries({WholesaleOffered:'Оптовые предложения',WholesaleAccepted:'Подписанные договоры',WholesaleSale:'Оплаченные отборы',pickup:'Выдачи самовывозом',truckBuys:'Из них погрузки в машину',combined:'Совмещённые поездки владельца',multiLoad:'Рейсы с разными загрузками',repeatBuying:'Назначения повторной закупки',ShelfReplenished:'Автопополнения полок',GoodsPacked:'Упаковка',timelyIssues:'Списания обслуживания до долга',InstitutionPurchase:'Покупки учреждений',joint:'Оплаченные совместные комплекты'}).map(([k,name])=>[name,v[k]]))
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.time));q('arm').onchange=select;show('6000')
+</script></html>

@@ -11,6 +11,8 @@ internal sealed class OwnerHaul
     public long Backhauls { get; set; }
     public long EmptyReturns { get; set; }
     public long Legs { get; set; }
+    public long InterruptedLegs { get; set; }
+    public long InterruptedTrips { get; set; }
     public long Volume { get; set; }
     public long Capacity { get; set; }
     public long Small { get; set; }
@@ -67,7 +69,7 @@ internal sealed class OwnerHaul
 
     public object Summary() => new
     {
-        Trips, Combined, Stops, Tasks, Backhauls, EmptyReturns, Legs, Volume, Capacity, Small,
+        Trips, Combined, Stops, Tasks, Backhauls, EmptyReturns, Legs, InterruptedLegs, InterruptedTrips, Volume, Capacity, Small,
         LoadedLegs, Units, Distance, Empty, Work, Potential, LoadTicks, UnloadTicks, ContractTicks,
         PaidWaitTicks, RepeatedStops, NoPath, Opens, Moves, TripsWithoutTask, Mixed, Replans,
         Refused, Buying, Selling, Packed, Parcels, EmptyShelfSamples, ShelfSamples, Failures
@@ -84,7 +86,9 @@ internal sealed class OwnerHaul
             if (j.Unloading) UnloadTicks++;
             if (j.Contracts>0) ContractTicks++;
             if (j.Sale) PaidWaitTicks++;
-            if (j.Moving) Moves++;
+            // Срез после шага совпадает с IndustrialMeasurements, включая
+            // первый тик и ещё незавершённое плечо на границе отчёта.
+            if (actor.Busy && actor.Destination!=null) Moves++;
             var bag=world.Inventories.First(x=>x.Id==actor.InventoryId);
             long distance=j.At is {} p ? Math.Abs(p.X-actor.Position.X)+Math.Abs(p.Z-actor.Position.Z) : 0;
             Distance+=distance;
@@ -140,8 +144,15 @@ internal sealed class OwnerHaul
                         j.Items=""; j.Dropped=false; j.Collected=false;
                     }
                     break;
+                case "MovementBlocked":
                 case "MovementInterrupted":
-                case "MovementCancelled": j.Moving=false; break;
+                case "MovementCancelled":
+                    InterruptedLegs++;
+                    if (j.From!=0) InterruptedTrips++;
+                    j.Moving=false;
+                    j.From=0;
+                    j.LastFirst=null;
+                    break;
                 case "MovementArrived":
                     j.Moving=false;
                     if (j.From==0) break;

@@ -1,0 +1,5 @@
+goal,source,admitted,shop,price,units,ticks,fees,penalty
+BuyLocal,local,True,102,457,4,33,0,517
+BuyLocal,import,True,0,915,4,33,0,517
+BuyImport,local,False,102,1830,,,,
+BuyImport,import,True,0,915,4,33,0,517

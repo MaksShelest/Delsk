@@ -164,7 +164,7 @@ public sealed partial class SimulationEngine
     private long NextWorkCost(EnterpriseState e, int staff)
     {
         int full = e.Definition.BuildingTypeId == "" ? e.Recipe.RequiredStaff : e.Group.Capacity;
-        long required = e.Batch?.WorkRequired ?? checked(e.Recipe.FullStaffTicks * (ParallelWorkshops ? 100 : full));
+        long required = e.Batch?.WorkRequired ?? checked(ParallelWorkshops ? EconomyRules.Workshops!.BatchTicks(e.Recipe, e.Definition.Level, e.Completed) * 100 : e.Recipe.FullStaffTicks * full);
         long progress = e.Batch?.WorkDone ?? 0;
         long work = ParallelWorkshops ? EconomyRules.Workshops!.Productivity(staff, e.Recipe) : checked((long)Math.Min(staff, full) * e.Definition.WorkRateMultiplier);
         long next = Math.Min(required, checked(progress + work));
@@ -377,6 +377,7 @@ public sealed partial class SimulationEngine
         long growth = Policy is {} city ? Migrate(city) : PopulationGrowth(period, groups, funded);
         long population = checked(_population + growth);
         long pool = checked(_unemployed + growth);
+        if (growth != 0) ResizeCivicJobs(population);
         long workforce=LocalWorkforce(population,groups,funded);
         var targets = PaidTargets(workforce, groups, funded);
         if (industrial is not null) RetainCrews(workforce, groups, targets, industrial);

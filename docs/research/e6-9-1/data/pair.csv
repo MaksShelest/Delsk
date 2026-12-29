@@ -1,0 +1,8 @@
+case,actor,start,end,net,minute,floor,assets,runs,batches,ImportPurchase,LogisticsWages,Wages,Energy,ResidentPurchase,EnterpriseIncomeTax,LogisticsPurchase,WholesalePayment
+independent,1,8,3008,257.93,5.159,-150.6,606.66,93,"[{""completedBatches"":85,""reasonCode"":""NoInputs"",""recipeId"":""bake_bread""},{""completedBatches"":24,""reasonCode"":""NoInputs"",""recipeId"":""make_cheese""}]",-698.67,-240.33,-146.84,-7.02,1421.88,-71.09,,
+linked,1,8,3008,493.81,9.876,-77.92,544.32,128,"[{""completedBatches"":98,""reasonCode"":""NoInputs"",""recipeId"":""bake_bread""},{""completedBatches"":100,""reasonCode"":""NoInputs"",""recipeId"":""mill_flour""}]",-180.88,-249.27,-211.18,-9.88,1205.28,-60.26,,
+local,1,0,238,-31.45,-7.929,-31.45,272.16,2,"[{""completedBatches"":1,""reasonCode"":""Working"",""recipeId"":""bake_bread""}]",-9.15,-3.36,-1.88,-0.06,,,-5.0,-12.0
+local,2,0,238,-7.45,-1.878,-19.33,272.16,0,"[{""completedBatches"":8,""reasonCode"":""UserPaused"",""recipeId"":""mill_flour""}]",-12.72,,-6.29,-0.32,,-0.12,,12.0
+manual,1,2,3002,-218.14,-4.363,-498.89,272.16,0,"[{""completedBatches"":192,""reasonCode"":""NoInputs"",""recipeId"":""bake_bread""}]",-1215.0,,-288.49,-11.52,1365.12,-68.25,,
+porter,1,4,3004,174.05,3.481,-98.38,272.16,57,"[{""completedBatches"":85,""reasonCode"":""NoInputs"",""recipeId"":""bake_bread""}]",-587.6,-138.28,-120.97,-5.1,1080.0,-54.0,,
+upgraded,1,4,3004,113.64,2.273,-96.53,402.33,55,"[{""completedBatches"":77,""reasonCode"":""NoInputs"",""recipeId"":""bake_bread""}]",-562.97,-133.92,-83.63,-4.62,946.08,-47.3,,

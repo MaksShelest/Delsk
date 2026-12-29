@@ -7,9 +7,12 @@ public static partial class ScenarioValidation
         if (s.Economy?.Fleet is not { } f) return;
         void Require(bool value) { if (!value) throw new ArgumentException("Invalid fleet rules"); }
         int dealerVersion=f.EquipmentDealerVersion;
+        bool mini=s.Economy.Workshops?.IndustrialPace==5 || f.SmallVan;
+        string[] road = mini ? ["eger70","muravey70","sputnik20","sputnik_mini","trakt_d1","vector200"]
+            : ["eger70","muravey70","sputnik20","trakt_d1","vector200"];
         Require(f.BaseHandling is 0 or >=10 and <=100);
-        Require(s.Layout is not null && !f.Models.IsDefaultOrEmpty && dealerVersion is 0 or 1 or 2 && f.Models.Length == (dealerVersion==2?9:dealerVersion==1?21:5) && f.Models.Select(m => m.Id).Distinct(StringComparer.Ordinal).Count() == f.Models.Length);
-        Require(f.Models.Where(m=>m.EquipmentTypeId is null).Select(m => m.Id).Order(StringComparer.Ordinal).SequenceEqual(new[] { "eger70", "muravey70", "sputnik20", "trakt_d1", "vector200" }));
+        Require(s.Layout is not null && !f.Models.IsDefaultOrEmpty && dealerVersion is 0 or 1 or 2 && f.Models.Length == (dealerVersion==2?road.Length+4:dealerVersion==1?21:5) && f.Models.Select(m => m.Id).Distinct(StringComparer.Ordinal).Count() == f.Models.Length);
+        Require(f.Models.Where(m=>m.EquipmentTypeId is null).Select(m => m.Id).Order(StringComparer.Ordinal).SequenceEqual(road));
         Require(f.SupplyTicks is >=1 and <=100000 && f.MinimumStockTicks>=f.SupplyTicks && f.MinimumStockTicks<=1000000 && f.PurchaseWindowTicks is >=1 and <=100 && f.WageMinor is >=1 and <=100000);
         var dealer = s.Layout!.CivicObjects.Single(c => c.Kind == "dealership");
         Require(dealer.Parking is { Length: 4 } && dealer.Parking.All(c => !s.BlockedCells.Contains(c)));
@@ -46,7 +49,7 @@ public sealed partial class SimulationEngine
         if (Fleet is null) { if (_vehicles.Count+_dealerStock.Count+_vehicleRequests.Count+_platforms.Count!=0) throw new InvalidOperationException("Unexpected fleet"); return; }
         void Require(bool value) { if (!value) throw new InvalidOperationException("Invalid fleet state"); }
         Require(_nextVehicleSupply == checked((Tick/Fleet.SupplyTicks+1)*Fleet.SupplyTicks) && _dealerStock.Count<=DealerStockLimit);
-        if(UsesMobileEquipment)Require(_dealerStock.Where(s=>Model(s.ModelId).EquipmentTypeId is not null).Select(s=>s.Position).Distinct().Count()==_dealerStock.Count(s=>Model(s.ModelId).EquipmentTypeId is not null)&&_dealerStock.Where(s=>Model(s.ModelId).EquipmentTypeId is not null).All(s=>!RoadBodies().Any(b=>VehicleCargo(b).Position==s.Position)));
+        if(UsesMobileEquipment)Require(_dealerStock.Where(s=>Model(s.ModelId).EquipmentTypeId is not null).Select(s=>s.Position).Distinct().Count()==_dealerStock.Count(s=>Model(s.ModelId).EquipmentTypeId is not null)&&(NonBlockingTraffic||_dealerStock.Where(s=>Model(s.ModelId).EquipmentTypeId is not null).All(s=>!RoadBodies().Any(b=>VehicleCargo(b).Position==s.Position))));
         var ids=new HashSet<long>(); var cargos=new HashSet<long>(); var drivers=new HashSet<long>();
         foreach (var s in _dealerStock) Require(ids.Add(s.Id) && s.Id>=1000 && s.Id<_nextId && s.DeliveredTick>=0 && s.DeliveredTick<=Tick && Fleet.Models.Any(m=>m.Id==s.ModelId) && (Model(s.ModelId).EquipmentTypeId is null?Dealer.Parking!:(Dealer.EquipmentParking??[])).Contains(s.Position));
         foreach (var v in _vehicles.Values)
@@ -62,9 +65,14 @@ public sealed partial class SimulationEngine
             if (v.Driver!=0) Require(v.Driver==v.Owner.Value && drivers.Add(v.Driver) && _actors[v.Driver].Position==cargo.Position && _actors[v.Driver].OffsetX==v.OffsetX && _actors[v.Driver].OffsetZ==v.OffsetZ && _actors[v.Driver].FacingX==v.FacingX && _actors[v.Driver].FacingZ==v.FacingZ && VehicleLogistics(v.Id)?.Trip is null);
             if (v.Installation is {} installation) Require(v.Driver==0 && installation.Level>v.HandlingLevel && Fleet.Kits.Any(k=>k.Level==installation.Level && CompatibleVehicleKit(v,k.Level) && k.Throughput<=Model(v.ModelId).HandlingMax && installation.CompletionTick==installation.StartedTick+k.Ticks) && installation.StartedTick>=1 && installation.StartedTick<=Tick && installation.CompletionTick>Tick && !VehicleTransferring(cargo.Id) && VehicleLogistics(v.Id)?.Trip is null);
             var receipt=_vehiclePurchases.SingleOrDefault(p=>p.VehicleId==v.Id);
+            if (_startingFleet?.TryGetValue(v.Id,out var initial)==true)
+            {
+                Require(receipt==null && initial.Owner==v.Owner.Value && initial.Model==v.ModelId && initial.Cargo==v.CargoInventory.Value);
+                continue;
+            }
             Require(receipt is not null && receipt.Owner==v.Owner && receipt.ModelId==v.ModelId && receipt.PriceMinor==Model(v.ModelId).PriceMinor && receipt.Tick>=1 && receipt.Tick<=Tick && EventsOfType("VehiclePurchased",v.Id).Any(e=>e.ActorId==v.Owner&&e.CommandId==receipt.CommandId));
         }
-        Require(_vehiclePurchases.Count==_vehicles.Count && _vehicleRequests.Select(r=>r.Actor).Distinct().Count()==_vehicleRequests.Count && _catalogWaits.Select(w=>w.Actor).Distinct().Count()==_catalogWaits.Count);
+        Require((_startingFleet==null || _startingFleet.Keys.All(_vehicles.ContainsKey)) && _vehiclePurchases.Count+(_startingFleet?.Count??0)==_vehicles.Count && _vehicleRequests.Select(r=>r.Actor).Distinct().Count()==_vehicleRequests.Count && _catalogWaits.Select(w=>w.Actor).Distinct().Count()==_catalogWaits.Count);
         foreach(var w in _catalogWaits)
         {
             var model=Model(w.ModelId);

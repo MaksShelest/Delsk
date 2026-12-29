@@ -27,6 +27,11 @@ public sealed partial class SimulationEngine
     private long _eventSequence;
     private int _phase;
     private bool _stepping;
+    // Во время голосования нет тика производства. Сверяем неизменяемые
+    // чеки опыта полностью на первом бюллетене, а не для каждого избирателя.
+    private bool _validatingBallot;
+    private long _auditedBallotTick=-1;
+    private bool SameBallotHistory => _validatingBallot && _auditedBallotTick==Tick;
     private readonly long _treasury;
     private readonly long _wages;
     private readonly long _capital;
@@ -69,7 +74,9 @@ public sealed partial class SimulationEngine
             long account = CreateAccount("Participant", p.CashMinor);
             _economy.InitialMoney = checked(_economy.InitialMoney + p.CashMinor);
             long inv = _nextId++;
-            _economy.Inventories.Add(inv, new(inv, p.Id, p.Position, p.InventoryCapacity));
+            if (Policy?.Development?.StartingCart == true)
+                _handcarts.Add(p.Id,new(new(p.Id),p.Position,true));
+            _economy.Inventories.Add(inv, new(inv, p.Id, p.Position, PersonalCapacity(p.Id)));
             _actors.Add(p.Id, new(p.Id, account, inv, p.Position));
         }
         ApplyStartingRoster();
@@ -98,7 +105,7 @@ public sealed partial class SimulationEngine
         RefreshCityDemand();
         InitializeElections();
         InitializeSupport();
-        InitializeStorage();InitializeDevelopmentBuildings();InitializeProductionContent();InitializeFleet();InitializeRoads();InitializeBilling(); ServiceAssets();
+        InitializeStorage();InitializeDevelopmentBuildings();InitializeProductionContent();InitializeFleet();InitializePreparedAssets();InitializeRoads();InitializeBilling(); ServiceAssets();
         Emit("WorldCreated");
         ValidateInvariants();
     }
@@ -157,7 +164,16 @@ public sealed partial class SimulationEngine
         if(IsImmediateServiceDecision(command))return ApplyServiceDecision(command);
         if (WaitingForBallots)
         {
-            _phase = 9; Execute(command); ValidateInvariants(); return _results[command.CommandId];
+            _phase = 9;
+            Execute(command);
+            _validatingBallot=true;
+            try
+            {
+                ValidateInvariants();
+                _auditedBallotTick=Tick;
+            }
+            finally { _validatingBallot=false; }
+            return _results[command.CommandId];
         }
         _pending.Add(command); return null;
     }
@@ -209,6 +225,7 @@ public sealed partial class SimulationEngine
             }
             else { AdvanceLabor(); PayCommunity(); }
             AdvanceSupplyPlans();
+            AdvanceDelegations();
             StepPhaseBoundary?.Invoke(5);
             _phase = 6; CloseVehiclePurchases(); CloseCapitalWindows(); AdvanceMarketWindows(); CloseBuyWindows(); AdvanceCapitalDemand(); ServeConsumerOrders(); RefreshCityDemand(); AdvanceRetail(); AdvanceInstitutions();
             StepPhaseBoundary?.Invoke(6);
@@ -216,7 +233,7 @@ public sealed partial class SimulationEngine
             StepPhaseBoundary?.Invoke(7);
             _phase = 8; AdvanceElections();
             StepPhaseBoundary?.Invoke(8);
-            _phase = 9; AdvanceCityStage(); RefreshTimedMoveEstimates(); ValidateInvariants(); Emit("TickCommitted");
+            _phase = 9; CreditIndustrialSales(); AdvanceCityStage(); RefreshTimedMoveEstimates(); ValidateInvariants(); Emit("TickCommitted");
             if (_flowsObserved is not null) EndFlowTick();
             StepPhaseBoundary?.Invoke(9);
         }
@@ -245,12 +262,16 @@ public sealed partial class SimulationEngine
                 throw new RuleViolation("RouteActive");
             var access = AccessFor(c.ActorId, c.Action);
             // Existing local handlers retain their established privacy/busy/resource error order.
-            if (!access.Allowed && (actor.Job?.Kind == MunicipalJob ||
+            if (!access.Allowed && (c.Action.Kind>=ActionKind.PackGoods || actor.Job?.Kind == MunicipalJob ||
                 c.Action.Kind is ActionKind.AcceptKit or ActionKind.CancelKit or ActionKind.DeliverKit or ActionKind.StartMunicipalShift or ActionKind.CancelMunicipalShift ||
                 c.Action.Kind == ActionKind.SetWage || NewTradingAction(c.Action.Kind)))
                 throw new RuleViolation(access.ReasonCode);
             switch (c.Action.Kind)
             {
+                case ActionKind.OfferWholesale: case ActionKind.AcceptWholesale: case ActionKind.EndWholesale:
+                case ActionKind.CollectWholesale: HandleWholesale(actor,c); break;
+                case ActionKind.FinishItinerary: FinishItinerary(actor,c.Action.VehicleId); break;
+                case ActionKind.PackGoods: PackGoods(actor,c.Action); break;
                 case ActionKind.SetProductCard: SetProductCard(actor,c.Action); break;
                 case ActionKind.PackDelivery: PackDelivery(actor,c.Action); break;
                 case ActionKind.SetShelf: SetShelf(actor, c.Action); break;
@@ -547,13 +568,15 @@ public sealed partial class SimulationEngine
             _economy.Accounts.Values.OrderBy(a => a.Id).Select(a => new AccountView(new(a.Id), a.Kind, a.Balance, a.Reserved)).ToArray(),
             _economy.Inventories.Values.OrderBy(i => i.Id).Select(i => new InventoryView(new(i.Id), new(i.Owner), i.Position,
                 i.Capacity, i.Occupied(_items), i.Incoming, i.Stock.OrderBy(x => x.Key, StringComparer.Ordinal)
-                    .Select(x => new StockView(x.Key, x.Value, i.Reserved(x.Key))).ToArray(),i.Overflow.Count==0?null:i.Overflow.Values.OrderBy(l=>l.Id).Select(l=>l with{Warned=l.Warned.ToArray()}).ToArray())).ToArray(),
+                    .Select(x => new StockView(x.Key, x.Value, i.Reserved(x.Key)){Packed=i.Packed(x.Key), SavedFifths=2*i.Packed(x.Key)*_items[x.Key].UnitVolume,
+                        FreeBoxes=i.Boxes==null?default:[..i.Boxes.Where(b=>b.Item==x.Key&&b.Hold=="").Select(b=>b.Units)]}).ToArray(),i.Overflow.Count==0?null:i.Overflow.Values.OrderBy(l=>l.Id).Select(l=>l with{Warned=l.Warned.ToArray()}).ToArray())).ToArray(),
             _actors.Values.OrderBy(a => a.Id).Select(a => new ParticipantView(new(a.Id), new(a.Account), new(a.Inventory), a.Position,
                 a.Job is not null || sellers.Contains(a.Id) || HasTransfer(a.Id), a.Job is { Kind: "Move" } move ? move.Path[^1] : null, a.Job?.CompletionTick)).ToArray(),
             _enterprises.Values.Where(e=>!Demolished(e.Definition.Id)).OrderBy(e => e.Definition.Id).Select(e => new EnterpriseView(new(e.Definition.Id), new(e.Definition.OwnerId),
                 new(e.Input), new(e.Output), e.Enabled, e.Group.Headcount, e.Reason, e.Batch?.Id ?? 0,
                 e.Batch?.WorkDone ?? 0, e.Batch?.WorkRequired ?? 0, e.Completed, e.EnergyPaid,
                 e.Recipe.Id, e.Definition.Level, e.Definition.Capacity, e.Definition.WorkRateMultiplier) {
+                    Delegation = e.Delegation,
                     SupplyPlans = ContinuousSupply is null ? default : e.SupplyPlans,
                     BatchRecipeId=e.Batch?.RecipeId??"",BatchInputs=e.Batch is {} batch?batch.Inputs:[],Workshops=WorkshopViews(e.Definition.Id),Installations=InstallationViews(e.Definition.Id)}).ToArray(),
             _flows.Values.OrderBy(f => f.Id, StringComparer.Ordinal).Select(f => new FlowView(f.Id, f.Initial, f.Harvested,
@@ -622,6 +645,8 @@ public sealed partial class SimulationEngine
             _readingHash = null;
         }
         object payload = StatePayload(world, cached);
+        if(SupplyProfile!=null)payload=new {Payload=payload,Boxes=_economy.Inventories.Values.Where(i=>i.Boxes!=null)
+            .OrderBy(i=>i.Id).Select(i=>new {i.Id,Groups=i.Boxes!.ToArray()}).ToArray()};
         if (SaveRetail() is { } retail) payload = new { Payload = payload, Retail = retail };
         if(HasGroundStorage)payload=new{Payload=payload,Storage=CaptureStorage()};
         if(CaptureDemolition() is {} demolition)payload=new{Payload=payload,Demolition=demolition,RetiredBuildings=BuildingViews(true).Where(b=>Demolished(b.Id.Value)).ToArray(),RetiredEnterprises=_enterprises.Values.Where(e=>Demolished(e.Definition.Id)).OrderBy(e=>e.Definition.Id).Select(e=>new{e.Definition,e.Input,e.Output,Recipe=e.Recipe.Id,e.Enabled,e.Completed,e.EnergyPaid,Group=e.Group.View()}).ToArray()};

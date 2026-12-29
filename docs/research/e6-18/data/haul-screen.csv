@@ -1,0 +1,4 @@
+world,firstTick,lastTick,observedTerminalTrips,expiresBeforeArrival,roadTicks,ownerTicks,openOrderLineTicks,busyWithOrderTicks,manualExtraction,machineExtraction,legacyProductUnits
+control,1,10000,303,29,59097,110000,44035,10880,830,2942,4424
+speed42,1,10000,344,19,56285,110000,43626,11367,1275,3416,4602
+stock42,1,10000,266,0,62993,110000,49774,11958,1196,3342,4300

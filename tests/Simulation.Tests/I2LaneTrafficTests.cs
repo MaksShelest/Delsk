@@ -6,11 +6,11 @@ namespace Simulation.Tests;
 
 public class I2LaneTrafficTests
 {
-    private static OwnedVehicle Buy(GameSession s,long actor,string model,Cell target)
+    internal static OwnedVehicle Buy(GameSession s,long actor,string model,Cell target)
     {
         I2Fixture.Move(s,s.Engine.FleetOf(new(actor))!.Dealer,actor);var stock=s.Engine.FleetOf(new(actor))!.Stock.First(v=>v.ModelId==model);
         I2Fixture.Step(s,new(ActionKind.BuyVehicle,VehicleId:stock.Id),actor);for(int n=0;n<5;n++)s.Step();
-        var car=s.Engine.InspectFleet()!.Vehicles.Single(v=>v.Owner.Value==actor);I2Fixture.Move(s,s.Engine.FleetOf(new(actor))!.Vehicles.Single().Position,actor);
+        var car=s.Engine.InspectFleet()!.Vehicles.Single(v=>v.Owner.Value==actor&&v.Id==stock.Id);I2Fixture.Move(s,s.Engine.FleetOf(new(actor))!.Vehicles.Single(v=>v.Vehicle.Id==car.Id).Position,actor);
         I2Fixture.Step(s,new(ActionKind.BoardVehicle,VehicleId:car.Id),actor);I2Fixture.Move(s,target,actor);return car;
     }
     private static (GameSession,OwnedVehicle,OwnedVehicle) Pair()

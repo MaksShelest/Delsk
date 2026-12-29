@@ -1,0 +1,20 @@
+diff --git a/src/Agents.Algorithmic/EntrepreneurV2/Operations.cs b/src/Agents.Algorithmic/EntrepreneurV2/Operations.cs
+index f2fb6f94..91301be3 100644
+--- a/src/Agents.Algorithmic/EntrepreneurV2/Operations.cs
++++ b/src/Agents.Algorithmic/EntrepreneurV2/Operations.cs
+@@ -33,0 +34,15 @@ internal static class Operations
++            // Непроданный запас уже покрывает видимый спрос и недавние оплаты.
++            // Для собственного полуфабриката решение остаётся за следующей линией.
++            long target=Math.Max(l.Recipe.OutputQuantity*b.Depth,Math.Max(l.Paid,l.Buyers));
++            if(b.Stage>=4 && b.Settings.TradeEnabled && l.Held>=target &&
++                !b.Lines.Any(x=>x.Workshop.Enabled && x.Recipe.Uses(l.Product)) &&
++                !b.O.Retail!.Wholesale.Any(w=>w.Order.Seller==b.Actor && w.Order.Item==l.Product &&
++                    w.Order.Status=="Active" && w.Order.Remaining>l.Held))
++            {
++                if(l.Workshop.Enabled)
++                    options.Add(l,"HoldOutput","UnsoldStock",l.Product,target,l.Held,
++                        Math.Max(l.BatchCost,LocalTrade.Cost(b,l)*l.Held),0,1,0,
++                        [new(ActionKind.SetProductionEnabled,Enterprise:l.Plant.Id,
++                          WorkshopId:l.Plant.Workshops.IsDefaultOrEmpty ? 0 : l.Workshop.Id,Enabled:false)]);
++                continue;
++            }

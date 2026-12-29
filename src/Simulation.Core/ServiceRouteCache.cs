@@ -11,6 +11,7 @@ public sealed partial class SimulationEngine
     private sealed class ServiceRoutes(OwnedVehicle vehicle, object walls, Dictionary<Cell,int> roads, HashSet<Cell> denied)
     {
         public readonly Dictionary<RouteKey, Cell[]> Paths = [];
+        public bool Accessible(Cell cell) => !denied.Contains(cell);
 
         public bool Matches(SimulationEngine engine, OwnedVehicle car, HashSet<Cell> blocked)
         {
@@ -46,24 +47,16 @@ public sealed partial class SimulationEngine
         // конфигурацией конкретного мира. Для изменяемых прав берём фактический
         // результат ControlCellAllowed на всех потенциально ограниченных клетках.
         var car = _vehicles[id];
-        var denied = new HashSet<Cell>();
-        if (UsesFreeVehicleControl)
-        {
-            var body = Body(car);
-            void Check(Cell c) { if (!ControlCellAllowed(body, c)) denied.Add(c); }
-            foreach (var plot in _plots.Values)
-                if (plot.Owner.HasValue) Check(plot.Definition.Position);
-            foreach (var site in _resources.Values)
-                if (!site.Rules.Public) Check(site.Definition.Position);
-            foreach (var stock in _dealerStock) Check(stock.Position);
-            foreach (var other in _vehicles.Values)
-                if (other.Id != id && StationaryExtractor(other)) Check(VehicleCargo(other).Position);
-        }
+        var denied=UsesFreeVehicleControl ? RestrictedCells(Body(car)) : [];
         if (_previewRoutes.TryGetValue(id, out var saved) && saved.Matches(this, car, denied)) return saved;
-        if (_previewRoutes.Count >= 8)
+        // При обходе девяти и более машин общий сброс на восьмой машине
+        // вынуждал заново искать даже неизменные пути на каждом тике.
+        // Ограничиваем память, вытесняя одну запись, а не весь автопарк.
+        if (_previewRoutes.Count >= 64 && !_previewRoutes.ContainsKey(id))
         {
-            _previewRoutes.Clear();
-            _checkedRoutes.Clear();
+            long smallestId = _previewRoutes.Keys.Min();
+            _previewRoutes.Remove(smallestId);
+            _checkedRoutes.Remove(smallestId);
         }
         return _previewRoutes[id] = new(car, _map.WallIdentity, _roads.ToDictionary(p => p.Key, p => p.Value.Level), denied);
     }

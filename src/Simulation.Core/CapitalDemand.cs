@@ -39,6 +39,8 @@ public sealed partial class SimulationEngine
         if(EconomyRules.Industry is {} rules)price=Math.Max(1,checked((long)((Int128)price*rules.Terms(item.Id).Bid/100)));
         if (Exchange?.Lines.Single(x=>x.Item==item.Id) is {Special: >0} special)
             price=checked((item.BasePriceMinor*special.Special+50)/100);
+        if (Living is {Components:true} experiment)
+            price=item.Id switch { "prochip"=>experiment.ProchipMinor, "drive"=>experiment.DriveMinor, _=>price };
         return LimitCapitalBid(item.Id, price);
     }
     private void AdvanceCapitalDemand()

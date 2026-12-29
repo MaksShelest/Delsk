@@ -11,7 +11,26 @@ public sealed partial class AlgorithmicController
         foreach(var c in d.Choices.GroupBy(c=>c.ContractId).Select(g=>g.OrderBy(c=>c.Quantity).First()))
             yield return One("AcceptIndustryQuest","FundedDemand:"+c.ContractId,400000,new(ActionKind.AcceptIndustryQuest,ContractId:c.ContractId,BuildingTypeId:c.Industry,Quantity:c.Batches,OfferWindow:c.ReviewWindow));
     }
-    internal IEnumerable<Candidate> DevelopmentCandidates(ControllerObservation o,string? second=null)
+    // На свободном участке рядом с наземным складом может стоять транспорт.
+    // При неоднозначном наблюдении нельзя адресовать стройматериалы наугад.
+    internal static ControllerInventory? BuildSiteInventory(ControllerObservation o, Cell position)
+    {
+        ControllerInventory? ground = null;
+        foreach (var i in o.Inventories)
+        {
+            if (i.Position != position || i.Id == o.Participant.InventoryId || i.Id == o.ProductionContent?.Pickup ||
+                o.Buildings.Any(b => b.InputId == i.Id || b.OutputId == i.Id) ||
+                o.Enterprises.Any(e => e.InputId == i.Id || e.OutputId == i.Id) ||
+                o.Equipment.Any(m => m.StorageId == i.Id) ||
+                o.OwnLogistics.Any(l => l.CargoInventory == i.Id) ||
+                o.Fleet?.Vehicles.Any(v => v.Vehicle.CargoInventory == i.Id) == true) continue;
+            if (ground is not null) return null;
+            ground = i;
+        }
+        return ground;
+    }
+
+    internal IEnumerable<Candidate> DevelopmentCandidates(ControllerObservation o,string? second=null,Business? business=null)
     {
         // Та же программа, что у человека: сначала участие, затем поставка на терминал.
         if(o.ProvincialProgram is { Status: "Offered" } offered)
@@ -138,14 +157,29 @@ public sealed partial class AlgorithmicController
             bool provincial = NeedsProvincialParcel(o);
             var sites = o.Plots.Where(p=>p.BuildingId is null&&p.ExpansionFor is null&&!p.IsCorridor&&!p.IsShopSite&&p.ShopParticipantId is null&&(p.OwnerId is null||p.OwnerId==Actor)&&(p.ReservedBy is null||p.ReservedBy==Actor)&&
                 (d.BuildAnchors.IsEmpty||d.BuildAnchors.Contains(p.Position)));
+            bool Contour(PlotView candidate)
+            {
+                var facing=FacingOf(d,candidate.Position);
+                return type.Levels.MaxBy(l=>l.Level)!.Footprint
+                    .Select(c=>IndustrialParcels.Place(candidate.Position,facing.X,facing.Z,c.X,c.Z))
+                    .All(c=>o.Plots.Any(p=>p.Position==c && p.BuildingId is null && p.ExpansionFor is null &&
+                        (p.OwnerId is null || p.OwnerId==Actor) && (p.ReservedBy is null || p.ReservedBy==Actor)));
+            }
+            if(business?.Portfolio is {Stage:not "B"} planning && o.ProductionContent!=null && o.Retail!=null)
+            {
+                long subsidy=o.ProvincialProgram is {Status:"Open"} opening && opening.IndustryId==type.Id
+                    ? opening.ParcelRemaining+opening.ConstructionRemaining : 0;
+                var legal=sites.Where(p=>Contour(p) && (p.OwnerId!=null || !provincial || FreeProvincialParcel(o,p.Id))).ToArray();
+                var planned=business.Industry?.Focus is {Plant:0} focus && focus.Sector==type.Id ?
+                    o.Map.Recipes.FirstOrDefault(r=>r.Id==focus.Recipe)??recipe : recipe;
+                sites=planning.Rank(business,type,planned,legal,subsidy);
+            }
             foreach (var plot in sites.Select(p => (Plot: p, Distance: provincial
                          ? Distance(o.Map, o.Participant.Position, p.Position) : 0))
                      .Where(p => p.Distance >= 0).OrderBy(p => p.Plot.OwnerId == Actor ? 0 : 1)
                      .ThenBy(p => p.Distance).ThenBy(p => p.Plot.Id.Value).Select(p => p.Plot))
             {
-                var face=FacingOf(d,plot.Position);
-                var contour=type.Levels.MaxBy(l=>l.Level)!.Footprint.Select(c=>IndustrialParcels.Place(plot.Position,face.X,face.Z,c.X,c.Z));
-                if(contour.Any(c=>!o.Plots.Any(p=>p.Position==c&&p.BuildingId is null&&p.ExpansionFor is null&&(p.OwnerId is null||p.OwnerId==Actor)&&(p.ReservedBy is null||p.ReservedBy==Actor))))continue;
+                if(!Contour(plot))continue;
                 long grant=o.ProvincialProgram is { Status: "Open", IndustryId: var funded } && funded==type.Id ? o.ProvincialProgram.ParcelRemaining+o.ProvincialProgram.ConstructionRemaining : 0;
                 if(o.Account.AvailableMinor+grant<level.PriceMinor+ParcelPrice(o,plot)+settings.CashReserveMinor)continue;
                 if (plot.OwnerId is null)
@@ -159,7 +193,7 @@ public sealed partial class AlgorithmicController
                     yield return purchase;
                     break;
                 }
-                var ground=o.Inventories.SingleOrDefault(i=>i.Id!=carrier.Id&&i.Position==plot.Position&&!o.Buildings.Any(b=>b.InputId==i.Id||b.OutputId==i.Id));if(ground is null)continue;
+                var ground=BuildSiteInventory(o,plot.Position);if(ground is null)continue;
                 if(Supply(ground,level.Materials.ToArray(),"BuildProduction","Stage:"+plot.Id.Value) is {} supply){yield return supply;break;}
                 if(level.Materials.Any(m=>Free(ground,m.ItemId)<m.Quantity))break;
                 var build=new List<PlanStep>();Move(build,o.Participant.Position,plot.Position);build.Add(new(new(ActionKind.Build,Target:plot.Position,BuildingTypeId:type.Id)));yield return new("BuildProduction","Timed:"+plot.Id.Value,150000,build.ToArray());break;

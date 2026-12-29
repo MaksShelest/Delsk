@@ -7,7 +7,7 @@ public sealed partial class SimulationEngine
 {
     private Cell[] PersonalMovementPath(ActorState actor,Cell target)
     {
-        if (!UsesFreeVehicleControl) return _map.FindPath(actor.Position,target);
+        if (NonBlockingTraffic || !UsesFreeVehicleControl) return _map.FindPath(actor.Position,target);
         // Проверяем только клетки, которые действительно могут быть заняты. Снимок живёт один поиск.
         var blocked = new HashSet<Cell>();
         foreach (var b in RoadBodies()) blocked.Add(VehicleCargo(b).Position);

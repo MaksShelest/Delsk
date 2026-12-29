@@ -1,5 +1,49 @@
 # Тестирование Delsk
 
+## E6.15 · V17 на P4
+
+[Протокол исследования](research/e6-15/VALIDATION.md) объединяет короткую сверку V14 с архивом H42, проверку смены рецепта после оплаты, двухточечный сбор, обратную загрузку, лимиты обслуживания, опт, ограниченную практику и продолжения сохранений. Фильтры `StableCity`, `ProductionBalance`, `AdvancedChain`, `TwoPhysicalSources`, `IndependentAndCombined` и `MaintenanceRefill` охватывают подготовленные проверки. Команда `python3 scripts/check_research_610.py --v17` проверяет план, ленту, ZIP и загрузку в Chromium. Сценарий 1.20 передаётся в `check_delegation_69.py` для двух языков Godot.
+
+## E6.14 · Баланс и фактическая торговля
+
+[Протокол измерения](research/e6-14/VALIDATION.md) охватывает проверки P5, контрольные точки и разбор старых миров. В чистом окружении `python3 scripts/check_research_610.py --v16` собирает Runner, импортирует план и сверяет восстановление. Подготовленные проверки находятся в ProductionBalanceTests, AdvancedChainTests, CooperationTests и SupplyTests. В обычной части CI долгие сценарии AdvancedChainTests выполняются отдельной группой с исходным пределом 120 секунд. tests/Checks контролирует отсутствие пересечений и пропусков. Подготовленная продажа или демонстрация автоматической заявки не заменяет проверку самостоятельного развития в обычном мире.
+
+## E6.13.1. Кооперация и повтор
+
+`dotnet test tests/Simulation.Tests -c Release --filter 'FullyQualifiedName~CityDevelopmentTests|FullyQualifiedName~AdvancedChainTests'` проверяет в том числе [партии и бюджет](../tests/Simulation.Tests/CooperationTests.cs), повтор из сохранения и оплату технологического комплекта. Веб-проверка поколения выполняется через `python3 scripts/check_research_610.py --v151`. [Команды запуска и контрольные точки](research/e6-13-1/VALIDATION.md) позволяют сверить экономический журнал независимо от CI.
+
+## E6.13. Логистика и выбор V15
+
+Целевой набор `dotnet test tests/Simulation.Tests -c Release --filter 'FullyQualifiedName~CityDevelopmentTests|FullyQualifiedName~SupplyTransportTests|FullyQualifiedName~PortfolioTests'` охватывает оценку времени, допустимость транспорта, поездки, сохранения и повтор. Лаборатория проверяется через `python3 -m unittest discover -s tests/Research.Lab` и `python3 scripts/check_research_610.py --v15`. Для [длинных сравнений](research/e6-13/VALIDATION.md) сохраняйте весь комплект точки восстановления и первичные файлы отдельного мира. Результаты экспериментов не являются порогами CI.
+
+## E6.12. Город 1.18
+
+Запустите `dotnet test tests/Simulation.Tests -c Release --filter CityDevelopmentTests` для общих правил, V14 и восстановления. Класс включён в supply / flow. Браузерная проверка `python3 scripts/check_research_610.py --v14` проверяет план, дневник, экспорт и продолжение. Протоколы и границы доказательств вынесены в [проверки E6.12](research/e6-12/VALIDATION.md).
+
+## E6.11. Планирование и снабжение V13
+
+`dotnet test tests/Simulation.Tests -c Release --filter PortfolioTests` проверяет решения, восстановление плана, повторные рейсы и оплаченный опт. Для записи подготовленных сценариев задайте `DELSK_E611` как путь к отдельному каталогу. В CI класс запускается собственной группой в составе `supply / flow` в обычной и Developer сборках. Лаборатория проверяется через `python3 -m unittest discover -s tests/Research.Lab` и `python3 scripts/check_research_610.py --v13 --output /tmp/delsk-browser-611` в отдельном каталоге. [Протокол и границы доказательства](research/e6-11/VALIDATION.md).
+
+## E6.10. Пересечения, архив, наблюдатель
+
+Целевые классы NonBlockingTrafficTests, SharedFreightTests, ResearchHistoryTests. Для исчерпанной выдачи в пути и подбора объёма при вскрытии упаковки проверяйте SupplyTransportTests и LivingEconomyTests. Защиту запаса и возобновление изношенного цеха проверяют EnterpriseFlowTests, IndustrialProgressionTests и PlantWearTests. Из корня доступны `python3 -m unittest discover -s tests/Research.Lab -p test_diary.py` и `python3 scripts/check_research_610.py --chromium /usr/bin/chromium` с Playwright. Вторая команда создаёт отдельную лабораторию, проверяет импорт плана, открывает дневник во время расчёта, проверяет связи и повторно читает экономический ZIP. Для длинного контроля используйте [протокол E6.10](research/e6-10/README.md).
+
+## E6.9.1. Прогрессия и длинный мир
+
+[Проверки E6.9.1](research/e6-9-1/VALIDATION.md) включают денежную сверку, опыт, сохранение активной перевозки, FAST и SCIENTIFIC и повтор после восстановления. Для долгих запусков проверять в run-progress.json также checkpointFault, checkpointWarning и recoveryFile.tick. Успешный экспорт не гарантирует свежего сохранения. На Long Tract v3 с 200 жителями и десятью V12 в I на 101 при 40 000 тиков сработал лимит распакованного потока формата 4. Последняя доступная точка осталась на 36 000, расчёт дошёл до 50 000. Для повтора с неё нужны части файла и одноимённый снимок экономической диагностики. [Сводка по новым городам](research/e6-9-1/data/recovery.csv).
+
+## E6.8.1. V10, время и оплата активной работы
+
+[Проверки E6.8.1](research/e6-8-1/VALIDATION.md) охватывают V9E из базовой ветки, совпадение FAST и SCIENTIFIC, обработку контрольных точек, воспроизведение, сбыт и самовывоз. ProductionPlannerTests входит в набор снабжения. При изменении условий составного заказа проверяйте публичность объявленной детали и оплату только после полной поставки. Команда `python3 scripts/check_research_679.py --production` проверяет план V10 в браузере.
+
+## E6.7.12. Автономное снабжение и подготовленный старт
+
+В [протоколе](research/e6-7-12/EXPERIMENTS.md) приведены запуски V9 и V9E, сверка чекпоинтов и шесть производственных опытов с тарой. Проверка `python3 scripts/check_research_679.py --integrated` использует Chromium. В наборе `supply` отдельная группа IntegratedSupplyTests проверяет открытое производство, начальные активы, возврат из терминала и три источника тары. IntegratedKitTests отдельно проверяет расчёт по комплекту после поставки первого партнёра.
+
+## E6.7.11. Самовывоз, рейсы, упаковка и обслуживание
+
+[Протокол снабжения](research/e6-7-11/PROTOCOL.md) описывает отдельные обязательные разделы Release и Developer с ключом `--suite supply`, проверку интерфейса в Godot, Chromium и контроль обычных миров. Сборка не меняет лимиты ранее существовавших проверок. Целостность записей и хеши проверяются в `SupplyTests`, `SupplyTransportTests` и `PlantWearTests`.
+
 ## E6.7.8. Расчёт отраслей, спроса и инвестиционных решений
 
 [Протокол E6.7.8](research/e6-7-8/PROTOCOL.md) разделяет пересчёт таблиц, аудит архива и отдельную серию игровых запусков. Для работы без тиков используйте зависимости из tools/E678/requirements.txt, затем `python3 -m unittest discover -s tools/E678 -p 'test_*.py'` и `python3 tools/E678/run.py --check`. Состав CI и лабораторный профиль сохранены.

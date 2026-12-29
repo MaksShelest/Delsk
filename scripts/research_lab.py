@@ -2,7 +2,7 @@
 """P58 local research queue. All simulation/validation is in the existing C# runner.
 Author: Шелестов Максим Евгеньевич.
 """
-from research_catalog import BASIC, CLASSIC, GENERATIONS, IDS, LEGACY, MARKET_STYLES
+from research_catalog import BASIC, CLASSIC, GENERATIONS, IDS, LEGACY, MARKET_STYLES, STRATEGY_GENERATIONS, STRATEGY_ECONOMIES
 import argparse
 import copy
 import hashlib
@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -51,7 +52,8 @@ def current_profile(catalog):
     playable = [row for row in catalog if 'choice' in row]
     if (len({row['choice'] for row in playable}) != len(playable)
             or any(type(p['choice']) is not int or p['choice'] < 0 or
-                   p['status'] not in ('current', 'historical') or not p.get('export') for p in playable)):
+                   p['status'] not in ('current', 'historical') and
+                   not (p['status']=='research' and p['id'] in ('real-economy-v1-16','real-economy-v1-17','real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21')) or not p.get('export') for p in playable)):
         raise ValueError('Некорректный игровой профиль в каталоге экономики')
     current = [row for row in catalog if row['status'] == 'current']
     if len(current) != 1 or 'choice' not in current[0]:
@@ -184,6 +186,12 @@ def economy_source(plan, workspace):
     cache.mkdir(parents=True, exist_ok=True)
     base = ROOT/'config/vnext/economy.i4-mobile-equipment.json'
     name = ORDINARY_PROFILES[plan['economy']]
+    test=(plan.get('opening') or {}).get('industrialTrial')
+    if test is not None:
+        if name!='real-v1-17' or test not in ('F','P1','P2','P3','H'):
+            raise ValueError('Вариант промышленного развития требует профиль 1.17')
+        if test!='F':
+            name+='-'+test.lower()
     from research_lab_launch import runner_digest
     # Влияют все сборки, включая Simulation.Core. Короткий ключ не превышает лимит пути Windows.
     identity = (runner_digest(runner), digest(base), digest(ROOT/'config/vnext/economy-catalog.json'), name)
@@ -191,7 +199,7 @@ def economy_source(plan, workspace):
     profile = cache/(key + '.json')
     if not profile.exists():
         with tempfile.TemporaryDirectory(dir=cache) as temporary:
-            run = subprocess.run(['dotnet', str(runner), '--export-i6c8-profiles', str(base), temporary],
+            run = subprocess.run(['dotnet', str(runner), '--export-i6c8-profiles', str(base), temporary, name],
                                  timeout=60, capture_output=True, text=True)
             if run.returncode:
                 raise ValueError('Не удалось получить профиль обычной игры: ' + run.stderr.strip())
@@ -239,7 +247,7 @@ def single_changes(axes):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design', 'opening', 'generations', 'marketStyles', 'commerce', 'movementSpeedMultiplier', 'researchMode'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'decisionJournal', 'checkpointInterval', 'design', 'opening', 'generations', 'marketStyles', 'commerce', 'movementSpeedMultiplier', 'researchMode', 'cityTrial', 'cityStrategy','strategyPair'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if plan.get('researchMode','scientific') not in ('scientific','fast'):
         raise ValueError('Неизвестный режим исследования')
@@ -269,12 +277,14 @@ def expand(plan, workspace):
         raise ValueError('Use distinct uint64 seeds')
     if plan['mode'] not in ('algorithmic', 'hybrid') or (plan['mode'] == 'hybrid') != ('modelConfig' in plan or 'modelData' in plan) or ('modelConfig' in plan and 'modelData' in plan):
         raise ValueError('Hybrid requires explicit real modelConfig; algorithmic forbids it')
+    from research_strategy import validate_strategy
+    strategic = validate_strategy(plan)
     advisory = plan.get('modelTiming') == 'advisory'
     if 'modelTiming' in plan and (not advisory or not ordinary or plan['mode'] != 'hybrid' or 'modelStudy' in plan):
         raise ValueError('Асинхронный консультант требует обычную гибридную партию без синхронного протокола')
     if 'modelProvider' in plan or 'modelStudy' in plan or advisory:
         if (plan['mode'] != 'hybrid' or plan.get('modelProvider') not in ('ollama', 'openai') or
-                not advisory and plan.get('modelStudy') not in ('stop', 'continue')):
+                not strategic and not advisory and plan.get('modelStudy') not in ('stop', 'continue')):
             raise ValueError('Model study requires hybrid mode, an explicit provider and stop/continue fallback')
     if type(plan.get('profile',False)) is not bool or plan.get('profile',False) and plan['mode']!='algorithmic':
         raise ValueError('Step profiling requires an algorithmic run')
@@ -284,6 +294,8 @@ def expand(plan, workspace):
     if 'checkpointInterval' in plan and (not integer(plan['checkpointInterval'], 1, plan['ticks']) or
             record_world or plan.get('profile') or plan.get('modelStudy') == 'stop' or 'science' in plan):
         raise ValueError('Интервал восстановления требует обычной записи без кадров и непрерывного научного протокола')
+    if plan.get('decisionJournal','strategic') not in ('off','strategic','extended'):
+        raise ValueError('Неизвестный режим дневника решений')
     if 'candidateTrace' in plan:
         trace=plan['candidateTrace']
         fields(trace,['actor','from','to'],['from','to'])
@@ -313,8 +325,25 @@ def expand(plan, workspace):
     if 'science' in plan:
         from research_experiment import validate_science
         validate_science(plan)
-    if ordinary and (not integer(plan['ordinaryNpcCount'],3,10) or
-            (plan['mode']=='hybrid' and not advisory and 'modelStudy' not in plan) or
+    growing = ordinary and plan['economy'] in ('real-economy-v1-18','real-economy-v1-19','real-economy-v1-20', *STRATEGY_ECONOMIES) and 'economyData' not in plan
+    # Проверить явно указанный состав до запуска генератора профилей.
+    if (isinstance(plan.get('generations'),dict) and any(g in STRATEGY_GENERATIONS for g in plan['generations'].values())
+            and plan['economy'] not in STRATEGY_ECONOMIES):
+        raise ValueError('Для V18 и V19 выберите экономику 1.21 или 1.22')
+    if (isinstance(plan.get('generations'),dict) and 'V17' in plan['generations'].values()
+            and plan['economy']!='real-economy-v1-20'):
+        raise ValueError('Для V17 выберите экономику 1.20')
+    if (isinstance(plan.get('generations'),dict) and 'V16' in plan['generations'].values()
+            and plan['economy']!='real-economy-v1-19'):
+        raise ValueError('Для V16 выберите экономику 1.19')
+    if 'cityTrial' in plan:
+        switches = plan['cityTrial']
+        if (not growing or not isinstance(switches,dict) or
+                switches.keys() - {'migration','extraShelf','flexibleRotation','startingCart'} or
+                any(type(v) is not bool for v in switches.values())):
+            raise ValueError('Переключатели города требуют 1.18–1.22 и логические значения')
+    if ordinary and (not integer(plan['ordinaryNpcCount'],2 if growing else 3,10) or
+            (plan['mode']=='hybrid' and not strategic and not advisory and 'modelStudy' not in plan) or
             any(k in plan for k in ('controllers','participants','composition'))):
         raise ValueError('Ordinary setup requires 3..10 NPC without roster overrides; hybrid requires a timing policy')
     if not ordinary and any(f.get('path')=='npc.productionPolicy' for f in plan['factors']):
@@ -388,7 +417,7 @@ def expand(plan, workspace):
             selected = dict(zip(paths, combination))
             if 'ordinary.npcCount' in selected:
                 ordinary_count = selected['ordinary.npcCount']
-                if not integer(ordinary_count, 3, plan['ordinaryNpcCount']):
+                if not integer(ordinary_count, 2 if growing else 3, plan['ordinaryNpcCount']):
                     raise ValueError('Число NPC должно быть от 3 до размера списка участников')
             if 'profile' in selected:
                 if selected['profile'] not in ORDINARY_PROFILES:
@@ -434,7 +463,7 @@ def expand(plan, workspace):
             first = 1 if policy and policy['human']=='algorithmic' else 2
             roster = {str(i) for i in range(first, plan['ordinaryNpcCount']+2)}
             versions = plan.get('generations', {})
-            bound = set((model or {}).get('hybridActors') or range(2, ordinary_count+2)) if plan['mode']=='hybrid' else set()
+            bound = set() if strategic else set((model or {}).get('hybridActors') or range(2, ordinary_count+2)) if plan['mode']=='hybrid' else set()
             if (not isinstance(versions,dict) or not versions.keys() <= roster or
                     any(v not in GENERATIONS for v in versions.values()) or versions and 'npc.generation' in paths):
                 raise ValueError('Проверьте поколения и номера алгоритмических участников')
@@ -454,10 +483,27 @@ def expand(plan, workspace):
         if 'marketStyles' in plan:
             styles = plan['marketStyles']
             if (not isinstance(styles, dict) or 'generations' not in plan or
-                    any(plan['generations'].get(k) not in ('V5','V6','V7','V8','V9') or v not in MARKET_STYLES for k,v in styles.items())):
-                raise ValueError('Укажите торговый стиль только для участников V5, V6–V9')
+                    any(plan['generations'].get(k) not in ('V5','V6','V7','V8','V9','V9E','V10','V11','V12','V13','V14','V15','V15.1','V16','V17',*STRATEGY_GENERATIONS) or v not in MARKET_STYLES for k,v in styles.items())):
+                raise ValueError('Укажите торговый стиль только для участников V5–V19')
             c['marketStyles'] = {k:v for k,v in styles.items() if k in c['generations']}
         options = dict(npcCount=ordinary_count,difficulty=ordinary_difficulty) if ordinary else None
+        if growing:
+            if ordinary_count == 2:
+                options['researchPopulation'] = 200
+            if 'cityTrial' in plan:
+                options['cityTrial'] = plan['cityTrial']
+        if any(g in STRATEGY_GENERATIONS for g in (c.get('generations') or {}).values()) and e.get('id') not in STRATEGY_ECONOMIES:
+            raise ValueError('Для V18 и V19 выберите экономику 1.21 или 1.22')
+        if 'V17' in (c.get('generations') or {}).values() and e.get('id')!='real-economy-v1-20':
+            raise ValueError('Для V17 выберите экономику 1.20')
+        if 'V16' in (c.get('generations') or {}).values() and e.get('id')!='real-economy-v1-19':
+            raise ValueError('Для V16 выберите экономику 1.19')
+        if {'V15','V15.1'}.intersection((c.get('generations') or {}).values()) and not growing:
+            raise ValueError('Для V15 и V15.1 выберите экономику 1.18–1.22')
+        if 'cityStrategy' in plan:
+            if plan['cityStrategy'] not in ('E','F','G','H') or 'V14' not in (c.get('generations') or {}).values():
+                raise ValueError('Вариант E/F/G/H требует контроллера V14')
+            c['cityStrategy'] = plan['cityStrategy']
         custom_city=(e.get('id')=='vnext-lab-custom-1' and
                      ((e.get('world',{}).get('rules') or {}).get('industry') or {}).get('city') is not None)
         if 'movementSpeedMultiplier' in plan:
@@ -467,8 +513,8 @@ def expand(plan, workspace):
                 raise ValueError('Коэффициент движения для реалистичной экономики от 0,90 до 1,20 с шагом 0,05')
             options['movementSpeedMultiplier']=speed
         controls=plan.get('commerce',{})
-        if not isinstance(controls,dict) or not set(controls)<={'direct','preorders','forecast'} or any(
-                type(controls[key])!=bool for key in ('direct','preorders') if key in controls):
+        if not isinstance(controls,dict) or not set(controls)<={'direct','preorders','forecast','limitSurplus','specialize','announcedRetail','pickupPolicy'} or any(
+                type(controls[key])!=bool for key in ('direct','preorders','limitSurplus','specialize','announcedRetail') if key in controls):
             raise ValueError('Проверьте параметры переговоров')
         forecast=controls.get('forecast',{})
         if (not isinstance(forecast,dict) or not set(forecast)<={'horizonPeriods','confidencePercent','capAtBase'} or
@@ -476,12 +522,29 @@ def expand(plan, workspace):
                     type(forecast.get(k,1))!=int or not 1<=forecast.get(k,1)<=n for k,n in
                     (('horizonPeriods',8),('confidencePercent',95)))):
             raise ValueError('Проверьте параметры прогноза V9')
-        if {'V6','V7','V8','V9'}.intersection((c.get('generations') or {}).values()):
-            if options is None or not custom_city and e.get('id') not in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15','real-economy-v1-15-trade'):
-                raise ValueError('Для V6–V9 выберите экономику 1.10–1.15')
+        supply = e.get('world', {}).get('rules', {}).get('industry', {}) or {}
+        living=(supply.get('supply') or {}).get('living')
+        if {'V11','V12','V13','V14','V15','V15.1','V16','V17',*STRATEGY_GENERATIONS}.intersection((c.get('generations') or {}).values()) and not living:
+            raise ValueError('Для V11–V14 выберите экономику 1.16–1.22')
+        if {'V9E','V10','V11','V12','V13','V14','V15','V15.1','V16','V17',*STRATEGY_GENERATIONS}.intersection((c.get('generations') or {}).values()) and not supply.get('supply'):
+            raise ValueError('Для V9E и V10 выберите 1.15 со снабжением')
+        if {'V6','V7','V8','V9','V9E','V10','V11','V12','V13','V14','V15','V15.1','V16','V17',*STRATEGY_GENERATIONS}.intersection((c.get('generations') or {}).values()):
+            if options is None or not custom_city and e.get('id') not in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15','real-economy-v1-15-trade','real-economy-v1-15-supply','real-economy-v1-16','real-economy-v1-17','real-economy-v1-18','real-economy-v1-19','real-economy-v1-20', *STRATEGY_ECONOMIES):
+                raise ValueError('Для V6–V14 выберите совместимую экономику 1.10–1.22')
             options['commerceVersion']=1
+            if 'pickupPolicy' in controls and (controls['pickupPolicy']!='bid-v1' or
+                    len(c['generations'])!=ordinary_count+2-first or
+                    any(g not in STRATEGY_GENERATIONS for g in c['generations'].values()) or not controls.get('direct',True) or not controls.get('preorders',True)):
+                raise ValueError('Для переговоров о самовывозе нужны V18 или V19, прямые сделки и предварительные заказы')
             c['commerce']=dict(direct=controls.get('direct',True),preorders=controls.get('preorders',True))
-            if forecast and 'V9' in c['generations'].values():
+            if 'pickupPolicy' in controls:
+                c['commerce']['pickupPolicy']=controls['pickupPolicy']
+            for key in ('specialize','announcedRetail'):
+                if controls.get(key) and set(c['generations'].values()).intersection({'V12','V13','V14','V15','V15.1','V16','V17',*STRATEGY_GENERATIONS}):
+                    c['commerce'][key]=True
+            if controls.get('limitSurplus') and set(c['generations'].values()).intersection({'V12','V13','V14','V15','V15.1','V16','V17',*STRATEGY_GENERATIONS}):
+                c['commerce']['limitSurplus']=True
+            if forecast and {'V9','V9E','V10','V11','V12','V13','V14','V15','V15.1','V16','V17',*STRATEGY_GENERATIONS}.intersection(c['generations'].values()):
                 c['commerce']['forecast']=forecast
         opening = e.get('world', {}).get('rules', {}).get('startingSpecializations') or {}
         industrial = opening.get('industrialOpening') is True
@@ -490,11 +553,46 @@ def expand(plan, workspace):
             raise ValueError('Эта отрасль недоступна в выбранной экономике')
         if options is not None and opening.get('opening'):
             start = plan.get('opening', {})
-            fields(start, ['mode', 'maximumPercent', 'bonus', 'pinFirst', 'frozen', 'industries', 'experimentalFullStart', 'advancedBuildingPriceMinor'], [])
+            fields(start, ['mode', 'maximumPercent', 'bonus', 'pinFirst', 'frozen', 'industries', 'productionTrial', 'livingTrial', 'industrialTrial', 'preparedSupply', 'experimentalFullStart', 'advancedBuildingPriceMinor'], [])
+            if 'industrialTrial' in start and (start['industrialTrial'] not in ('F','P1','P2','P3','H') or
+                    plan.get('economy')!='real-economy-v1-17' or 'economyData' in plan or 'livingTrial' in start):
+                raise ValueError('Вариант промышленного развития требует исходный профиль 1.17')
+            if 'livingTrial' in start:
+                trial=start['livingTrial']
+                choices={'B':dict(delegatePurchases=False,delegateFleet=False,invest=False),
+                         'K':dict(delegateFleet=False,invest=False),
+                         'C':dict(invest=False),'D':{},'E':dict(sharedMarket=True),
+                         'F':dict(sharedMarket=True,importPercent=68),'G':dict(sharedMarket=True,importPercent=45),
+                         'S':dict(sharedMarket=True,importPercent=30),
+                         'R':dict(sharedMarket=True,regionalMinor=175),
+                         'T':dict(sharedMarket=True,components=True),
+                         'N':dict(sharedMarket=True,regionalMinor=175,components=True,invest=False),
+                         'H':dict(sharedMarket=True,regionalMinor=175,components=True)}
+                if not living or not isinstance(trial,str) or trial not in choices:
+                    raise ValueError('Режим Живой экономики требует профиль 1.16')
+                living.update(dict(delegatePurchases=True,delegateFleet=True,invest=True,sharedMarket=False,
+                                   importPercent=100,regionalMinor=0,components=False))
+                living.update(choices[trial])
+            if 'productionTrial' in start:
+                trial=start['productionTrial']
+                choices={'T150-neutral':(150,6667),'T150-balanced':(150,8000),'T150-full':(150,10000),
+                         'T170-neutral':(170,5882),'T170-balanced':(170,7000),'T170-full':(170,10000)}
+                if not supply.get('supply') or not isinstance(trial,str) or trial not in choices:
+                    raise ValueError('Выберите режим производства для экономики 1.15 со снабжением')
+                t,w=choices[trial]
+                options['productionTrial']=dict(durationPercent=t,wageBasisPoints=w)
+            if type(start.get('preparedSupply',False)) is not bool:
+                raise ValueError('Неверный тип старта')
+            if start.get('preparedSupply'):
+                if not supply.get('supply') or ordinary_count!=9:
+                    raise ValueError('Подготовленный город требует 1.15 со снабжением и десять участников')
+                options['preparedSupply']=True
             if opening.get('basicSupport'):
                 full = start.get('experimentalFullStart',False)
                 if type(full) is not bool:
                     raise ValueError('Неверный режим столичной поддержки')
+                if full and (e.get('world',{}).get('rules',{}).get('industry',{}).get('city') or {}).get('policy') is not None:
+                    raise ValueError(f"{e['id']} поддерживает шесть базовых отраслей на старте")
                 if full:
                     options['experimentalFullStart'] = True
                 else:
@@ -547,6 +645,11 @@ def expand(plan, workspace):
         arms.append(dict(id=f'arm-{index}', factors=dict(zip(paths, combination)), economy=e, controllers=c, setup=setup,ordinary=options,electionPolicy=policy))
         if arm_map is not None:
             arms[-1]['scenario'] = arm_map
+    if plan.get('strategyPair'):
+        if len(arms)!=1:
+            raise ValueError('Укажите один мир для сравнения с алгоритмом')
+        arms[0].update(factors={'v18.management':'model'})
+        arms.insert(0,dict(arms[0],id='control-v18',mode='algorithmic',factors={'v18.management':'control'}))
     return scenario, model, arms
 
 
@@ -564,11 +667,17 @@ def refresh_projection(path):
     os.replace(temporary, path)
 
 
-def runner_protocol(plan):
+def runner_protocol(plan, arm=None):
     study = plan.get('modelStudy')
     options = dict(researchMode=plan.get('researchMode','scientific'), modelWait=bool(study) or not plan.get('profile', False) and 'ordinaryNpcCount' not in plan)
+    if not plan.get('profile'):
+        options['decisionJournal'] = plan.get('decisionJournal','strategic')
     if 'measurementTick' in plan:
         options['measurementTick'] = plan['measurementTick']
+    if (arm or {}).get('mode')=='algorithmic' and plan.get('strategyPair'):
+        plan={k:v for k,v in plan.items() if k not in ('modelData','modelProvider')}
+    if (plan.get('modelData') or {}).get('strategy'):
+        options['strategy']=plan['modelData']['strategy']['timing']
     if 'modelProvider' in plan:
         options['modelProvider'] = plan['modelProvider']
     if study:
@@ -620,6 +729,8 @@ def command(folder, job, output):
     if job.get('economySample'):cmd += ['--economy-sample','true']
     if job.get('recording') in ('normal', 'detailed') and not job.get('profile'):
         cmd += ['--economy-diagnostics', 'true']
+    if 'decisionJournal' in job:
+        cmd += ['--decision-journal',job['decisionJournal']]
     if 'candidateTrace' in job:
         trace=job['candidateTrace']
         cmd += ['--candidate-trace','true','--trace-from',str(trace['from']),'--trace-to',str(trace['to'])]
@@ -796,6 +907,10 @@ def run_budget(plan, job, folder, series, *, interactive=False):
 
 
 def merge_samples(previous, output):
+    # Это входные настройки того же мира. Не подменяем их настройками новой серии.
+    settings=previous/'resolved-settings.json'
+    if settings.is_file() and not settings.is_symlink() and not (output/settings.name).exists():
+        shutil.copyfile(settings,output/settings.name)
     old = previous/'economy-samples.jsonl'
     current = output/'economy-samples.jsonl'
     if not old.is_file() or not current.is_file():
@@ -1030,7 +1145,7 @@ class Lab:
                     if not full.is_file() or digest(full)!=arm['economy']['vNext']['fullBalanceSha256']:
                         raise ValueError('Ordinary full balance/profile mismatch')
                     (stage/f"inputs/{arm['id']}/balance.b1.json").write_bytes(full.read_bytes())
-                sample = dict(arm=arm['id'], factors=arm['factors'], mode=plan['mode'], seed=plan['seeds'][0], ticks=plan['ticks'], **runner_protocol(plan))
+                sample = dict(arm=arm['id'], factors=arm['factors'], mode=arm.get('mode',plan['mode']), seed=plan['seeds'][0], ticks=plan['ticks'], **runner_protocol(plan,arm))
                 code, _ = self.executor('validate-'+arm['id'], 45, stage/'checks',
                                         [*command(stage, sample, stage/'unused'), '--validate-only', 'true'])
                 if code:
@@ -1046,13 +1161,12 @@ class Lab:
             folder = self.workspace/key
             folder.mkdir()
             # Snapshot validated inputs, not the possibly edited source files.
-            import shutil
             shutil.copytree(stage/'inputs', folder/'inputs')
             shutil.copytree(stage/'checks', folder/'validation') if (stage/'checks').exists() else None
         write(folder/'plan.json', plan)
         record_world, economy_sample = recording_of(plan)
         jobs = [dict(id=f"{arm['id']}-s{seed}-r{repeat}", arm=arm['id'], factors=arm['factors'],
-                     seed=seed, repeat=repeat, ticks=plan['ticks'], mode=plan['mode'], profile=plan.get('profile',False),recordWorld=record_world,economySample=economy_sample,recording=plan.get('recording'),status='queued', attempt=0, **runner_protocol(plan))
+                     seed=seed, repeat=repeat, ticks=plan['ticks'], mode=arm.get('mode',plan['mode']), profile=plan.get('profile',False),recordWorld=record_world,economySample=economy_sample,recording=plan.get('recording'),status='queued', attempt=0, **runner_protocol(plan,arm))
                 for arm in arms for seed in plan['seeds'] for repeat in range(plan['repetitions'])]
         from research_workspace import binary_hashes
         from research_evidence import environment
@@ -1189,7 +1303,7 @@ class Lab:
                     if self.stopping or (out/'control.json').exists() and read(out/'control.json')['action']=='cancelled':
                         raise InterruptedError('Отмена до запуска модели')
                     slot_env=self.pool.register(grant,out)
-            if '--ranked-choice' not in cmd and job.get('mode')=='hybrid':
+            if '--ranked-choice' not in cmd and job.get('mode')=='hybrid' and not job.get('strategy'):
                 try:
                     with self.publish_lock:
                         retain=lease.switch(s['id'], folder, job, cmd)
@@ -1215,7 +1329,7 @@ class Lab:
             watch = (self.interactive or budget is None) and self.executor is run_checked and '--progress' in cmd
             options = dict(lab_progress=out/'run-progress.json') if watch else {}
             build = runner_build(self.workspace)
-            passport=dict(sha=build['commit'],build=build,binaries=s.get('binaries'),hardware=self.hardware|resources.memory()|self.monitor.sample(),
+            passport=dict(sha=build['commit'],commitDirty=self.commit_dirty,build=build,binaries=s.get('binaries'),hardware=self.hardware|resources.memory()|self.monitor.sample(),
                           requested=policy,granted={k:v for k,v in grant.items() if k!="token"},changes=self.changes[-16:],started=time.time())
             write(out.parent/(out.name+'-resources.json'),passport)
             if self.executor is run_checked:
@@ -1392,7 +1506,12 @@ class Lab:
         def measured(job):
             return job['metrics'].get('comparisonMetrics', job['metrics'])
         def eligible(job):
-            return job['status'] == 'succeeded' and not (job.get('mode') == 'hybrid' and job.get('resumeAttempt'))
+            if job['status']!='succeeded' or job.get('mode')=='hybrid' and job.get('resumeAttempt'):
+                return False
+            if job.get('strategy'):
+                info=job['metrics'].get('strategy') or {}
+                return bool(info.get('actors')) and all(a['applied']>0 for a in info['actors'])
+            return True
         with self.lock:
             groups = []
             for s in self.series:
@@ -1403,7 +1522,9 @@ class Lab:
                     metrics = {k: spread([measured(j)[k] for j in jobs if type(measured(j).get(k)) in (int, float)])
                                for k in sorted({k for j in jobs for k in measured(j) if type(measured(j)[k]) in (int, float)})}
                     factors = next(j.get('factors', {}) for j in s['jobs'] if j['arm']==arm)
+                    arm_job=next(j for j in s['jobs'] if j['arm']==arm)
                     groups.append(dict(series=s['id'], arm=arm, factors=factors, complete=len(jobs), metrics=metrics,
+                                       mode=arm_job.get('mode',s['plan']['mode']),strategy=arm_job.get('strategy'),
                                        electionPolicy=s['plan'].get('electionPolicy'), measurementTick=s['plan'].get('measurementTick')))
             pairs = []
             for left,right in itertools.combinations(groups,2):
@@ -1418,8 +1539,9 @@ class Lab:
                 common = left['metrics'].keys() & right['metrics'].keys()
                 pairs.append(dict(left=[left['series'],left['arm']],right=[right['series'],right['arm']],
                     pairs=len(keys),independentSeeds=len({k[0] for k in keys}),
-                    declaredContrasts=dict(mode=[a['plan']['mode'],b['plan']['mode']],
-                        modelConfigurationHashes=[a['inputs'].get('inputs/model.json'),b['inputs'].get('inputs/model.json')],
+                    declaredContrasts=dict(mode=[left['mode'],right['mode']],
+                        modelConfigurationHashes=[series['inputs'].get('inputs/model.json') if arm['mode']=='hybrid' else None
+                                                  for series,arm in ((a,left),(b,right))],
                         factors=sorted({f['path'] for s in (a,b) for f in s['plan']['factors']})),
                     differences={m:spread([measured(bj[k])[m]-measured(aj[k])[m] for k in keys
                         if type(measured(aj[k]).get(m)) in (int,float) and type(measured(bj[k]).get(m)) in (int,float)]) for m in sorted(common)}))

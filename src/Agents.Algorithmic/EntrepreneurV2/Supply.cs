@@ -36,12 +36,20 @@ internal static class Supply
             long required=(peers.Sum(x=>x.Recipe.OutputQuantity)*batches+per-1)/per;
             Need("box",Math.Max(1,required+1),l.Blocker=="NoBoxes"?"NoBoxes":"PackagingBuffer",l.Blocker=="NoBoxes");
         }
-        foreach (var part in service.Parts.Where(p=>p.Due>0 || p.Ticks>=0 && p.Ticks<trip+b.Settings.WageReviewTicks+(b.Memory.Market!=null?200:0)))
+        if (b.Living!=null && l.Plant.Delegation?.Policy is {Maintenance:true,Paused:false,Capital:true})
+        {
+            if (!b.Balanced && !b.Stable) return;
+        }
+        else if (b.Stage>=3) StockControl.Maintain(b,options,l,bay,trip);
+        else foreach (var part in service.Parts.Where(p=>p.Due>0 || p.Ticks>=0 && p.Ticks<trip+b.Settings.WageReviewTicks+(b.Memory.Market!=null?200:0)))
             if (l.Blocker!="NoBoxes" && !b.Preparing(l))
                 Need(part.Item,Math.Min(4,part.Due+1),"PlantService",part.Due>0);
         foreach (var g in retail.Service.Where(s=>s.Kind is "machine" or "vehicle" && (s.Kind=="vehicle" || s.Efficiency<100))
                      .SelectMany(s=>s.Parts).Where(p=>p.Due>0 || p.Ticks>=0 && p.Ticks<trip).GroupBy(p=>p.Item))
+        {
+            if (b.Stable && g.Key!="spare" && l.Plant.Delegation?.Policy is {Maintenance:true,Paused:false,Capital:true}) continue;
             Need(g.Key,Math.Min(3,1+g.Sum(p=>p.Due)),"FleetService",g.Any(p=>p.Due>0));
+        }
     }
 
     internal static void Materials(Business b, Options options,Line l)
@@ -54,6 +62,10 @@ internal static class Supply
                 l.Buyers<=l.Held ? "UnsoldStock" : l.Margin<=0 ? "NegativeMargin":"CoveredOrIncompleteKit",l);
         foreach (var n in needs)
         {
+            if (b.Living!=null && l.Plant.Delegation?.Policy is {Supply:true,Paused:false} &&
+                Free(b.Bag,n.Item)==0 && (b.O.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id &&
+                    x.Trip is {} t && t.ItemId==n.Item && t.OwnDestination==l.Input.Id) ||
+                    !n.Urgent && b.O.Equipment.Any(m=>m.Deployed==true && Free(b.Store(m.StorageId),n.Item)>0))) continue;
             if (b.Memory.Enterprise!=null && n.Line.Recipe.Ingredients.Length>1 && n.Stock>=n.Batch &&
                 needs.Any(x=>x.Line==n.Line && x.Stock<x.Batch))
             {
@@ -101,8 +113,16 @@ internal static class Supply
         long load=Math.Min(amount,b.Room(bag,item));
         if (load<=0) { options.Exclude("Restock","CarrierFull",l); return; }
         long Trip(Cell source) => b.Travel(here,source)+b.Travel(source,dest.Position);
+        bool projectMaterial=why is "WorkshopMaterials" or "ExpansionMaterials" or "ShopMaterials" ||
+            (b.Balanced || b.Development) && why=="TrialMaterial";
         bool inStock=false;
         long bestOwn=long.MaxValue;
+        // Выдача оплачена. Свободный запас на складе можно продать или
+        // использовать в следующем комплекте. Эта оценка не требует денег в кассе.
+        long replacement=b.Cooperative && why is "MissingInput" or "Buffer" &&
+            b.Lines.Any(x=>x.Product==item && Free(x.Output,item)>0) ?
+            b.Orders(item).Select(x=>x.UnitPriceMinor-Economics.Tax(b,x.UnitPriceMinor))
+                .DefaultIfEmpty(b.Base(item)).Max() : 0;
         foreach (var source in o.Inventories.Where(i=>i.Id!=bag.Id && i.Id!=dest.Id && Free(i,item)>0)
                      .OrderBy(i=>AlgorithmicController.Distance(o.Map,here,i.Position)).ThenBy(i=>i.Id.Value).Take(b.Depth))
         {
@@ -112,6 +132,38 @@ internal static class Supply
             long safety=b.Lines.Where(x=>x.Input.Id==source.Id).Sum(x=>x.Recipe.Ingredients.Where(m=>m.ItemId==item).Sum(m=>m.Quantity));
             if (b.Lines.Any(x=>x.Service?.Inventory==source.Id.Value)) safety++;
             long spare=Free(source,item)-safety;
+            // У V12 потребность парка общая для площадок. Нельзя пополнить одну,
+            // создав ровно тот же дефицит на соседней. Вход и сервисный склад
+            // обслуживают машины вместе, строки цехов не умножают их запас.
+            if (b.Memory.Integration==8 && why=="FleetService" && spare>0 &&
+                b.Lines.FirstOrDefault(x=>x.Service!=null &&
+                    (x.Input.Id==source.Id || x.Service.Inventory==source.Id.Value)) is {} donor)
+            {
+                long stock=Free(donor.Input,item)+Free(b.Store(new(donor.Service!.Inventory)),item);
+                long target=missing+have;
+                if (stock<=target)
+                {
+                    options.Exclude("OwnSupply","FleetBuffer",donor,stock,target);
+                    continue;
+                }
+                spare=Math.Min(spare,stock-target);
+            }
+            // Передача на стройку не должна тут же запустить обратный рейс ТО.
+            // PartView уже суммирует свободные детали на входе и в сервисном складе.
+            if (projectMaterial && b.Memory.Integration==8 && spare>0 &&
+                b.Lines.FirstOrDefault(x=>x.Service!=null &&
+                    (x.Input.Id==source.Id || x.Service.Inventory==source.Id.Value)) is {} site &&
+                site.Plant.Delegation?.Policy is {Paused:false,Planned:true,Own:true,Maintenance:true} policy &&
+                site.Service!.Parts.FirstOrDefault(p=>p.Item==item) is {} part &&
+                o.OwnLogistics.Any(t=>t.EnterpriseId==site.Plant.Id && t.InboundEnabled && (t.VehicleId==0 || policy.Fleet)))
+            {
+                if (part.Stock<=part.Due+1)
+                {
+                    options.Exclude("OwnSupply","MaintenanceBuffer",site,part.Stock,part.Due+1);
+                    continue;
+                }
+                spare=Math.Min(spare,part.Stock-part.Due-1);
+            }
             if (b.Memory.Enterprise!=null) spare=Provision.Dispatchable(b,source,item,spare);
             long q=Math.Min(load,spare);
             if (q<=0 || b.Memory.Avoid(Options.PathKey(source.Position),b.Tick)) continue;
@@ -127,15 +179,18 @@ internal static class Supply
             if (b.Memory.Avoid(b.Recovery==null ? key : key+":"+source.Id.Value,b.Tick)) continue;
             if (q==load) bestOwn=Math.Min(bestOwn,time);
             inStock=true;
-            options.Add(l,paid?"CollectPaid":"OwnSupply",why,item,missing,have,Benefit(q),0,time,0,
+            if(paid && b.Portfolio?.Dispatch==true && dest.Id==l.Input.Id && l.Recipe.Uses(item) &&
+                PickupRoutes.Paid(b,options,l,source,dest,item,q,time,Benefit(q))) return;
+            options.Add(l,paid?"CollectPaid":"OwnSupply",why,item,missing,have,Benefit(q)-(paid?0:q*replacement),0,time,0,
                 [..At(here,source.Position,Transfer(source,bag,item,q)),
                  ..At(source.Position,dest.Position,Transfer(bag,dest,item,q))],weight:weight);
         }
         // У своей добычи нет кассовой цены. Упущенный оборот отражает
         // одинаковый для всех альтернатив знаменатель времени владельца.
-        bool projectMaterial=why is "WorkshopMaterials" or "ExpansionMaterials" or "ShopMaterials";
         if (b.Memory.Enterprise==null ? inStock && (item=="box" || !urgent) :
-            bestOwn<=deadline || projectMaterial && inStock || pending && inStock) return;
+            bestOwn<=deadline && replacement==0 || projectMaterial && inStock || pending && inStock || b.Plan!=null && inStock && b.Portfolio?.ComparePrices!=true) return;
+        if(b.Stage>0 && b.Settings.TradeEnabled && !inStock && !pending &&
+            LocalTrade.Source(b,options,l,dest,item,load,missing,have,why,urgent,deadline,Benefit)) return;
         bool possible=false;
         foreach (var site in o.Resources.Where(r=>r.ItemId==item && r.Stock>r.Reserved && Manual(o,r))
                      .OrderBy(r=>AlgorithmicController.Distance(o.Map,here,r.Position)+AlgorithmicController.Distance(o.Map,dest.Position,r.Position))
@@ -158,7 +213,7 @@ internal static class Supply
         long budget=Math.Max(0,b.Cash-(urgent?Math.Min(b.Reserve,l.InProcess?1:l.BatchCost):b.Reserve));
         if (b.Memory.Market!=null && o.Retail!=null && o.ProductionContent!=null)
         {
-            MarketSourcing.Compare(b,options,l,dest,item,load,missing,have,why,urgent,budget,inStock || possible,Benefit,inStock,bestOwn);
+            MarketSourcing.Compare(b,options,l,dest,item,load,missing,have,why,urgent,budget,inStock || possible,Benefit,inStock,bestOwn,replacement,deadline);
             return;
         }
         void Buy(string goal,long price,long stock,Cell pickup,long seller)

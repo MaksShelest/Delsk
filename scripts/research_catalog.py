@@ -17,17 +17,32 @@ MARKET_STYLES = ('off', 'standard', 'conservative', 'active')
 POLICIES = catalog('npc-policies.json')
 GENERATIONS = tuple(p['id'] for p in POLICIES)
 CURRENT, = (p['id'] for p in POLICIES if p['current'] and p['status'] == 'Актуальная')
-CLASSIC, = (p['id'] for p in POLICIES if 'hybrid' in p['profiles'])
+HYBRIDS = tuple(p['id'] for p in POLICIES if 'hybrid' in p['profiles'])
+STRATEGY_GENERATIONS = ('V18', 'V19')
+STRATEGY_ECONOMIES = ('real-economy-v1-21', 'real-economy-v1-22')
+CLASSIC, = (p['id'] for p in POLICIES if 'reference' in p['profiles'])
 if len(set(GENERATIONS)) != len(POLICIES) or len(set(IDS)) != len(INDUSTRIES):
     raise ValueError('Повтор идентификатора в каталоге лаборатории')
 
 
-def policy_label(kind):
+def strategy_roles(applied):
+    """Только фактическая привязка текущей попытки. План у контроля и гибрида общий."""
+    cfg = applied.get('configuration') if isinstance(applied, dict) else None
+    if not isinstance(cfg, dict) or cfg.get('version') != 'v18-choice-1' or not isinstance(cfg.get('actors'), dict):
+        return {}
+    return {str(actor): binding['role'] for actor, binding in cfg['actors'].items()
+            if isinstance(binding, dict) and binding.get('role') in ('strategy', 'consultant')}
+
+
+def policy_label(kind, role=None):
     if kind == 'hybrid-plan-v1':
         return 'Гибридный V1 · ' + kind
     for p in POLICIES:
         if kind == p['technical'] or kind in p.get('aliases', []):
-            return f"Алгоритмический {p['number']} · {p['name']} ({p['id']} · {kind})"
+            title = 'Алгоритмический'
+            if p['id'] in STRATEGY_GENERATIONS and role in ('strategy', 'consultant'):
+                title = 'Гибридный · стратег ·' if role == 'strategy' else 'Гибридный · консультант ·'
+            return f"{title} {p['number']} · {p['name']} ({p['id']} · {kind})"
     return kind
 
 

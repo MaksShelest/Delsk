@@ -8,6 +8,14 @@ internal static class Operations
 {
     internal static void Generate(Business b, Options options)
     {
+        if (b.Portfolio?.ReviewMobility==true && b.O.Fleet?.Vehicles.FirstOrDefault(v=>
+            v.Vehicle.Driver==b.Actor && v.Model.EquipmentTypeId==null) is {} parked)
+        {
+            options.Add(null,"LeaveTruck","InterruptedTravel",parked.Model.Id,1,0,1,0,1,0,
+                [new(ActionKind.LeaveVehicle,VehicleId:parked.Vehicle.Id)]);
+            return;
+        }
+        if(b.Stage>=4)ChainPlanning.Recovery(b,options);
         if (b.Memory.Enterprise!=null) Provision.Collect(b,options);
         if (b.Lines.Length==0) { Start(b,options); return; }
         var o=b.O;
@@ -19,6 +27,16 @@ internal static class Operations
                 Math.Max(1,b.Settings.BaseWageMinor),0,1,0,[new(ActionKind.LeaveVehicle,VehicleId:driven.Vehicle.Id)]);
             return;
         }
+        if (b.Plan!=null)
+        {
+            b.Industry?.Execute(b,options);
+            Circuit.Review(b,options);
+            if (b.Living is {} living) LivingStrategy.Review(b,options,living);
+            else IndustrialPortfolio.Develop(b,options);
+            if (b.Coordinated) IndustrialPortfolio.Coordinate(b,options);
+        }
+        if(b.Stage>=4 && b.Settings.TradeEnabled)ChainPlanning.Review(b,options);
+        if (b.Stage>0 && b.Settings.TradeEnabled) LocalTrade.Review(b,options);
         if (b.Memory.Trade!=null)
         {
             InventoryPolicy.Review(b);
@@ -28,17 +46,23 @@ internal static class Operations
         if (b.Memory.Enterprise!=null) Assortment.Generate(b,options);
         foreach (var l in b.Lines)
         {
-            Recipes.Compare(b,options,l);
+            if (b.Industry?.Focus?.Plant!=l.Id) Recipes.Compare(b,options,l);
             if (l==b.Lines.First(x=>x.Id==l.Id && x.Product==l.Product))
                 Supply.Consumables(b,options,l);
-            Supply.Materials(b,options,l);
+            bool surplus=GrowthMemory.Surplus(b,l);
+            if (surplus && l.Workshop.Enabled && !l.InProcess)
+                options.Add(l,"HoldOutput","Surplus",l.Product,l.Recipe.OutputQuantity,l.Held,
+                    Math.Max(1,l.BatchCost),0,1,0,
+                    [new(ActionKind.SetProductionEnabled,Enterprise:l.Plant.Id,WorkshopId:l.Workshop.Id,Enabled:false)]);
+            if (!surplus && (b.Industry?.Focus is not {} choice || choice.Plant!=l.Id ||
+                choice.Recipe==l.Recipe.Id && !GrowthMemory.Pausing(b,l))) Supply.Materials(b,options,l);
             Staff(b,options,l);
-            if (!l.Workshop.Enabled && o.Development?.Projects.Any(p=>p.BuildingId==l.Id)!=true && !b.Preparing(l) && !l.Full && (l.Margin>0 || l.InProcess) && b.Cash>=l.BatchCost)
+            if (!l.Workshop.Enabled && (!surplus || l.InProcess) && !GrowthMemory.Pausing(b,l) && o.Development?.Projects.Any(p=>p.BuildingId==l.Id)!=true && !b.Preparing(l) && !l.Full && (l.Margin>0 || l.InProcess) && b.Cash>=l.BatchCost)
                 options.Add(l,"ResumeProduction",l.Blocker,l.Product,1,0,Math.Max(1,l.Margin),0,1,0,
                     [new(ActionKind.SetProductionEnabled,Enterprise:l.Plant.Id,
                         WorkshopId:l.Plant.Workshops.IsDefaultOrEmpty ? 0 : l.Workshop.Id,Enabled:true)]);
             if (l.Plant.Installations.IsDefaultOrEmpty && b.Preparing(l) && b.Lines.All(x=>x.Id!=l.Id || !x.InProcess) &&
-                b.Memory.Proposals.All(p=>p.Plant!=l.Id || p.Goal!="ExpandEnterprise") && o.Development!.Projects.All(p=>p.BuildingId!=l.Id))
+                !GrowthMemory.Pausing(b,l) && b.Memory.Proposals.All(p=>p.Plant!=l.Id || p.Goal!="ExpandEnterprise") && o.Development!.Projects.All(p=>p.BuildingId!=l.Id))
                 options.Add(l,"CancelExpansion","RestoreCapacity",l.Product,1,0,Math.Max(1,l.Margin),0,1,0,
                     [new(ActionKind.CancelExpansionPreparation,Building:new(l.Id))]);
         }
@@ -47,11 +71,13 @@ internal static class Operations
             foreach (var item in l.Output.Stock.Where(s=>s.Quantity>s.Reserved).Select(s=>s.ItemId)
                          .Concat(b.Bag.Stock.Select(s=>s.ItemId).Where(i=>o.Map.Recipes.Any(r=>r.OutputItem==i)))
                          .Append(l.Product).Distinct())
-                Sales.Generate(b,options,l,item);
+                if (b.Plan?.Component!=item && !(b.Industry?.Technology is {} t && t.Plant==l.Id &&
+                    item is "motor" or "chip" && l.Plant.Level<=2)) Sales.Generate(b,options,l,item);
             Assets.Operate(b,options,l);
         }
         foreach (var proposal in b.Memory.Proposals) Assets.Invest(b,options,proposal);
-        if (o.Economics?.Handcart is {Attached:false} cart && !o.Equipment.Any(m=>m.Deployed==false))
+        if (o.Economics?.Handcart is {Attached:false} cart && (!o.Equipment.Any(m=>m.Deployed==false) ||
+            b.Portfolio?.ReviewMobility==true && cart.Position==o.Participant.Position && !options.Candidates.Any(x=>x.Goal=="Deploy")))
             options.Add(null,"CollectHandcart","FreeCapacity","",1,0,b.Lines.Max(l=>l.Margin),0,b.Travel(o.Participant.Position,cart.Position),0,
                 At(o.Participant.Position,cart.Position,new(ActionKind.AttachHandcart)));
         if (b.Bag.OccupiedVolume>0 && (b.Bag.OccupiedVolume*2>=b.Bag.Capacity ||
@@ -103,7 +129,7 @@ internal static class Operations
             }
         }
         // Общий построитель команд участка, доставки материалов и стройки. Оценка V1 не используется.
-        var build=Builder(b).DevelopmentCandidates(o,industry).FirstOrDefault(c=>c.Goal=="BuildProduction");
+        var build=Builder(b).DevelopmentCandidates(o,industry,b).FirstOrDefault(c=>c.Goal=="BuildProduction");
         if (build!=null)
             options.Add(null,build.Goal,build.Reason,industry ?? b.Settings.PreferredInput,1,0,
                 Math.Max(1,o.ProvincialProgram?.ConstructionRemaining ?? b.Cash),0,build.Steps.Length,0,
@@ -140,7 +166,7 @@ internal static class Operations
     {
         var o=b.O;
         var here=o.Participant.Position;
-        if (o.Fleet==null || o.Fleet.Vehicles.Any(v=>v.Vehicle.Driver==b.Actor)) return;
+        if (o.Map.NonBlockingTraffic || o.Fleet==null || o.Fleet.Vehicles.Any(v=>v.Vehicle.Driver==b.Actor)) return;
         bool terminal=here==o.ProductionContent?.Terminal;
         bool berth=o.Retail?.Routes.Any(r=>!r.Paused && r.Started>0 &&
             r.Plan.Stops[r.Stop].Actions.Any(a=>a.Inventory!=0 &&
@@ -160,7 +186,7 @@ internal static class Operations
         }
     }
 
-    private static void Stow(Business b,Options options)
+    internal static void Stow(Business b,Options options)
     {
         foreach (var part in b.Bag.Stock.Where(s=>s.Quantity>s.Reserved))
         {
@@ -171,7 +197,19 @@ internal static class Operations
                 !(b.O.ProductionContent is {} port && b.Memory.Avoid(Options.PathKey(port.Terminal),b.Tick)) && !b.O.Equipment.Any(m=>m.Deployed==false)) continue;
             var dest=part.ItemId==l.Product ? l.Output : l.Input;
             if (part.ItemId is "lubricant" or "spare" or "box" && l.Service is {} s) dest=b.Store(new(s.Inventory));
-            if (b.Memory.Enterprise!=null && dest==l.Input && !Provision.Accepts(b,l,part.ItemId)) continue;
+            if (b.Memory.Enterprise!=null && dest==l.Input && !Provision.Accepts(b,l,part.ItemId))
+            {
+                // После смены рецепта готовый товар может остаться у владельца.
+                // Core принимает его на выходе отрасли, даже если его больше не выпускают.
+                if (b.Stage<8 || options.Candidates.Any() || b.O.Development is not {} development) continue;
+                var store=b.Lines.Where(x=>b.Room(x.Output,part.ItemId)>0 &&
+                        b.O.Buildings.Any(site=>site.Id.Value==x.Id && development.Rules.Industries.Any(
+                            i=>i.Id==site.TypeId && i.Products.Any(p=>p.ItemId==part.ItemId))))
+                    .MinBy(x=>b.Travel(b.O.Participant.Position,x.Output.Position));
+                if (store==null) continue;
+                l=store;
+                dest=l.Output;
+            }
             long q=Math.Min(part.Quantity-part.Reserved,b.Room(dest,part.ItemId));
             if (q<=0) continue;
             options.Add(l,"StowCargo","FreeCarrier",part.ItemId,q,q,Math.Max(1,b.Settings.BaseWageMinor*q),0,

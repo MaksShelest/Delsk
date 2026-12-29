@@ -9,14 +9,15 @@ internal static class Assets
     {
         var o=b.O;
         if (!b.Settings.LogisticsEnabled || o.Fleet is not {} fleet) return;
-        var system=o.OwnLogistics.FirstOrDefault(x=>x.EnterpriseId==l.Plant.Id);
+        var system=o.OwnLogistics.FirstOrDefault(x=>x.EnterpriseId==l.Plant.Id && (b.Living==null || x.VehicleId>0));
         long value=Math.Max(l.Margin,l.Price*l.Recipe.OutputQuantity/2);
         var route=system==null ? null : o.Retail?.Routes.FirstOrDefault(x=>x.Vehicle==system.VehicleId);
         if (system==null && fleet.Vehicles.FirstOrDefault(v=>v.Model.EquipmentTypeId==null && !v.Model.MaterialsOnly &&
             v.Logistics.Value==0 && v.Vehicle.Driver==0 && v.State!="ServiceReserved") is {} truck && o.Economics?.Industry?.Automation==true)
             options.Add(l,"AssignTruck","IdleTruck",l.Product,1,0,value,0,1,0,
                 [new(ActionKind.AssignVehicle,Enterprise:l.Plant.Id,VehicleId:truck.Vehicle.Id)]);
-        if (system!=null && o.Retail!=null && b.Cash>=o.LogisticsRules.WageMinor*60)
+        if (system!=null && (l.Plant.Delegation?.Policy.Fleet!=true || CollectionRoute.Supports(b,l) ||
+            b.Portfolio?.Limits.Any(x=>x.Plant==l.Id && x.Reason is "MineFull" or "MissingRoute" or "SlowRoute")==true) && o.Retail!=null && b.Cash>=o.LogisticsRules.WageMinor*60)
         {
             bool stale=route!=null && b.Memory.RouteStalled(system.VehicleId,b.Tick,b.CrisisTicks*3);
             var driver=o.EmploymentGroups.FirstOrDefault(g=>g.Id==system.GroupId);
@@ -37,7 +38,8 @@ internal static class Assets
                 {
                     if (b.Bag.OccupiedVolume>0 || machine.Motion!=null) continue;
                     var vehicle=fleet.Vehicles.First(v=>v.Vehicle.Id==machine.Id.Value);
-                    var plan=Resources.Best(b,l,part.ItemId,vehicle.Model,machine);
+                    var plan=Extraction.Planned(b,l,part.ItemId,vehicle.Model,machine) ??
+                        Resources.Best(b,l,part.ItemId,vehicle.Model,machine);
                     void Release()
                     {
                         if (vehicle.Vehicle.Driver==b.Actor)
@@ -82,8 +84,9 @@ internal static class Assets
     internal static void Invest(Business b,Options options,Proposal p)
     {
         var o=b.O;
-        var l=b.Lines.FirstOrDefault(x=>x.Id==p.Plant && x.Product==p.Product);
-        if (l==null || l.Full || l.Blocker=="NoBoxes" || b.Cash<b.Reserve+p.Cost) return;
+        bool retail=p.Goal=="UpgradeShop" && b.Portfolio?.ReviewRetail==true;
+        var l=b.Lines.FirstOrDefault(x=>x.Id==p.Plant && (retail || x.Product==p.Product));
+        if (l==null || !retail && (l.Full || l.Blocker=="NoBoxes") || b.Cash<b.Reserve+p.Cost) return;
         GameAction[] steps;
         int weight=b.Settings.ExpansionWeight;
         if (p.Goal=="UpgradeShop")
@@ -92,7 +95,7 @@ internal static class Assets
             if (shop==null || o.Retail is not {} market ||
                 market.Service.FirstOrDefault(s=>s.Id==shop.Id.Value && s.Kind=="shop") is not {} bay) return;
             var next=o.BuildingTypes.First(t=>t.Id==shop.TypeId).Levels.FirstOrDefault(x=>x.Level==shop.Level+1);
-            if (next==null || market.Offers.Count(x=>x.Shelf.Shop==shop.Id.Value)<TradeRules.Slots(shop.Level)) return;
+            if (next==null || market.Offers.Count(x=>x.Shelf.Shop==shop.Id.Value)<market.Slots(shop.Level)) return;
             var stage=b.Store(new(bay.Inventory));
             foreach (var part in next.Materials)
             {
@@ -102,12 +105,14 @@ internal static class Assets
                 return;
             }
             weight=b.Settings.UpgradeWeight ?? weight;
-            steps=At(o.Participant.Position,shop.Position,new(ActionKind.UpgradeBuilding,Building:shop.Id));
+            var upgrade=new GameAction(ActionKind.UpgradeBuilding,Building:shop.Id);
+            steps=retail ? [upgrade] : At(o.Participant.Position,shop.Position,upgrade);
         }
         else if (p.Model!="")
         {
             if (o.Fleet is not {} f || !f.OwnRequests.IsEmpty || !f.CatalogWaits.IsDefaultOrEmpty ||
-                f.Vehicles.Any(v=>v.Model.Id==p.Model)) return;
+                (b.Plan==null || p.Goal!="BuyTruck" || o.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id && (b.Living==null || x.VehicleId>0))) &&
+                f.Vehicles.Any(v=>v.Model.Id==p.Model) && !Extraction.CanRepeat(b,p)) return;
             weight=p.Goal=="BuyMachine" ? b.Settings.EquipmentWeight ?? weight : b.Settings.TransportWeight ?? weight;
             var order=new GameAction(ActionKind.BuyVehicle,VehicleId:f.Stock.FirstOrDefault(s=>s.ModelId==p.Model)?.Id ?? 0,
                 EquipmentTypeId:p.Model);
@@ -157,7 +162,7 @@ internal static class Assets
             }
         }
         bool committing=steps[^1].Kind is ActionKind.BuyVehicle or ActionKind.OutfitWorkshop or ActionKind.UpgradeBuilding;
-        var project=new Project(l.Id,p.Goal,l.Product,p.Cost,p.Benefit,p.Horizon,b.Tick,l.Paid,b.Cash,
+        var project=new Project(l.Id,p.Goal,retail?p.Product:l.Product,p.Cost,p.Benefit,p.Horizon,b.Tick,l.Paid,b.Cash,
             Status:p.Model==""?"Pending":"Ordered", Model:p.Model, BaselineBatches:l.Plant.CompletedBatches,
             BusyBefore:b.Memory.BusyTicks, Requested:b.Tick, InitialLevel:l.Plant.Level,
             InitialLines:l.Plant.Workshops.Length);
@@ -165,13 +170,13 @@ internal static class Assets
         {
             var shop=p.Goal=="UpgradeShop" ? o.Buildings.Single(x=>x.Id==steps[^1].Building) : null;
             project=project with {InitialLevel=shop?.Level??l.Plant.Level, Asset=shop?.Id.Value??0,
-                Evidence=ProjectEvidence.Start(b,l,shop), Requested=-1};
+                Evidence=ProjectEvidence.Start(b,l,shop,retail?p.Product:null), Requested=-1};
         }
         // Сопоставляем сроки окупаемости, а не весь будущий поток с одной поездкой.
         // Капитальная операция занимает владельца только при оформлении и вводе.
         // Сравниваем долю результата за рабочее окно с ближайшей ручной альтернативой.
         long setup=steps.Length*b.Settings.DecisionIntervalTicks+
-            (p.Site is {} site ? b.Travel(l.Input.Position,site) : 0);
+            (!retail && p.Site is {} site ? b.Travel(l.Input.Position,site) : 0);
         long equivalent;
         if (b.Recovery!=null)
         {

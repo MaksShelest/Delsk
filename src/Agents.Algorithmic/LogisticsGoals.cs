@@ -7,7 +7,7 @@ public sealed partial class AlgorithmicController
     private Candidate? ClearFreightStop(ControllerObservation o)
     {
         // Только своя телеметрия. Владелец пешком освобождает точку обычной командой.
-        if (o.Roads is not {} roads || o.Map.VehicleControl is null || o.Fleet is not {} fleet ||
+        if (o.Map.NonBlockingTraffic || o.Roads is not {} roads || o.Map.VehicleControl is null || o.Fleet is not {} fleet ||
             fleet.Vehicles.Any(v=>v.Vehicle.Driver==o.Participant.Id.Value)) return null;
         var at=o.Participant.Position;
         foreach (var t in roads.OwnTraffic)

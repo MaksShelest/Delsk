@@ -34,7 +34,8 @@ public record ControllerMap(int Width, int Height, ImmutableArray<Cell> BlockedC
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<Cell> MovementPublicRoad=default,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<Cell> MovementRestrictedTurns=default,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] MovementRules? Movement=null,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] VehicleControlRules? VehicleControl=null);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] VehicleControlRules? VehicleControl=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool NonBlockingTraffic=false);
 public record PaidSale(string Item, long Quantity, long Minor, string Channel);
 public record ControllerEconomics(LaborSettings Labor,HandlingRules Handling,int WageExponent,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] WorkshopRules? Workshops=null,
@@ -181,7 +182,7 @@ public sealed partial class SimulationEngine
             map = new(_config.MapWidth, _config.MapHeight, _controllerBatchWalls ?? BlockedCells(), catalog.Nodes,
                 catalog.Items, catalog.Recipes, moveTicks, _config.HarvestTicksPerUnit, _config.TradeWindowTicks,
                 UsesAcceleratedMovement?Movement.SpeedDivisor:0, navigation?.Corridor??default, navigation?.Public??default,
-                navigation?.Restricted??default, Movement.Version==2?Movement:null, _config.Economy?.VehicleControl);
+                navigation?.Restricted??default, Movement.Version==2?Movement:null, _config.Economy?.VehicleControl, NonBlockingTraffic);
             // Участки, стройки, стены и проезды проверяются заново до переиспользования карты.
             if (_lastControllerMap is { } prior && SameNavigation(map,prior)) map = prior;
             else _lastControllerMap = map;

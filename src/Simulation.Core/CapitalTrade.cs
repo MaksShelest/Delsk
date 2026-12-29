@@ -27,7 +27,34 @@ public sealed partial class SimulationEngine
             ? trade.DeliveredPrice(_items[rule.ItemId].BasePriceMinor, rule, change)
             : rule.UnitPriceMinor;
 
-    private long ImportPrice(ImportSupply rule, long tick) => DeliveredPrice(rule, ImportCycle(rule, tick).PriceChange);
+    private long ImportPrice(ImportSupply rule, long tick)
+    {
+        int premium=Living is { ImportPercent:<100 } m && !Staple(rule.ItemId) ? (100-m.ImportPercent)/4 : 0;
+        return DeliveredPrice(rule, ImportCycle(rule, tick).PriceChange+premium);
+    }
+
+    private static bool Staple(string item)=>item is "bread" or "milk" or "cheese" or "cream" or "curd" or "pastry";
+
+    // Оценка потребления за 1000 тиков на 200 жителей. Для сервисных и
+    // строительных товаров оставляем хотя бы одну единицу в каждой открытой поставке.
+    private long ImportPackage(ImportSupply rule)
+    {
+        if (Living is not {ImportPercent:<100} m) return rule.Package;
+        long forecast=rule.ItemId switch
+        {
+            "bread"=>240, "milk"=>70, "cheese" or "curd" or "cream" or "pastry"=>12,
+            "wood" or "grain" or "stone" or "iron_ore" or "copper_ore" or "sand" or "beet" or
+                "oil" or "coal" or "quartz" or "bauxite"=>100,
+            "flour" or "sugar"=>120,
+            "steel" or "plank" or "concrete" or "glass" or "cement"=>24,
+            "lubricant" or "spare" or "plastic" or "wire"=>12,
+            "electronics" or "furniture" or "window"=>6,
+            "drive" or "prochip" or "controller" or "motor"=>3,
+            _=>20
+        };
+        int percent=Staple(rule.ItemId)?Math.Max(75,m.ImportPercent):m.ImportPercent;
+        return Math.Clamp((long)(((Int128)forecast*percent*rule.RefreshTicks*_config.Population+19999999)/20000000),1,rule.Package);
+    }
 
     // Every outstanding bid, including bids carried over from an earlier period, stays below
     // the cheapest possible import. No origin tags or restrictions on local resale are needed.
@@ -57,8 +84,9 @@ public sealed partial class SimulationEngine
         if (Content!.Trade is null && rule.ItemId == "asphalt" && AsphaltBootstrapEnded(tick)) return default;
         var cycle = ImportCycle(rule, tick);
         if (cycle.Closed) return new(true, 0);
-        long shipment = Math.Max(1L, (rule.Package * (100 + cycle.VolumeChange) + 50) / 100);
-        return new(false, Math.Min(shipment, rule.Package * 2 - remaining));
+        long package=ImportPackage(rule);
+        long shipment = Math.Max(1L, (package * (100 + cycle.VolumeChange) + 50) / 100);
+        return new(false, Math.Min(shipment, package * 2 - remaining));
     }
 
     private void RefillImport(ImportSupply rule, ImportStock stock)
@@ -77,26 +105,46 @@ public sealed partial class SimulationEngine
             reason: refill.Shortage ? "ImportShortage" : "");
     }
 
-    private (int Count, ILookup<string, SimulationEvent> Rows)? _importJournal;
+    // Чеки и проведённые команды неизменяемы. Сверяем новые строки по порядку,
+    // остатки — все на каждом шаге. Вне Step (включая загрузку) полный проход.
+    private int _checkedImports;
+    private int _checkedImportPayments;
+    private long _importReceiptSum, _importPaymentSum;
+    private readonly Dictionary<string,ImportStock> _expectedImports = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _importReceipts = new(StringComparer.Ordinal);
 
     private void ValidateImportHistory(ProductionContentRules rules)
     {
-        var purchases = EventsOfType("ImportPurchased");
-        var shipments = EventsOfType("ImportRestocked");
-        var recalls = EventsOfType("ImportStockRecalled");
-        var municipal=EventsOfType("InstitutionImport");
-        int count = purchases.Count + shipments.Count + recalls.Count + municipal.Count;
-        if (!_stepping || _importJournal?.Count != count)
-            _importJournal = (count, purchases.Concat(shipments).Concat(recalls).Concat(municipal)
-                .OrderBy(e => e.Sequence).ToLookup(e => e.ItemId));
-        var imports = _importJournal.Value.Rows;
-        if (imports.Any(group => !_imports.ContainsKey(group.Key))) throw new CheckpointException("UnknownImportReceipt");
-        var receipts = new HashSet<string>(StringComparer.Ordinal);
+        var payments=_economy.Entries("ImportPurchase");
+        if (!_stepping && !SameBallotHistory || _checkedImports>_events.Count || _checkedImportPayments>payments.Count)
+        {
+            _checkedImportPayments=0;
+            _importReceiptSum=_importPaymentSum=0;
+            _expectedImports.Clear();
+            _importReceipts.Clear();
+            _checkedImports=0;
+        }
+        var receipts=_importReceipts;
+        var shared=Living is {SharedMarket:true};
+        Dictionary<string,List<SimulationEvent>>? fresh=null;
+        for(int i=_checkedImports;i<_events.Count;i++)
+        {
+            var e=_events[i];
+            if (e.Type is not ("ImportPurchased" or "ImportRestocked" or "ImportStockRecalled" or "InstitutionImport") &&
+                !(shared && e.Type is "ConsumerImport" or "DurableImport")) continue;
+            if (e.Type=="ImportPurchased") _importReceiptSum=checked(_importReceiptSum+e.AmountMinor);
+            if (!_imports.ContainsKey(e.ItemId)) throw new CheckpointException("UnknownImportReceipt");
+            fresh??=new(StringComparer.Ordinal);
+            if(!fresh.TryGetValue(e.ItemId,out var rows)) fresh.Add(e.ItemId,rows=[]);
+            rows.Add(e);
+        }
         foreach (var rule in rules.Imports)
         {
-            long remaining = rule.Package, next = rule.RefreshTicks;
+            var prior=_expectedImports.GetValueOrDefault(rule.ItemId);
+            long remaining=prior?.Remaining ?? ImportPackage(rule), next=prior?.NextRefreshTick ?? rule.RefreshTicks;
             bool recalled = false;
-            foreach (var e in imports[rule.ItemId])
+            if (fresh!=null && fresh.TryGetValue(rule.ItemId,out var changes))
+            foreach (var e in changes)
             {
                 if (e.Type == "ImportStockRecalled")
                 {
@@ -118,6 +166,14 @@ public sealed partial class SimulationEngine
                     next = checked(next + rule.RefreshTicks);
                     continue;
                 }
+                if (e.Type is "ConsumerImport" or "DurableImport")
+                {
+                    if (e.Phase!=6 || e.Tick>=next || e.Quantity<=0 || e.Quantity>remaining ||
+                        e.AmountMinor!=e.Quantity*ConsumerImportPrice(e.ItemId,e.Tick))
+                        throw new CheckpointException("Invalid household import stock");
+                    remaining-=e.Quantity;
+                    continue;
+                }
                 if (e.Type=="InstitutionImport")
                 {
                     if (Policy?.Institutions==null || e.Phase!=6 || e.Tick>=next || e.Quantity<=0 || e.Quantity>remaining ||
@@ -127,20 +183,32 @@ public sealed partial class SimulationEngine
                     continue;
                 }
                 long price = ImportPrice(rule, e.Tick);
-                if (e.Phase != 1 || e.Tick >= next || e.Quantity <= 0 || e.Quantity > remaining ||
+                bool delegated = Living!=null && e.Phase==5;
+                if (!delegated && e.Phase != 1 || e.Tick >= next || e.Quantity <= 0 || e.Quantity > remaining ||
                     e.AmountMinor != checked(e.Quantity * price) || e.ActorId is not { } owner ||
                     !_importPickups.TryGetValue(owner.Value, out var pickup) || pickup.Value != e.EntityId ||
-                    e.CommandId is not { } id || !receipts.Add(id) || !_seenCommands.TryGetValue(id, out var command) ||
-                    command.ActorId != owner || command.Action.Kind != ActionKind.BuyImport ||
+                    e.CommandId is not { } id || !delegated && !receipts.Add(id) || !_seenCommands.TryGetValue(id, out var command) ||
+                    command.ActorId != owner || !_results.TryGetValue(id, out var result) || result.Status != ResultStatus.Accepted ||
+                    (delegated ? command.Action.Kind!=ActionKind.SetSupplyPolicy || result.AppliedTick>e.Tick ||
+                        command.Action.Mandate is not {Capital:true,Paused:false} mandate || mandate.CeilingMinor<price :
+                    command.Action.Kind != ActionKind.BuyImport ||
                     command.Action.ItemId != rule.ItemId || command.Action.Quantity != e.Quantity ||
                     !MeetsImportLimit(command.Action, price) ||
-                    !_results.TryGetValue(id, out var result) || result.Status != ResultStatus.Accepted || result.AppliedTick != e.Tick)
+                    result.AppliedTick != e.Tick))
                     throw new CheckpointException("InvalidImportReceipt");
                 remaining -= e.Quantity;
             }
-            if (recalled || _imports.GetValueOrDefault(rule.ItemId) != new ImportStock(rule.ItemId, remaining, next) || next <= Tick)
+            if (recalled || !_imports.TryGetValue(rule.ItemId,out var actual) ||
+                actual.ItemId!=rule.ItemId || actual.Remaining!=remaining || actual.NextRefreshTick!=next || next<=Tick)
                 throw new CheckpointException("InvalidImportStock");
+            _expectedImports[rule.ItemId]=actual;
         }
+        // С обеих сторон учитываем все новые строки, даже если на другой стороне нет движения.
+        for(int i=_checkedImportPayments;i<payments.Count;i++)
+            _importPaymentSum=checked(_importPaymentSum+payments[i].AmountMinor);
+        if(_importReceiptSum!=_importPaymentSum) throw new CheckpointException("ProductionContentReceiptMismatch");
+        _checkedImportPayments=payments.Count;
+        _checkedImports=_events.Count;
     }
 
     private bool MeetsImportLimit(GameAction action, long price) => Content!.Trade is null ||

@@ -1,0 +1,127 @@
+name: E6.13 paired research
+on:
+  workflow_dispatch:
+    inputs:
+      batch:
+        description: 'JSON вместо docs/research/e6-13/batch.json'
+        type: string
+        required: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      snapshot: ${{ steps.plan.outputs.snapshot }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        env:
+          BATCH: ${{ inputs.batch }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          from pathlib import Path
+          b=json.loads(os.environ['BATCH'].strip() or Path('docs/research/e6-13/batch.json').read_text())
+          allowed={'tests','lab','godot','timing','control','journal','NoShop','audit-H42','audit-G42',
+                   'ordinary','electronics','machinery','automation','fleet','plant','extension','shop',
+                   'C42','D42','E42','F42','G42','G100','G101','G3','J42','J100','J101'}
+          worlds=b['worlds']
+          if not isinstance(worlds,list) or not worlds or not set(worlds)<=allowed or len(set(worlds))!=len(worlds):
+              raise ValueError('Проверьте имена и отсутствие повторов')
+          print('matrix='+json.dumps(worlds))
+          print('snapshot='+str(int(b.get('snapshot',0))))
+          PY
+  research:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        world: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      WORLD: ${{ matrix.world }}
+      DELSK_WORKERS: '1'
+      DOTNET_PROCESSOR_COUNT: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.401'
+      - if: matrix.world == 'audit-H42' || matrix.world == 'audit-G42' || matrix.world == 'journal' || matrix.world == 'NoShop'
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ needs.plan.outputs.snapshot }}
+          github-token: ${{ github.token }}
+          name: ${{ matrix.world == 'audit-H42' && 'e613-ordinary' || 'e613-G42' }}
+          path: raw
+      - if: matrix.world == 'audit-H42' || matrix.world == 'audit-G42'
+        run: |
+          python3 docs/research/e6-13/audit.py raw/*.zip "${WORLD#audit-}" "$RUNNER_TEMP/experiment/tables"
+      - if: contains(fromJSON('["ordinary","electronics","machinery","automation","fleet","plant","extension","shop","timing"]'), matrix.world)
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ needs.plan.outputs.snapshot }}
+          github-token: ${{ github.token }}
+          name: e613-resume
+          path: resume
+      - if: ${{ !startsWith(matrix.world, 'audit-') }}
+        run: |
+          dotnet restore src/Research.Runner --locked-mode
+          dotnet build src/Research.Runner -c Release --no-restore
+          case "$WORLD" in
+            NoShop) python3 docs/research/e6-13/shop_control.py raw/G42.zip "$RUNNER_TEMP/experiment" ;;
+            journal) python3 docs/research/e6-13/journal.py raw/G42.zip "$RUNNER_TEMP/experiment" ;;
+            timing) python3 docs/research/e6-13/timing.py "$RUNNER_TEMP/experiment" ;;
+            tests)
+              dotnet restore tests/Simulation.Tests --locked-mode
+              dotnet test tests/Simulation.Tests -c Release --no-restore --filter 'FullyQualifiedName~CityDevelopmentTests|FullyQualifiedName~SupplyTransportTests|FullyQualifiedName~PortfolioTests'
+              ;;
+            lab)
+              python3 -m pip install playwright
+              python3 -m unittest discover -s tests/Research.Lab
+              python3 scripts/check_research_610.py --v15 --chromium "$(command -v google-chrome)"
+              ;;
+            godot)
+              python3 docs/research/e6-13/run.py "$RUNNER_TEMP/check" G --ticks 50 --interval 0
+              file=Godot_v4.7.2-stable_mono_linux_x86_64
+              url=https://github.com/godotengine/godot/releases/download/4.7.2-stable
+              curl --fail --location --retry 2 -o "$RUNNER_TEMP/$file.zip" "$url/$file.zip"
+              curl --fail --location --retry 2 -o "$RUNNER_TEMP/sums" "$url/SHA512-SUMS.txt"
+              (cd "$RUNNER_TEMP" && grep -F "$file.zip" sums | sha512sum -c - && unzip -q "$file.zip")
+              python3 scripts/check_delegation_69.py --godot "$RUNNER_TEMP/$file/Godot_v4.7.2-stable_mono_linux.x86_64" --scenario "$RUNNER_TEMP/check/run/scenario.json"
+              ;;
+            *) python3 docs/research/e6-13/batch.py "$WORLD" "$RUNNER_TEMP/experiment" ;;
+          esac
+      - if: always() && matrix.world == 'G42'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e613-G42-checkpoint
+          path: |
+            ${{ runner.temp }}/experiment/G42/recovery.json*
+            ${{ runner.temp }}/experiment/G42/recovery.json.parts/*.gz
+          retention-days: 10
+      - if: always() && matrix.world == 'control'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e613-resume
+          path: ${{ runner.temp }}/experiment/control/recovery.json*
+          if-no-files-found: error
+          retention-days: 10
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e613-${{ matrix.world }}
+          path: |
+            ${{ runner.temp }}/experiment/tables
+            ${{ runner.temp }}/experiment/*/cost.json
+            ${{ runner.temp }}/experiment/*/log
+            ${{ runner.temp }}/experiment/*.zip
+          retention-days: 10

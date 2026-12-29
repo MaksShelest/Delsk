@@ -58,10 +58,7 @@ internal static class InventoryPolicy
 
     internal static Allocation Evaluate(Business b,string item,long extraStock=0)
     {
-        long stock=extraStock;
-        foreach (var store in b.O.Inventories)
-            if (store.Id==b.Bag.Id || b.O.Enterprises.Any(x=>x.InputId==store.Id || x.OutputId==store.Id))
-                stock+=Free(store,item);
+        long stock=extraStock+b.ProductionStock(item);
         long contract=b.O.OwnDeliveryContracts.Where(d=>d.Supplier.Value==b.Actor && d.ItemId==item &&
             d.ClosedTick==null).Sum(d=>d.UnprovidedQuantity);
         long required=0,safety=0;
@@ -116,7 +113,7 @@ internal static class OwnerCost
     internal static long Estimate(Business b,long ticks)
     {
         if (ticks<=0) return 0;
-        long best=0;
+        long best=b.Stage>=4?LocalTrade.TimeCost(ticks):0;
         foreach (var l in b.Lines)
         {
             if (!l.Workshop.Enabled || l.Buyers<=0 || b.Preparing(l)) continue;

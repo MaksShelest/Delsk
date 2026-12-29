@@ -17,7 +17,7 @@ public sealed partial class SimulationEngine
     private int DealerStockLimit => UsesEquipmentClasses ? 5 : UsesMobileEquipment ? Fleet!.Models.Length + 1 : 6;
     private VehicleModel Model(string id) => Fleet!.Models.Single(m => m.Id == id);
     private Inventory VehicleCargo(OwnedVehicle v) => _economy.Inventories[v.CargoInventory.Value];
-    private LogisticsState? VehicleLogistics(long id) => _logistics.Values.SingleOrDefault(l => l.VehicleId == id);
+    private LogisticsState? VehicleLogistics(long id) => id == 0 ? null : _logistics.Values.SingleOrDefault(l => l.VehicleId == id);
     private OwnedVehicle? DrivenVehicle(long actor) => _vehicles.Values.SingleOrDefault(v => v.Driver == actor);
     private bool VehicleInUse(long cargo) => _vehicles.Values.Any(v => v.CargoInventory.Value == cargo &&
         (_runs.ContainsKey(v.Id) || RoadVehicleBusy(v.Id) || v.Installation is not null || VehicleLogistics(v.Id) is { Trip: not null } || v.Driver != 0 && _actors[v.Driver].Job is not null));
@@ -31,7 +31,7 @@ public sealed partial class SimulationEngine
         bool compact=_config.Layout?.Assignment.Contains("compact-exhibition-1",StringComparison.Ordinal)==true;
         if (UsesEquipmentClasses)
         {
-            foreach (string id in new[]{"sputnik20","muravey70","extractor_field_1","extractor_forest_1"})
+            foreach (string id in new[]{"sputnik20",EconomyRules.Workshops?.IndustrialPace==5 || Fleet.SmallVan ? "sputnik_mini" : "muravey70","extractor_field_1","extractor_forest_1"})
             { if(!AddDealerVehicle(id))continue; var listing=_dealerStock[^1]; Emit("DealerInitialStock",entity:listing.Id,item:id,reason:$"{listing.Position.X},{listing.Position.Z}"); }
             return;
         }
@@ -50,19 +50,19 @@ public sealed partial class SimulationEngine
     {
         if (UsesEquipmentClasses) return ClassDealerPlace(Model(model));
         if (Model(model).EquipmentTypeId is not null)
-            return Dealer.EquipmentParking!.Where(cell=>!_dealerStock.Any(v=>v.Position==cell)&&!RoadBodies().Any(b=>VehicleCargo(b).Position==cell)).Cast<Cell?>().FirstOrDefault();
+            return Dealer.EquipmentParking!.Where(cell=>!_dealerStock.Any(v=>v.Position==cell)&&(NonBlockingTraffic||!RoadBodies().Any(b=>VehicleCargo(b).Position==cell))).Cast<Cell?>().FirstOrDefault();
         var parking = Dealer.Parking!;
         bool tracked = Model(model).MaterialsOnly;
         foreach (var cell in tracked ? parking.TakeLast(1) : parking.Take(3))
         {
-            int count = _dealerStock.Count(v => v.Position == cell) + _vehicles.Values.Count(v => VehicleCargo(v).Position == cell);
+            int count = _dealerStock.Count(v => v.Position == cell) + (NonBlockingTraffic ? 0 : _vehicles.Values.Count(v => VehicleCargo(v).Position == cell));
             if (count < (tracked ? 1 : 2)) return cell;
         }
         return null;
     }
     private Cell? ClassDealerPlace(VehicleModel model)
     {
-        bool Open(Cell cell) => !_dealerStock.Any(v => v.Position == cell) && !_vehicles.Values.Any(v => VehicleCargo(v).Position == cell) && !PedestrianAt(cell, 0);
+        bool Open(Cell cell) => !_dealerStock.Any(v => v.Position == cell) && (NonBlockingTraffic || !_vehicles.Values.Any(v => VehicleCargo(v).Position == cell) && !PedestrianAt(cell, 0));
         if (model.EquipmentTypeId is not null)
         {
             if (_dealerStock.Count(v => Model(v.ModelId).EquipmentTypeId is not null) >= 2) return null;
@@ -206,7 +206,7 @@ public sealed partial class SimulationEngine
         {
             var listing = _dealerStock.Single(v => v.Id == window.Key); var model = Model(listing.ModelId);
             var requests = window.OrderBy(r => r.Actor.Value).ToArray(); _fleetRandom!.Shuffle(requests);
-            if (model.EquipmentTypeId is not null && (RoadBodies().Any(b=>VehicleCargo(b).Position==listing.Position)||PedestrianAt(listing.Position,0)))
+            if (!NonBlockingTraffic && model.EquipmentTypeId is not null && (RoadBodies().Any(b=>VehicleCargo(b).Position==listing.Position)||PedestrianAt(listing.Position,0)))
             {
                 var release=_economy.Begin(Tick);
                 foreach(var r in requests)release.ReleaseMoney(_actors[r.Actor.Value].Account,r.MoneyHold);
@@ -259,10 +259,11 @@ public sealed partial class SimulationEngine
         if (Model(v.ModelId).EquipmentTypeId is not null) throw new RuleViolation("ExtractionVehicleOnly");
         if (Model(v.ModelId).MaterialsOnly) throw new RuleViolation("RoadVehicleOnly");
         if (RoadVehicleBusy(v.Id) || v.Driver != 0 || v.Installation is not null || VehicleLogistics(v.Id) is not null || !EconomyRules.FreeTrade && cargo.Position != e.Definition.Position || cargo.Stock.Count != 0 || VehicleTransferring(cargo.Id)) throw new RuleViolation("VehicleBusy");
-        var l = _logistics.Values.SingleOrDefault(l => l.Enterprise == e.Definition.Id);
+        var l = Living is null ? _logistics.Values.SingleOrDefault(l => l.Enterprise == e.Definition.Id) : null;
         if (l is not null && (_runs.ContainsKey(l.VehicleId) || l.Trip is not null || l.Enabled || l.InboundEnabled || _economy.Inventories[l.Cargo].Stock.Count != 0 || _vehicles[l.VehicleId].Driver != 0)) throw new RuleViolation("LogisticsNotSafe");
         if (l is null) { l = new(_nextId++, actor.Id, e.Definition.Id, e.Output, cargo.Id, Logistics, vehicle: Model(v.ModelId), vehicleId: v.Id); _logistics.Add(l.Id, l); }
         else { l.Cargo = cargo.Id; l.Vehicle = Model(v.ModelId); l.VehicleId = v.Id; }
+        if (e.Delegation?.Policy is {Paused:false,Fleet:true}) l.InboundEnabled=l.Enabled=true;
         Emit("VehicleAssigned", actor.Id, v.Id, quantity: l.Id, command: c.CommandId);
     }
     private void SyncDrivenVehicle(ActorState actor)
@@ -291,12 +292,14 @@ public sealed partial class SimulationEngine
     private int FreightMoveTicks(LogisticsState l, Cell from, Cell to) => l.Vehicle is null ? Logistics.MoveTicksPerCell : Roads is null?80/FleetSpeed(from,to,l.Vehicle):(80+FleetSpeed(from,to,l.Vehicle)-1)/FleetSpeed(from,to,l.Vehicle);
     private long FreightTravelTicks(LogisticsState l, IEnumerable<Cell> path, ServiceRoutes? verified = null)
     {
-        var cells = path.ToArray();
-        if (UsesAcceleratedMovement && Roads is not null && l.VehicleId != 0 && cells.Length > 1)
+        var cells=path as IReadOnlyList<Cell> ?? path.ToArray();
+        if (UsesAcceleratedMovement && Roads is not null && l.VehicleId != 0 && cells.Count > 1)
             cells = ServicePath(cells[0], cells[^1], l.VehicleId, verified: verified ?? ValidatedRoutes(l.VehicleId));
-        return UsesAcceleratedMovement
-            ? Movement.WholeTicks(cells.Zip(cells.Skip(1)).Sum(p => FreightEdgeUnits(l, p.First, p.Second)))
-            : cells.Zip(cells.Skip(1)).Sum(p => (long)FreightMoveTicks(l, p.First, p.Second));
+        long time=0;
+        for(int i=1;i<cells.Count;i++)
+            time=checked(time+(UsesAcceleratedMovement ? FreightEdgeUnits(l,cells[i-1],cells[i]) :
+                FreightMoveTicks(l,cells[i-1],cells[i])));
+        return UsesAcceleratedMovement ? Movement.WholeTicks(time) : time;
     }
     public FleetState? InspectFleet() => Fleet is null ? null : new(_fleetRandom!.State, _nextVehicleSupply,
         [.. _dealerStock.OrderBy(v => v.Id)], [.. _vehicles.Values.OrderBy(v => v.Id)], [.. _vehicleRequests.OrderBy(r => r.VehicleId).ThenBy(r => r.Actor.Value)],

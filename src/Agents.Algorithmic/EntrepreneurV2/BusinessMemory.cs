@@ -26,6 +26,15 @@ internal sealed record Proposal(long Plant, string Goal, string Product, string 
 }
 internal sealed partial class BusinessMemory
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int Integration { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PortfolioMemory? Portfolio { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ProductionMemory? Production { get; set; }
+
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public EconomicHistory? Economy { get; set; }
     public const int Limit = 128;
@@ -44,6 +53,10 @@ internal sealed partial class BusinessMemory
     public EnterpriseMemory? Enterprise { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ForecastMemory? Forecast { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal Action<GrowthSample>? GrowthObserver {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal Action<long,long,string>? Interruption {get;set;}
     [System.Text.Json.Serialization.JsonIgnore]
     internal Action<OpportunitySample>? OpportunityObserver { get; set; }
     [System.Text.Json.Serialization.JsonIgnore]
@@ -117,6 +130,7 @@ internal sealed partial class BusinessMemory
         if (o.Economics is { Receipts.IsDefaultOrEmpty: false } economy)
         foreach (var payment in economy.Receipts)
         {
+            Production?.Industry?.Revenue(payment.Item,payment.Quantity,payment.Minor,o.Tick);
             long period = o.Tick / 250;
             int index = Sales.FindIndex(s => s.Item == payment.Item && s.Period == period);
             if (index < 0) Keep(Sales, new(payment.Item,period,payment.Quantity,payment.Minor), Limit);

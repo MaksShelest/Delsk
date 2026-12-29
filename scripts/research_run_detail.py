@@ -5,8 +5,8 @@ from research_city_report import ident
 from research_health import matching_diagnostics, simulation_health
 from research_industry import industry
 
-SALES = {'ShopPurchase', 'ResidentPurchase','DurablePurchase', 'MunicipalFood', 'CapitalSettlement', 'PickupPayment', 'DeliveryPayment', 'ProvincialOutputPurchase'}
-SALE_EVENTS = {'ShopRevenue', 'ResidentPurchase','DurablePurchase', 'MunicipalFood', 'CapitalSaleSettled', 'PurchaseCollected', 'DeliveryReceived', 'ProvincialOutputPurchased'}
+SALES = {'WholesalePayment', 'ShopPurchase', 'ResidentPurchase','DurablePurchase', 'MunicipalFood', 'CapitalSettlement', 'PickupPayment', 'DeliveryPayment', 'ProvincialOutputPurchase'}
+SALE_EVENTS = {'WholesaleSale', 'ShopRevenue', 'ResidentPurchase','DurablePurchase', 'MunicipalFood', 'CapitalSaleSettled', 'PurchaseCollected', 'DeliveryReceived', 'ProvincialOutputPurchased'}
 
 
 def event_totals(s, allocations=(), automation=None, sectors=None):
@@ -77,7 +77,12 @@ def accounts(s, persons):
         return {}
     result = {ident(person['accountId']): dict(incoming=Counter(), outgoing=Counter(), paidSalesMinor=0)
               for person in persons}
+    diary=getattr(s,'diary',None)
+    if diary:
+        diary.actors={ident(p['accountId']):ident(p['id']) for p in persons}
     for row in s.rows('ledger.jsonl'):
+        if diary:
+            diary.ledger(row)
         code = row['reason'].partition(':')[0]
         amount = row['amountMinor']
         if (payer := result.get(ident(row['debitAccount']))) is not None:

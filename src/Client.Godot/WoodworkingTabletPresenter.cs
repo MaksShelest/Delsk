@@ -146,6 +146,7 @@ public partial class WoodworkingTabletPresenter : VBoxContainer
         var input=view.Inventories.Single(i=>i.Id==e.InputId);var output=view.Inventories.Single(i=>i.Id==e.OutputId);var pack=view.Inventories.Single(i=>i.Id==view.Participant.InventoryId);
         bool canLoad=recipe.Ingredients.Any(i=>ManualTransferChoice.Read(_scenario,view,pack.Id,input.Id,i.ItemId,_access,pending).Enabled);
         var rules=view.Economy?.Workshops;
+        if(rules is {IndustrialPace:>0}) recipe=recipe with {FullStaffTicks=rules.BatchTicks(recipe,building.Level)};
         int full=rules?.RecipeStaffing==true?recipe.RequiredStaff:group.Capacity;
         int minimum=rules is { StaffLimit:null }?1:recipe.MinimumStaff;
         int shortage=Math.Max(0,minimum-group.Headcount);

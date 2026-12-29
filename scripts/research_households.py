@@ -196,6 +196,9 @@ def experiment_tables(model):
         tables.append(dict(title=title,note=note,headers=headers.split('|'),
                            rows=[[display(r.get(k)) for k in keys.split()] for r in rows]))
     if t:=x.get('commerce'):
+        if t.get('supply'):
+            add('Снабжение и эксплуатация','Для закрытых заданий указаны перевезённый объём и зарплата в сотых монеты. Для опта учитывается только выдача.','Событие|Число|Количество|Сотых монеты',
+                t['supply'],'kind cases units minor')
         labels=dict(residents='Жителям',municipality='Муниципалитету',b2b='Между предпринимателями',
             ordinary='Обычный экспорт',technology='Комплекты',residentImports='Импорт жителей',
             municipalImports='Импорт учреждений',ownerImports='Импорт предпринимателей',

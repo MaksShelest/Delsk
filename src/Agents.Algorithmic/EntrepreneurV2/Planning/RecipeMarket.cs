@@ -43,6 +43,10 @@ internal static class RecipeMarket
             remaining-=q;
             if (remaining==0) break;
         }
+        if (b.Stage>=4 && ChainPlanning.PublicSale(b,l,item,load,ready) is {} funded &&
+            funded.Gross-Economics.Tax(b,funded.Gross,funded.Business)-LocalTrade.TimeCost(funded.PaidAt-ready)>
+                Math.Max(local,gross)-Economics.Tax(b,Math.Max(local,gross))-LocalTrade.TimeCost(arrival-ready))
+            return funded;
         if (b.Memory.Market!=null && ShopPolicy.Outlet(b,l,item,load,ready) is {} shop &&
             (b.Forecast==null ? shop.Gross>Math.Max(local,gross) :
                 shop.Gross-Economics.Tax(b,shop.Gross,shop.Business)>Math.Max(local,gross)-Economics.Tax(b,Math.Max(local,gross))))
@@ -64,10 +68,14 @@ internal static class RecipeMarket
         long q=count-here;
         if (q==0 && forcedPrice==null) return new("Input",0,Alternative(b,l,item,count),0);
         if (forcedPrice!=null) q=count;
-        if (q*b.Volume(item)>b.Bag.Capacity) return null;
-        long handling=Flow.Handling(b,q*b.Volume(item));
+        long capacity=b.Bag.Capacity/b.Volume(item);
+        if (capacity==0 || q>capacity && b.Living==null) return null;
+        long trips=Flow.Ceil(q,capacity);
+        long handling=(trips-1)*Flow.Handling(b,capacity*b.Volume(item))+
+            Flow.Handling(b,(q-(trips-1)*capacity)*b.Volume(item));
         long Trip(Cell source) => b.Travel(b.O.Participant.Position,source)+b.Travel(source,l.Input.Position)+
-            (source==b.O.Participant.Position?0:1)+(source==l.Input.Position?0:1);
+            (source==b.O.Participant.Position?0:1)+(source==l.Input.Position?0:1)+
+            (trips-1)*(b.Travel(l.Input.Position,source)+b.Travel(source,l.Input.Position)+2+b.Settings.DecisionIntervalTicks);
         SourceCost? best=null;
         void Offer(SourceCost c)
         {
@@ -121,6 +129,18 @@ internal static class RecipeMarket
         RecipePlan? precursor=null)
     {
         if (b.Room(l.Output,recipe.OutputItem)<recipe.OutputQuantity) return null;
+        if (b.Development && force==null)
+        {
+            // Один и тот же открытый заказ можно закрыть готовым остатком.
+            string product=recipe.OutputItem;
+            long held=b.ProductionStock(product);
+            if (held>=Math.Max(2*recipe.OutputQuantity,b.O.LogisticsRules.CargoCapacity/b.Volume(product)) && !b.Lines.Any(x=>x.Recipe.Uses(product)) &&
+                held>=b.Memory.Paid(product,b.Tick).Units+b.Orders(product).Sum(o=>
+                    Math.Max(0,o.RemainingQuantity-o.RequestedQuantity))+
+                b.O.Retail!.Demand.Where(d=>d.Buyer!=b.Actor && d.Item==product).Sum(d=>d.Funded) &&
+                !b.O.OwnDeliveryContracts.Any(d=>d.ItemId==product && d.Supplier.Value==b.Actor && d.ClosedTick==null))
+                return null;
+        }
         long cash=0,foregone=0,time=0;
         string source="";
         bool change=recipe.Id!=l.Recipe.Id;
@@ -196,7 +216,7 @@ internal static class RecipeMarket
         int version=content?.Technologies.FirstOrDefault(x=>x.Workshop==l.Workshop.Id)?.Version??1;
         var recipes=type.Levels.Where(x=>x.Level<=plant.Level).SelectMany(x=>x.UnlockedRecipes).Distinct()
             .Where(id=>(content?.Rules.Versions.FirstOrDefault(x=>x.RecipeId==id)?.Version??1)<=version)
-            .Select(id=>b.O.Map.Recipes.First(r=>r.Id==id)).ToArray();
+            .Select(id=>GrowthMemory.AtLevel(b,b.O.Map.Recipes.First(r=>r.Id==id),plant.Level)).ToArray();
         var current=Quote(b,l,l.Recipe);
         var best=current;
         var direct=recipes.Select(r=>r.Id==l.Recipe.Id?current:Quote(b,l,r)).OfType<RecipePlan>().ToArray();
@@ -218,7 +238,7 @@ internal static class RecipeMarket
                     plan?.Source??"Unavailable",b.Outlook(r.OutputItem).Volume(b.Tick),plan?.Units??0,
                     (plan?.Gross??0)/Math.Max(1,plan?.Units??0),production:plan?.Cash??0,tax:plan?.SaleTax??0,
                     duration:plan?.Duration??0,opportunity:plan?.Foregone??0,profit:plan?.Margin??0,
-                    confidence:b.Outlook(r.OutputItem).Confidence,capital:plan?.Cash??0);
+                    confidence:b.Outlook(r.OutputItem).Confidence,capital:plan?.Cash??0,recipe:r.Id);
             }
         }
         if (best is not {Margin:>0})

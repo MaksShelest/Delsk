@@ -9,11 +9,19 @@ using Simulation.Hosting;
 internal record ModelRunConfiguration(HybridSettings? Policy = null, ModelRuntimeSettings? Runtime = null, OllamaSettings? Ollama = null, Dictionary<string,OllamaSettings?>? Bindings = null,
     OpenAiSettings? OpenAi = null, long[]? HybridActors = null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    string? TimingPolicy = null);
+    string? TimingPolicy = null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    StrategySettings? Strategy = null);
 
 /// <summary>Composition and external scheduling stay outside Core and controller code.</summary>
 internal sealed class ModelServices : IAsyncDisposable
 {
+    private V18Strategy? _strategy;
+    public void Observe(DecisionJournal? journal) {if (_strategy!=null) _strategy.Journal=journal;}
+    public string Timing=>_strategy!.Timing;
+    public object? StrategyDecisions=>_strategy?.Decisions;
+    public bool Strategic=>_strategy!=null;
+    public Task BeforeStep(Action heartbeat)=>_strategy!.BeforeStep(heartbeat);
     private ModelRuntime? _runtime;
     private SafetyAdapter? _safety;
     private RoutingAdapter? _router;
@@ -28,12 +36,13 @@ internal sealed class ModelServices : IAsyncDisposable
     {
         get
         {
+            if (_strategy!=null) return _strategy.Status;
             if (_runtime is null) return null;
             var (active, waiting, ready, capacity) = _runtime.QueueStatus();
             return new { Active = active, Waiting = waiting, Ready = ready, Capacity = capacity, Metrics = _runtime.Snapshot() };
         }
     }
-    public object? AppliedConfiguration => _runtime is null || _mode == "off" ? null : new
+    public object? AppliedConfiguration => _strategy!=null?_strategy.Metadata: _runtime is null || _mode == "off" ? null : new
     {
         Version = 1, Provider = _rankedChoice ? "ranked-control" : _mode,
         Configuration = _config with
@@ -44,7 +53,7 @@ internal sealed class ModelServices : IAsyncDisposable
         OllamaTemperature = _config.Ollama?.Temperature
     };
 
-    public object? Metadata => _runtime is null ? null : new
+    public object? Metadata => _strategy!=null?_strategy.Metadata: _runtime is null ? null : new
     {
         Mode = _rankedChoice ? "ranked-control" : _mode, Configuration = _config, Policy = HybridController.PolicyKind,
         PromptVersion = _config.TimingPolicy == LocalGameModel.AdvisoryTiming ? ModelPrompt.AdvisoryVersion : ModelPrompt.Version,
@@ -71,6 +80,13 @@ internal sealed class ModelServices : IAsyncDisposable
             if (new FileInfo(path).Length > 65536) throw new ArgumentException("Model configuration too large");
             _config = JsonSerializer.Deserialize<ModelRunConfiguration>(File.ReadAllText(path), SimulationJson.Options)
                 ?? throw new ArgumentException("Empty model configuration");
+        }
+        if (_config.Strategy!=null)
+        {
+            if (_mode!="openai" || _config!=new ModelRunConfiguration(Strategy:_config.Strategy) ||
+                options.ContainsKey("--ranked-choice") || options.ContainsKey("--series-model-lease"))
+                throw new ArgumentException("Для стратегии V18 требуется отдельный профиль OpenAI");
+            return;
         }
         if (_mode is "ollama" or "openai" && !options.ContainsKey("--model-config"))
             throw new ArgumentException("Live provider requires --model-config");
@@ -120,9 +136,17 @@ internal sealed class ModelServices : IAsyncDisposable
     {
         var config = AutonomousRun.ReadConfiguration(definition, controllers, ordinary);
         Setup(options, config.Npcs.Select(p => p.ActorId).ToArray(), safety);
+        if (_config.Strategy is {} strategy)
+        {
+            if (ordinary==null) throw new ArgumentException("Для исследования V18 требуется обычный старт");
+            long horizon=AutonomousRun.Configure(session,definition,controllers,economics:economics,
+                selfBallots:options.GetValueOrDefault("--human-ballot")=="self",ordinary:ordinary,algorithmicHuman:algorithmicHuman);
+            _strategy=new(session,strategy,options,false);
+            return horizon;
+        }
         if (config.Npcs.Any(n => EntrepreneurController.IsEntrepreneur(config.Generations?.GetValueOrDefault(n.ActorId)) &&
             (_config.HybridActors==null || _config.HybridActors.Contains(n.ActorId))))
-            throw new ArgumentException("Для гибридного управления выберите V1");
+            throw new ArgumentException("Классический гибрид требует V1. Для V18 используйте стратегический профиль");
         var advisory = AdvisoryConfiguration;
         if (advisory is not null && ordinary is null) throw new ArgumentException("Advisory benchmark requires ordinary new-game options");
         var policy = _config.Policy ?? new();
@@ -142,6 +166,18 @@ internal sealed class ModelServices : IAsyncDisposable
     public void Restore(GameSession session, Dictionary<string, string> options)
     {
         var actors = session.ControllerStates.Where(c => c.Kind == HybridController.PolicyKind).Select(c => c.Actor.Value).ToArray();
+        if (actors.Length==0)
+        {
+            session.RestoreControllers(c=>c.Kind==SelfBallotController.Kind?SelfBallotController.Restore(c):AlgorithmPolicies.Restore(c));
+            bool strategic=false;
+            session.VisitControllers(c=>strategic|=c is EntrepreneurController {Clock:not null});
+            if (strategic)
+            {
+                Setup(options,[],false);
+                _strategy=new(session,_config.Strategy??throw new ArgumentException("Для продолжения нужен исходный профиль V18"),options,true);
+                return;
+            }
+        }
         if (actors.Length == 0 && (options.ContainsKey("--model-mode") || options.ContainsKey("--model-config")))
             throw new ArgumentException("The checkpoint has no hybrid controllers");
         if (actors.Length > 0)
@@ -149,6 +185,7 @@ internal sealed class ModelServices : IAsyncDisposable
             long human = session.Engine.Configuration().NewGame?.HumanActorId ?? 0;
             Setup(options, session.ControllerStates.Where(c => c.Kind != SelfBallotController.Kind && c.Actor.Value != human).Select(c => c.Actor.Value).ToArray(), false);
             var advisory = AdvisoryConfiguration;
+            if (_config.Strategy!=null) throw new ArgumentException("Несовместимый профиль V18");
             if (session.ControllerStates.Where(c => c.Kind == HybridController.PolicyKind).Any(c =>
                 (LocalGameModel.FromCheckpoint(c) is { IsAdvisory: true } saved ? saved : null) != advisory))
                 throw new ArgumentException("Advisory benchmark configuration does not match checkpoint controllers");
@@ -200,6 +237,7 @@ internal sealed class ModelServices : IAsyncDisposable
     }
     public async Task Stop(string reason)
     {
+        if (_strategy!=null) await _strategy.Stop();
         _endReason = reason;
         _safety?.ReleaseLate();
         _drain ??= _runtime?.Stop();

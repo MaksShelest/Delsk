@@ -186,6 +186,7 @@ public partial class EnterpriseTradePanel : VBoxContainer
         _currentPlan.Visible=_stopAuto.Visible=_auto.Visible && active is not null;
         if(!_auto.Visible)return;
         long keep=PlayerDesk.MinorFromCoins(_reserve.Value);
+        bool flexible=view.Economy?.UsesOrderForecast()==true;
         int target=_adaptive.ButtonPressed?0:(int)_batches.Value;
         string Goal(int n)=>n==0?L("автоподбор","adaptive"):L("партий ","batches ")+n;
         if(active is not null)
@@ -209,15 +210,15 @@ public partial class EnterpriseTradePanel : VBoxContainer
             "Local suppliers only. Repeat requests when stock runs low. Delivery included.")+"\n"+
             PlayerText.Item(_language,Item)+" · "+Goal(target)+L(" · за 1 до "," · per unit up to ")+Money(Price)+
             L(" · оставлять "," · keep ")+Money(keep)+". "+
-            (target<=12?L("Выбранный цех · запас до ","Selected workshop · stock up to ")+
+            ((flexible?target>0:target<=12)?L("Выбранный цех · запас до ","Selected workshop · stock up to ")+
                 Money((decimal)plan.PerBatch*(target==0?12:target)*Price)+". ":"")+
-            (target==0?L("До 12 партий по скорости работы и сроку прошлой поставки. ",
+            (target==0?flexible?L("По расходу и сроку доставки. ","Based on consumption and lead time. "):L("До 12 партий по скорости работы и сроку прошлой поставки. ",
                 "Up to 12 batches based on production speed and the last delivery time. "):"")+
             L("По всем включённым цехам, без общего лимита. Импорт и ставки вручную.",
                 "All active workshops. No lifetime cap. Import and bids remain manual.");
         _enableAuto.Text=active is null?L("Разрешить регулярные заявки","Allow recurring requests"):
             L("Подтвердить изменения","Confirm changes");
-        string blocker=needShop.Length>0?needShop:target>12?L("Выберите от 1 до 12 партий или автоподбор.","Choose 1 to 12 batches or adaptive stock."):
+        string blocker=needShop.Length>0?needShop:!flexible && target>12?L("Выберите от 1 до 12 партий или автоподбор.","Choose 1 to 12 batches or adaptive stock."):
             active==policy?L("Действующие условия совпадают.","These terms are already active."):"";
         _autoReason.Text=Set(_enableAuto,new(ActionKind.SetSupplyPolicy,Enterprise:_enterprise.Id,ItemId:Item,Enabled:true,Supply:policy),blocker);
         _autoReason.Visible=_autoReason.Text.Length>0;

@@ -43,8 +43,9 @@ class MarketAudit:
             self.grants[actor]+=minor
         elif kind=='ImportPurchased':
             self.paid[actor,item].update(units=qty,minor=minor)
-        elif kind in ('ShopPurchase','DeliveryReceived','PurchaseCollected') and minor>0:
+        elif kind in ('ShopPurchase','WholesaleSale','DeliveryReceived','PurchaseCollected') and minor>0:
             seller,buyer,channel={
+                'WholesaleSale':(actor,int(e['reasonCode']) if kind=='WholesaleSale' else None,'wholesale'),
                 'ShopPurchase':(self.stalls.get(str(e.get('reasonCode'))),actor,'shop'),
                 'DeliveryReceived':(actor,self.delivery.get(ref),'delivery'),
                 'PurchaseCollected':(actor,ident(e.get('actorId')),'pickup')

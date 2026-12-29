@@ -12,7 +12,7 @@ public sealed partial class SimulationEngine
             var e = _events[i];
             if (e.ActorId == owner && e.Quantity > 0 && e.AmountMinor > 0 &&
                 e.Type is "ShopRevenue" or "DurablePurchase" or "ResidentPurchase" or "MunicipalFood" or
-                    "InstitutionPurchase" or "KitSale" or "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived")
+                    "WholesaleSale" or "InstitutionPurchase" or "KitSale" or "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived")
                 (rows ??= ImmutableArray.CreateBuilder<PaidSale>()).Add(new(e.ItemId,e.Quantity,e.AmountMinor,e.Type));
         }
         return rows?.ToImmutable() ?? default;
@@ -70,6 +70,6 @@ public sealed partial class SimulationEngine
             return results;
         }
         finally
-        {_batchServiceSites=null;_checkedRoutes.Clear();_controllerBatchNavigation=null;_controllerBatchView=null;_controllerBatchRoads=null;_controllerBatchWalls=null;_controllerBatchMap=null;_controllerBatchPlots=null;_controllerBatchOffers=null;_controllerBatchEconomy=null;_controllerBatchPrices=null;_controllerBatchHistory=null;_controllerBatchResources=null;_controllerBatchParcels=null;}
+        {_barrierDemand=null;_batchServiceSites=null;_checkedRoutes.Clear();_controllerBatchNavigation=null;_controllerBatchView=null;_controllerBatchRoads=null;_controllerBatchWalls=null;_controllerBatchMap=null;_controllerBatchPlots=null;_controllerBatchOffers=null;_controllerBatchEconomy=null;_controllerBatchPrices=null;_controllerBatchHistory=null;_controllerBatchResources=null;_controllerBatchParcels=null;}
     }
 }

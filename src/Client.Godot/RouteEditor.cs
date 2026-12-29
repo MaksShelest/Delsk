@@ -82,7 +82,7 @@ public partial class RouteEditor : VBoxContainer
         }
         else
         {
-            var system=view.Logistics.SingleOrDefault(l=>l.EnterpriseId.Value==_object);
+            var system=view.Logistics.OrderByDescending(x=>x.VehicleId>0).FirstOrDefault(l=>l.EnterpriseId.Value==_object);
             _status.Text=system is null?L("Назначьте предприятию машину в автопарке, затем выберите точки доставки.","Assign a vehicle to this enterprise in Fleet, then choose delivery endpoints."):GameUi.Reason(_language,system.ReasonCode);
             if(system is not null&&view.Fleet?.Vehicles.FirstOrDefault(v=>v.Vehicle.Id==system.VehicleId) is {} assigned)
             {

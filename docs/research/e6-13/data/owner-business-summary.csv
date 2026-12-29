@@ -1,0 +1,12 @@
+actor,shops,levels,slots,occupied,rotations,attempts,upgrades,refusals,hasCart,vehicles,everBoarded,everAutomatic,idleNow,ownerIdleTicks,ownerTravelTicks,ownerLoadedTicks,ownerDrivingTicks,ownerHarvestTicks,ownerSaleTicks,ownerHandlingTicks,CartEmpty,CartLoaded,cartLoads,cartUnits,WalkEmpty,Machine,world,WalkLoaded,Car
+1,1,[1],2,2,5,0,0,"{""FreeSlot"":75,""Listed"":1629,""NoRepeat"":176,""Payback"":10,""ProductionReserve"":75,""Rotate"":1}",True,1,0,1,1,14693,46914,43775,25,4798,1889,1706,3034,43775,1275,8937,80,25,G42,,
+2,1,[1],2,1,16,0,0,"{""FreeSlot"":1265,""Listed"":1158,""NoRepeat"":549,""Payback"":3,""ProductionReserve"":101,""Rotate"":130}",True,2,1,2,1,12798,52804,44318,260,522,1786,2090,6001,42977,1351,14306,2225,243,G42,1341,17
+3,1,[1],2,2,9,0,0,"{""FreeSlot"":310,""Listed"":1383,""NoRepeat"":205,""Payback"":18,""ProductionReserve"":8,""Rotate"":26}",True,0,0,0,0,24215,40776,30326,21,1672,1852,1485,10367,30326,1246,2997,62,21,G42,,
+4,1,[1],2,2,8,0,0,"{""FreeSlot"":782,""Listed"":2214,""NoRepeat"":1039,""Payback"":68,""ProductionReserve"":282,""Rotate"":187}",True,2,0,2,1,11461,54910,46377,104,518,1016,2095,8092,46363,1339,17811,337,104,G42,14,
+5,1,[1],2,1,8,0,0,"{""FreeSlot"":861,""Listed"":847,""NoRepeat"":166,""Payback"":11,""ProductionReserve"":46,""Rotate"":27}",True,1,0,1,1,16167,48401,42171,26,2148,1636,1648,6036,42122,1000,8040,168,26,G42,49,
+6,1,[1],2,2,0,0,0,"{""FreeSlot"":11,""Listed"":1602,""ProductionReserve"":1}",True,0,0,0,0,53605,15115,9132,20,120,736,424,5903,9132,243,761,60,20,G42,,
+7,1,[1],2,1,0,0,0,"{""FreeSlot"":11,""Listed"":1451,""ProductionReserve"":1}",True,0,0,0,0,52205,16468,10070,22,140,763,424,6312,10070,249,721,64,22,G42,,
+8,1,[1],2,1,7,0,0,"{""FreeSlot"":921,""Listed"":879,""NoRepeat"":138,""ProductionReserve"":99,""Rotate"":22}",True,1,0,1,1,20458,44638,36050,79,1348,1699,1857,8272,35972,1065,12479,276,79,G42,39,
+9,1,[1],2,2,10,0,0,"{""FreeSlot"":1579,""Listed"":486,""NoRepeat"":94,""ProductionReserve"":51,""Rotate"":29}",True,0,0,0,0,11690,54802,36343,46,530,1653,1325,17553,35653,893,4493,860,46,G42,690,
+10,1,[2],3,2,11,1,1,"{""FreeSlot"":290,""Listed"":1639,""NoRepeat"":63,""Payback"":9,""ProductionReserve"":40,""Rotate"":15}",True,2,0,2,1,19472,47187,31985,47,480,594,2267,14801,31929,984,4494,354,47,G42,56,
+11,1,[1],2,0,4,0,0,"{""FreeSlot"":1291,""Listed"":412,""NoRepeat"":14,""ProductionReserve"":147,""Rotate"":5}",True,0,0,0,0,24070,41884,32859,0,980,1708,1358,9025,32859,919,2644,,,G42,,

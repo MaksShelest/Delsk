@@ -1,0 +1,12 @@
+world,actor,item,made,shelfChanges,trialRecords,trialObservations,noSlot,toResidents,capital,stock,atOutput,reserved,firstNoSlot,lastNoSlot,remainder
+O42,1,pastry,40,0,1,2,0,0,8,32,32,0,,,0
+O42,2,pastry,20,0,0,0,0,0,14,6,5,0,,,0
+O42,4,pastry,460,4,11,12,10,410,29,21,21,0,13858,59042,0
+O42,5,pastry,16,0,0,0,0,0,9,7,7,0,,,0
+O42,9,pastry,20,0,10,10,10,0,3,17,17,0,56994,57405,0
+O42,10,pastry,20,0,0,0,0,0,14,6,4,0,,,0
+G42,1,pastry,24,0,0,0,0,0,9,15,15,0,,,0
+G42,2,pastry,176,0,0,0,0,0,46,130,130,0,,,0
+G42,4,pastry,68,0,11,11,11,0,33,35,35,0,20767,33152,0
+G42,8,pastry,48,0,56,67,67,0,25,23,23,0,38735,69909,0
+G42,10,pastry,88,0,58,60,60,0,63,25,24,0,15797,22516,0

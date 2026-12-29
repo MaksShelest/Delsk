@@ -1,0 +1,16 @@
+world,tick,actor,vehicle,wait,last,reason,blocker,peer,x,z,operation,trip
+A42,40000,7,7600,1443,38557,RepeatedReplan,Vehicle,42834,76,18,TrafficWaiting,62101
+A42,40000,2,22385,6524,33476,RepeatedReplan,,0,88,16,TurnSpaceOccupied,52859
+A42,40000,2,23999,1091,38909,NoPath,Vehicle,40821,99,15,ObstacleBraking,0
+A42,40000,5,27051,6533,33467,RepeatedReplan,Vehicle,37074,88,15,TrafficWaiting,52835
+A42,40000,3,59432,1046,38954,RepeatedReplan,,0,99,16,TurnSpaceOccupied,0
+A42,70000,10,1080,23793,46207,RepeatedReplan,Vehicle,7600,98,13,TrafficWaiting,74940
+A42,70000,4,4028,23783,46217,RepeatedReplan,Vehicle,1080,99,13,TrafficWaiting,74984
+A42,70000,7,7600,24532,45468,Yielding,Vehicle,59432,98,14,YieldingInBay,68700
+A42,70000,2,22385,36524,33476,RepeatedReplan,,0,88,16,TurnSpaceOccupied,52859
+A42,70000,1,23191,23689,46292,RepeatedReplan,Vehicle,4028,100,13,TrafficWaiting,74985
+A42,70000,2,23999,31091,38909,NoPath,Vehicle,40821,99,15,ObstacleBraking,0
+A42,70000,5,27051,36533,33467,RepeatedReplan,Vehicle,37074,88,15,TrafficWaiting,52835
+A42,70000,9,30192,23333,46667,RepeatedReplan,,0,99,11,TurnSpaceOccupied,75699
+A42,70000,3,59432,31046,38954,RepeatedReplan,,0,99,16,TurnSpaceOccupied,0
+A42,70000,3,70427,23725,46256,RepeatedReplan,Vehicle,4028,99,12,TrafficWaiting,74964

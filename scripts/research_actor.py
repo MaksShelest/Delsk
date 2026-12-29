@@ -215,7 +215,10 @@ def final_actor(folder, actor):
         group['wagePer100Minor'] = (group['wageMinor'] * 10000 + scale//2) // scale
     controllers = artifact(folder,'controllers.json') or []
     controller = next((c.get('kind') for c in controllers if ident(c.get('actor'))==actor), None)
-    return dict(available=True, controller=controller, tick=state['tick'], stateHash=summary.get('stateHash'),
+    from research_catalog import policy_label, strategy_roles
+    role = strategy_roles(artifact(folder,'resolved-model.json')).get(str(actor))
+    return dict(available=True, controller=controller, controllerLabel=policy_label(controller,role) if role else None,
+                tick=state['tick'], stateHash=summary.get('stateHash'),
                 participants=[ident(p['id']) for p in people], person=person, account=account,
                 capital=next((d['capital'] for d in diagnostic.get('participants', []) if d['actor']==actor), None),
                 publicCapital=next((d['capitalMinor'] for d in city.get('participants', []) if ident(d['actor'])==actor), None),

@@ -1,0 +1,11 @@
+world,tick,actor,command,reason,item,offered,contract,paid,units,minor,last,buyer,expired
+stock42,2494,9,s1:9:99,PreviousStock,coke,1,3584,0,0,0,,,2675
+stock42,5234,8,s1:8:295,PreviousStock,glass,1,7123,1,1,1202,5240,1,
+stock42,5293,11,s1:11:318,PreviousStock,steel,2,7193,2,2,2468,5300,1,
+stock42,5962,2,s1:2:375,PreviousStock,glass,1,8164,1,1,1202,6100,1,
+stock42,6118,1,s1:1:364,PreviousStock,plank,1,8421,1,1,618,6140,2,
+stock42,6125,5,s1:5:243,PreviousStock,plank,1,8434,0,0,0,,,6306
+stock42,6302,2,s1:2:402,PreviousStock,glass,1,8606,1,1,1202,6320,5,
+stock42,8593,9,s1:9:410,PreviousStock,coke,2,11626,0,0,0,,,8774
+stock42,8925,9,s1:9:432,PreviousStock,coke,1,12189,1,1,507,9000,11,
+stock42,9982,2,s1:2:647,PreviousStock,glass,1,14076,0,0,0,,,

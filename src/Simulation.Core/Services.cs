@@ -75,7 +75,7 @@ public sealed partial class SimulationEngine
         if(terms.PurchaseId==0&&_economy.Inventories.TryGetValue(terms.Source.Value,out var source)&&terms.Quantity>ProvincialSellable(source.Owner,terms.ItemId,terms.Quantity))throw new RuleViolation("SubsidizedGoods");
         long id=_nextId;var order=new ServiceOrder(id,new(actor.Id),_vehicles[a.VehicleId].Owner,quote,Tick,checked(Tick+Services!.ResponseTicks));
         var tx=_economy.Begin(Tick);tx.HoldMoney(actor.Account,order.MoneyHold,quote.FeeMinor);
-        if(terms.PurchaseId==0)tx.ReserveStock(terms.Source.Value,order.StockHold,terms.ItemId,terms.Quantity);
+        if(terms.PurchaseId==0)tx.ReserveStock(terms.Source.Value,order.StockHold,terms.ItemId,terms.Quantity,looseOnly:SupplyProfile!=null);
         var delivery=terms.ContractId==0?null:_deliveryContracts.Single(d=>d.Id==terms.ContractId);
         long prepared=delivery is null?0:checked(delivery.PreparedQuantity+terms.Quantity);
         tx.Commit();_nextId=checked(id+1);_serviceOrders.Add(id,order);

@@ -32,6 +32,8 @@ public sealed partial class SimulationEngine
             if(source.Owner!=customer)throw new RuleViolation("ServiceCargoUnavailable");
             var inventory=_economy.Inventories[terms.Source.Value];long held=except==0?0:inventory.Reservations.GetValueOrDefault("service-stock:"+except)?.Quantity??0;
             if(checked(inventory.Free(terms.ItemId)+held)<terms.Quantity)throw new RuleViolation("NoStock");
+            if(SupplyProfile!=null && inventory.Free(terms.ItemId)-inventory.Packed(terms.ItemId,"")+held<terms.Quantity)
+                throw new RuleViolation("UnpackFirst");
         }
         if(terms.ContractId!=0)
         {
@@ -54,7 +56,7 @@ public sealed partial class SimulationEngine
         }
         var body = Body(_vehicles[vehicle]);
         bool corridor=_config.Layout!.RoadCorridorCells.Contains(source)&&_config.Layout.RoadCorridorCells.Contains(target);
-        bool Allow(Cell c)=>_map.Walkable(c)&&(!UsesFreeVehicleControl||c==source||c==target||ControlCellAllowed(body,c))&&!WorkBlocks(vehicle,c)&&(!corridor||PublicRoadCell(c))&&
+        bool Allow(Cell c)=>_map.Walkable(c)&&(!UsesFreeVehicleControl||c==source||c==target||(routes?.Accessible(c)??ControlCellAllowed(body,c)))&&!WorkBlocks(vehicle,c)&&(!corridor||PublicRoadCell(c))&&
             (PublicRoadCell(c)||c==source||c==target||!_roadWorks.Values.Any(w=>w.Batch is {} batch&&Manhattan(c,batch.Cell)<=2))&&
             !_bypasses.Any(b=>b.Closing&&!b.Users.Contains(vehicle)&&b.Path.Skip(1).SkipLast(1).Contains(c));
         int visited = 0;

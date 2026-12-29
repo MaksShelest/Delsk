@@ -43,7 +43,7 @@ async function openActor(actor){
  const selector='<select id="actor-tick" aria-label="Тик участника"><option value="">Итог · t'+data.tick+'</option>'+
   inspection.points.filter(p=>p.tick!==data.tick).map(p=>'<option value="'+p.tick+'">t'+p.tick+'</option>').join('')+'</select>';
  panel.innerHTML='<div class="section-title"><h2>Участник '+actorId+'</h2><button class="quiet" data-close-actor>Закрыть</button></div>'+
-  (data.controller?'<p>'+esc(controllerName(data.controller))+'</p>':'')+
+  (data.controller?'<p>'+esc(data.controllerLabel??controllerName(data.controller))+'</p>':'')+
   '<div class="toolbar">'+selector+'<label class="inline">Сравнить<select id="actor-compare"><option value="">Выберите участника</option>'+
   data.participants.filter(n=>n!==actorId).map(n=>'<option value="'+n+'">Участник '+n+'</option>').join('')+'</select></label></div>'+
   '<div id="actor-comparison"></div><div class="tabs" aria-label="Данные участника">'+

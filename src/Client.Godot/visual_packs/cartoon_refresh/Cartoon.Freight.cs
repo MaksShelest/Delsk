@@ -26,7 +26,7 @@ public static partial class WorldArt
                         Car(p,new("3788ac"),.62f,.95f,.16f,.22f);
                         p.Box(new(0,.485f,.014f),new(.48f,.045f,.433f),Cream);
                         break;
-                    case "muravey70":
+                    case "sputnik_mini" or "muravey70":
                         Van(p,new("e89435"));
                         p.Box(new(0,.463f,.05f),new(.596f,.044f,.722f),Cream);
                         break;

@@ -56,6 +56,36 @@ public sealed class ExtractionLogisticsTests
     }
 
     [Fact]
+    public void MobileHopperAndPickupCannotMoveAtTheSameTime()
+    {
+        var s = FullHopper(true);
+        var machine = Harvester(s);
+        Move(s, machine.Position);
+        Step(s, new(ActionKind.SetEquipmentMode, Equipment: machine.Id, Mode: EquipmentMode.Off));
+        Step(s, new(ActionKind.PackEquipment, Equipment: machine.Id));
+        var board = new GameAction(ActionKind.BoardVehicle, VehicleId: machine.Id.Value);
+        Step(s, board);
+        Step(s, new(ActionKind.SetTransportRoute, Logistics: Truck(s).Id, Source: machine.StorageId,
+            Destination: Enterprise(s).InputId, ItemId: "wood", Enabled: true));
+        s.AdvanceTo(s.Engine.Tick + 8);
+        Assert.Null(Truck(s).Trip);
+        Assert.Equal(0, Inventory(s, Enterprise(s).InputId).ReservedCapacity);
+
+        // Двигаемся уже после постановки заявки. Забор возможен лишь с новой стоянки.
+        Move(s, new(5, 8));
+        Assert.Null(Truck(s).Trip);
+        Step(s, new(ActionKind.LeaveVehicle, VehicleId: machine.Id.Value));
+        for (int i = 0; i < 10 && Truck(s).Trip is null; i++) s.Step();
+        var trip = Assert.IsType<LogisticsTripView>(Truck(s).Trip);
+        Assert.Equal(new Cell(5, 8), trip.Freight!.ToSource[^1]);
+        var command = s.Send(new(1), board);
+        s.Step();
+        Assert.Equal("VehicleBusy", s.Engine.Result(command)!.ReasonCode);
+        Assert.Equal(trip.Id, Truck(s).Trip!.Id);
+        MobileEquipmentI4Tests.Exact(s);
+    }
+
+    [Fact]
     public void ClassicTruckLoadsNextToTheMachineAndReleasesRoomForAnotherCycle()
     {
         var s = FullHopper(true);

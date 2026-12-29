@@ -76,12 +76,26 @@ Delsk — одиночная 3D-игра с видом сверху и общи�
 
 ## Подсистемы
 
+[E6.12](research/e6-12/README.md) добавляет [экономику 1.18](../src/Simulation.Hosting/GrowingCityEconomy.cs) на P4 и [поколение V14](../src/Agents.Algorithmic/EntrepreneurV2/Planning/ExistingCapacity.cs). См. [миграцию](research/e6-12/MIGRATION.md), [лавки](research/e6-12/RETAIL.md), [сценарии](research/e6-12/VALIDATION.md), [результаты](research/e6-12/RESULTS.md) и [план](research/e6-12/lab.json).
+
+[E6.10](research/e6-10/README.md) сохраняет параметры 1.17 и V12 и меняет движение новых городов. Для повторения используйте [план на 70 000 тиков](research/e6-10/lab.json) и инструкцию [переноса контрольных точек](research/e6-10/CHECKPOINTS.md). В [итогах](research/e6-10/RESULTS.md) сопоставлены контроль и исправления. В [разборе простоев](research/e6-10/NPC_INACTIVITY.md) указаны конкретные рейсы, цеха, складские остатки и причины выбора по дневнику.
+
+[E6.9.1](research/e6-9-1/README.md) продолжает [E6.9](research/e6-9/README.md) на базе автоматического снабжения. Экспериментальную 1.17 задаёт [IndustrialEconomy](../src/Simulation.Hosting/IndustrialEconomy.cs), начисление опыта проверяет [Core](../src/Simulation.Core/IndustrialExperience.cs). Для смены направления, уровня или технологии в V12 см. [Growth](../src/Agents.Algorithmic/EntrepreneurV2/Planning/Growth.cs). [Фактические результаты](research/e6-9-1/RESULTS.md), [проверки](research/e6-9-1/VALIDATION.md) и [дальнейшие опыты](research/e6-9-1/NEXT_ITERATION.md) разделяют доходность по смете, сделки и возврат вложений. Для 50 000 тиков учтите предел контрольной точки.
+
+[E6.8.1](research/e6-8-1/README.md) проверяет V10 на 1.15 со снабжением. Воспроизводимый контроль A взят из результата #171. Применяйте [парные сравнения](research/e6-8-1/TABLES.md) и различайте естественный старт, подготовленные города H и I и отдельную постановку с двумя производителями комплекта. Экспериментальные параметры не выбраны по умолчанию. [Оставшаяся работа](research/e6-8-1/NEXT_ITERATION.md).
+
+[E6.7.12](research/e6-7-12/README.md) продолжает проверку поставок с V9E и разными начальными активами. Для воспроизведения см. [очередь и восстановление](research/e6-7-12/EXPERIMENTS.md). Перед следующей адаптацией изучите [ограничения](research/e6-7-12/LIMITATIONS.md).
+
+В [E6.7.11](research/e6-7-11/README.md) для профиля `real-economy-v1-15-supply` используйте `SupplyEconomy`, `Wholesale`, `RoutePurchasing`, `PlantWear` и `Packaging`. Планшет и транспорт используют те же команды, что и контроллер. Результаты симуляций и [план для E6.7.12](research/e6-7-11/RESULTS.md#для-e6712) разделяют назначенные владельцем операции и стратегию V9.
+
+
 | Подсистема | Где смотреть |
 | --- | --- |
 | Тик, команды, бухгалтерия | [SimulationEngine.cs](../src/Simulation.Core/SimulationEngine.cs), [Economy.cs](../src/Simulation.Core/Economy.cs) |
 | Профиль обычной партии | [Simulation.Hosting](../src/Simulation.Hosting/), файлы `OrdinaryNewGame.cs` и `VNext*Profile.cs` |
 | NPC и локальная модель | [Agents.Algorithmic](../src/Agents.Algorithmic/), [Agents.Llm](../src/Agents.Llm/) |
 | Сохранение и миры игрока | [Checkpoint.cs](../src/Simulation.Core/Checkpoint.cs), [CheckpointStore.cs](../src/Simulation.Hosting/CheckpointStore.cs), [SavedWorldStore.cs](../src/Simulation.Hosting/SavedWorldStore.cs) |
+| E6.18, выбор между V18 и V19, профили 1.21 и 1.22 | [Итог и границы проверки](research/e6-18/OWNER.md) · [Измерения и планы](research/e6-18/REVIEW.md) |
 | Опыты и обработка данных | [Research.Runner](../src/Research.Runner/), [scenarios/](../scenarios/), [scripts/](../scripts/), [лаборатория](RESEARCH_LAB.md) |
 | Клиент | [Client.Godot](../src/Client.Godot/), [Playfield.cs](../src/Client.Godot/Playfield.cs), [оформление и камера](visual/cartoon-refresh/) |
 

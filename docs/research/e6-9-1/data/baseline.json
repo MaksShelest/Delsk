@@ -1,0 +1,36 @@
+{
+  "owners": 20,
+  "plants": 49,
+  "holdings": {
+    "2": 10,
+    "3": 8,
+    "1": 1,
+    "4": 1
+  },
+  "levels": {
+    "1": 46,
+    "2": 3
+  },
+  "active": 29,
+  "produced": {
+    "plank": 5596,
+    "cheese": 1459,
+    "gravel": 6100,
+    "copper": 190,
+    "flour": 1971,
+    "coke": 765,
+    "bread": 5544,
+    "lubricant": 1142,
+    "sugar": 8,
+    "steel": 6
+  },
+  "imports": {
+    "furniture": 109,
+    "window": 117,
+    "electronics": 80
+  },
+  "durableMinor": 3931288,
+  "b2bMinor": 340497,
+  "ownerMinor": 2116051,
+  "manualTicks": 12250
+}

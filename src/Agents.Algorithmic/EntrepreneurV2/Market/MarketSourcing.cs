@@ -13,7 +13,7 @@ internal sealed record SourceOffer(long Shop,long Units,long Price,long Ticks,lo
 internal static class MarketSourcing
 {
     internal static void Compare(Business b,Options options,Line l,ControllerInventory dest,string item,
-        long load,long missing,long have,string why,bool urgent,long budget,bool own,Func<long,long> benefit,bool stocked=false,long bestOwn=long.MaxValue)
+        long load,long missing,long have,string why,bool urgent,long budget,bool own,Func<long,long> benefit,bool stocked=false,long bestOwn=long.MaxValue,long replacement=0,long deadline=0)
     {
         var o=b.O;
         var memory=b.Memory.Market!;
@@ -22,6 +22,7 @@ internal static class MarketSourcing
         var here=o.Participant.Position;
         var rule=port.Rules.Imports.FirstOrDefault(r=>r.ItemId==item);
         long price=rule?.UnitPriceMinor??0;
+        var compare=b.Portfolio?.ComparePrices==true ? b.Portfolio : null;
         var hold=m.Demand.FirstOrDefault(n=>n.Buyer==b.Actor && n.UntilTick>0);
         bool waiting=hold?.Item==item;
         bool material=why is "MissingInput" or "Buffer";
@@ -61,8 +62,20 @@ internal static class MarketSourcing
                 fees=a.RoadMinor+z.RoadMinor+a.WearMinor+z.WearMinor;
             }
             long risk=shop!=0 && memory.FailedShop==shop && memory.FailedUntil>b.Tick?ticks:0;
+            if(b.Cooperative)
+            {
+                // SourceOffer.Delivered включает Ticks. Заменяем этот член на
+                // стоимость личного участия или срыва цикла без второй надбавки.
+                long loss=Math.Max(b.TradeTime(ticks),idle*Math.Max(0,ticks-deadline));
+                return new(shop,q,ask,ticks,fees,b.TradeTime(risk)+loss-ticks);
+            }
             long opportunity=ticks*idle;
             if (b.Forecast!=null) opportunity=Math.Max(opportunity,Math.Max(0,OwnerCost.Estimate(b,ticks)-ticks));
+            if(compare!=null)
+            {
+                opportunity=Math.Max(opportunity,LocalTrade.TimeCost(ticks)-ticks);
+                if(risk>0)risk=LocalTrade.TimeCost(ticks);
+            }
             return new(shop,q,ask,ticks,fees,risk+opportunity);
         }
         var import=Quote(0,price,port.Imports.FirstOrDefault(i=>i.ItemId==item)?.Remaining??0,port.Terminal);
@@ -82,6 +95,10 @@ internal static class MarketSourcing
             if (local.Beats(import)) memory.Stats.LocalBetter++;
         }
         var best=local!=null && (import==null || local.Beats(import))?local:import;
+        if(compare?.Report!=null)
+            compare.Report(new(b.Tick,b.Actor,"Sourcing","candidate",best==null?"Unavailable":
+                best.Shop==0?"Import":"Local",l.Id,item,new { Local=local,Import=import,Load=load,
+                    BudgetMinor=budget,OwnTicks=bestOwn==long.MaxValue?(long?)null:bestOwn,Stocked=stocked },true));
         if (b.Memory.Commerce!=null && !stocked && (local==null || b.Forecast!=null) && (!waiting || !urgent) &&
             Broker.Request(b,options,l,dest,item,load,missing,have,why,urgent,ceiling,b.Forecast!=null ? best : import,
                 q=>benefit(q)+Allowance(q),own) && b.Forecast==null) return;
@@ -89,6 +106,11 @@ internal static class MarketSourcing
         {
             long saved=Math.Max(0,bestOwn-best.Ticks);
             long avoided=Math.Max(OwnerCost.Marginal(b,best.Ticks,saved),saved*idle);
+            if(compare!=null)
+                avoided=Math.Max(avoided,LocalTrade.TimeCost(saved));
+            if(b.Cooperative)
+                avoided=replacement*best.Units+Math.Max(b.TradeTime(bestOwn),idle*Math.Max(0,bestOwn-deadline))-
+                    Math.Max(b.TradeTime(best.Ticks),idle*Math.Max(0,best.Ticks-deadline));
             if (best.Price*best.Units+best.Fees>=avoided)
             {
                 options.Exclude("Buy","OwnStockCheaper",l);
@@ -103,7 +125,7 @@ internal static class MarketSourcing
             return;
         }
         // Запрос предшествует срочному импорту только при допустимой стоимости ожидания.
-        if (hold==null && !own && !b.Lines.Any(x=>x.Product==item && x.Workshop.Enabled) && local==null && b.Tick>=memory.NextRequest && price>0 &&
+        if (b.Stage==0 && hold==null && !own && !b.Lines.Any(x=>x.Product==item && x.Workshop.Enabled) && local==null && b.Tick>=memory.NextRequest && price>0 &&
             !o.Enterprises.Any(x=>!x.SupplyPlans.IsDefault && x.SupplyPlans.Any(p=>p.ItemId==item)))
         {
             long floor=b.Reserve+b.Lines.Sum(x=>x.BatchCost);

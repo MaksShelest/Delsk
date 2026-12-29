@@ -1,0 +1,5 @@
+world,meanPop,meanPlants,plants,regularNonFood,localNonFood,importedNonFood,stockoutNonFood,dearNonFood,noMoneyNonFood,milkDemand,localMilk,localResidentUnits,municipalUnits,b2bUnits,ordinaryExportUnits,kitUnits,residentImportUnits,municipalImportUnits,ownerImportUnits
+control,228.492,10.721,12,370,72,102,32,1,163,1372,0,1852,142,320,2394,0,2038,215,1162
+speed42,228.952,11.308,13,370,89,101,39,0,141,1374,338,2116,141,362,2562,0,1940,208,1333
+batch42,228.292,11.172,14,370,73,96,20,2,179,1370,0,1942,157,501,2110,0,2073,199,1274
+stock42,228.562,10.987,14,370,78,99,25,0,168,1372,204,2042,182,417,2209,0,1964,177,1487

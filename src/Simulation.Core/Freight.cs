@@ -9,6 +9,9 @@ public sealed record FreightState(InventoryId GoodsSource, InventoryId Destinati
     long Loaded = 0, long Received = 0, long Returned = 0, long Cancelled = 0,
     long WorkRemainder = 0, long LastWorkedTick = 0, long StageStartedTick = 0)
 {
+    // Внутренний рейс с запечатанными группами обрабатывается одной партией.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public long GroupVolume {get;init;}
     public long Cargo => checked(Loaded-Received-Returned);
 }
 
@@ -22,6 +25,10 @@ public sealed partial class SimulationEngine
     }
     private long MinimumFreightHandling(LogisticsState l) => l.VehicleId==0 ? checked(Handling.WorkerVolumePerTick*l.Level) : VehicleHandlingPower(_vehicles[l.VehicleId]);
     private long FreightRemainingSource(LogisticsTripView t) => checked(t.Quantity-t.Freight!.Loaded-t.Freight.Cancelled);
+    // Оплаченные партии выдаются на границе точки погрузки. Пешеход в
+    // терминале не должен навсегда остановить грузовик на последней клетке.
+    private bool CounterLoading(long vehicle,long stock) => Living!=null && vehicle!=0 &&
+        (_counters.ContainsKey(stock) || _importPickups.GetValueOrDefault(_economy.Inventories[stock].Owner).Value==stock);
     private bool SideLoading(long vehicle, long stock) => vehicle != 0 &&
         (EconomyRules.EnterpriseSupply is not null || UsesEquipmentClasses && UsesFreeVehicleControl) &&
         _equipment.Values.Any(m => m.Deployed == true && m.Storage == stock);
@@ -30,7 +37,7 @@ public sealed partial class SimulationEngine
     // остаётся на месте. Проверяем оба плеча, а не только проходимость соседней клетки.
     private Cell FreightPickup(LogisticsState l, Inventory source, Cell destination)
     {
-        if (!SideLoading(l.VehicleId, source.Id)) return source.Position;
+        if (!SideLoading(l.VehicleId, source.Id) && !CounterLoading(l.VehicleId,source.Id)) return source.Position;
         var body = Body(_vehicles[l.VehicleId]);
         var at = _economy.Inventories[l.Cargo].Position;
         var routes = ValidatedRoutes(l.VehicleId);
@@ -48,6 +55,7 @@ public sealed partial class SimulationEngine
             }
             catch (RuleViolation ex) when (ex.ReasonCode == "NoPath") { }
         }
+        if (CounterLoading(l.VehicleId,source.Id)) return source.Position;
         throw new RuleViolation("NoSafeVehiclePath");
     }
 
@@ -66,8 +74,15 @@ public sealed partial class SimulationEngine
         {
             // После бронирования машины сосед может развернуть технику на месте
             // погрузки. Уточняем подход без изменения груза, счёта или резервов.
-            if (EconomyRules.EnterpriseSupply?.CityPlanning != true ||
-                !SideLoading(l.VehicleId,source.Id) || f.ToSource.IsDefaultOrEmpty ||
+            if (f.ToSource.IsDefaultOrEmpty) return true;
+            if (CounterLoading(l.VehicleId,source.Id))
+            {
+                var current=Traffic(l.VehicleId);
+                if (current.WaitingSince==0 || (Tick-current.WaitingSince+1)%Living!.ReviewTicks!=0 ||
+                    !ReservedByOther(l.VehicleId,f.ToSource[^1])) return true;
+            }
+            else if (EconomyRules.EnterpriseSupply?.CityPlanning != true ||
+                !SideLoading(l.VehicleId,source.Id) ||
                 !_equipment.Values.Any(m => m.Deployed == true && m.Position == f.ToSource[^1]))
                 return true;
             var traffic = Traffic(l.VehicleId);
@@ -91,15 +106,20 @@ public sealed partial class SimulationEngine
         catch (RuleViolation ex) { l.Reason = ex.ReasonCode; return false; }
     }
 
+    private long FreightVolume(LogisticsPlanData p,Inventory source) =>
+        p.Index>=0 ? checked(p.Quantity*_items[p.ItemId].UnitVolume) :
+        source.Shipment(p.ItemId,p.Quantity,_items[p.ItemId].UnitVolume);
+
     private long FreightCost(LogisticsState l,LogisticsPlanData p,bool committed=false)
     {
         var source=_economy.Inventories[p.GoodsSource];var home=_economy.Inventories[l.Source].Position;
-        var pickup = SideLoading(l.VehicleId,p.GoodsSource) ? p.Path[0] : source.Position;
+        var pickup = SideLoading(l.VehicleId,p.GoodsSource) || CounterLoading(l.VehicleId,p.GoodsSource)
+            ? p.Path[0] : source.Position;
         var destination=p.Index>=0?_deliveryContracts[p.Index].Position:_economy.Inventories[p.OwnDestination].Position;
         long approach=FreightTravelTicks(l,_map.FindPath(l.VehicleId==0?home:_economy.Inventories[l.Cargo].Position,pickup)),delivery=FreightTravelTicks(l,_map.FindPath(pickup,destination));
         long returning=FreightTravelTicks(l,_map.FindPath(destination,home));
         long travel=checked(approach+delivery+(p.Index>=0?Math.Max(returning,delivery+FreightTravelTicks(l,_map.FindPath(pickup,home))):returning));
-        long volume=checked(p.Quantity*_items[p.ItemId].UnitVolume);
+        long volume=FreightVolume(p,source);
         long handling=checked((volume-1)/checked(MinimumFreightHandling(l))+1);
         return CrewBudget(checked(l.CrewCapacity*(committed?l.Group.Wage:l.Group.PendingWage??l.Group.Wage)*checked(travel+(p.Index>=0?3:2)*handling)));
     }
@@ -111,12 +131,15 @@ public sealed partial class SimulationEngine
         {
             var p=LogisticsPlan(l);if(Storage is not null&&p.OwnDestination!=0&&HasOverflow(p.OwnDestination))throw new RuleViolation("DestinationOverflow");var source=_economy.Inventories[p.GoodsSource];var home=_economy.Inventories[l.Source].Position;
             var destination=p.Index>=0?_deliveryContracts[p.Index].Position:_economy.Inventories[p.OwnDestination].Position;
-            var pickup = SideLoading(l.VehicleId,p.GoodsSource) ? p.Path[0] : source.Position;
+            var pickup = SideLoading(l.VehicleId,p.GoodsSource) || CounterLoading(l.VehicleId,p.GoodsSource)
+            ? p.Path[0] : source.Position;
             long id=_nextId,next=checked(id+1),budget=FreightCost(l,p,true);
             var f=new FreightState(new(p.GoodsSource),new(p.OwnDestination),[.._map.FindPath(l.VehicleId==0?home:_economy.Inventories[l.Cargo].Position,pickup)],
                 [.._map.FindPath(pickup,destination)],[.._map.FindPath(destination,home)],
                 [.._map.FindPath(destination,pickup)],[.._map.FindPath(pickup,home)],StageStartedTick:Tick);
-            long handling=checked((p.Quantity*_items[p.ItemId].UnitVolume-1)/checked(MinimumFreightHandling(l)*l.MinimumCrew)+1);
+            long volume=FreightVolume(p,source);
+            if(p.Index<0 && source.Packed(p.ItemId,"")>0)f=f with {GroupVolume=volume};
+            long handling=checked((volume-1)/checked(MinimumFreightHandling(l)*l.MinimumCrew)+1);
             long estimatedReceipt=checked(Tick+FreightTravelTicks(l,f.ToSource)+handling+FreightTravelTicks(l,f.ToDestination)+handling);
             if(p.Index>=0 && estimatedReceipt>_deliveryContracts[p.Index].DeadlineTick)throw new RuleViolation("ArrivalAfterDeadline");
             var t=new LogisticsTripView(id,p.Index>=0?_deliveryContracts[p.Index].Id:0,p.ItemId,p.Quantity,
@@ -124,7 +147,7 @@ public sealed partial class SimulationEngine
                 checked(estimatedReceipt+FreightTravelTicks(l,f.ToHome)),f.ToSource[0],f.ToSource,0,0,l.Group.Wage,budget,0,
                 $"logistics-stock:{id}",$"logistics-return:{id}",$"logistics-wage:{id}",new(p.OwnDestination),new(p.InboundSource),p.JobKey) {Freight=f};
             var tx=_economy.Begin(Tick);tx.ReserveStock(p.GoodsSource,t.StockHold,p.ItemId,p.Quantity);
-            if(p.OwnDestination!=0)tx.ReserveCapacity(p.OwnDestination,t.DestinationHold,p.ItemId,p.Quantity);
+            if(p.OwnDestination!=0)tx.ReserveCapacityVolume(p.OwnDestination,t.DestinationHold,volume);
             tx.HoldMoney(_actors[l.Owner].Account,t.WageHold,budget);tx.Commit();
             if(p.Index>=0){var d=_deliveryContracts[p.Index];_deliveryContracts[p.Index]=d with {PreparedQuantity=checked(d.PreparedQuantity+p.Quantity)};}
             _nextId=next;l.DispatchCount=checked(l.DispatchCount+1);
@@ -144,7 +167,7 @@ public sealed partial class SimulationEngine
     {
         if(l.Trip is not {Freight:{} f} t || t.State is not ("FetchingEmpty" or "Outbound" or "ReturningInput" or "ReturningEmpty" or "ReturningCargo"))return;
         if(Tick<=f.StageStartedTick)return;
-        if(l.VehicleId!=0 && l.Group.Headcount==0){l.Reason="NoStaff";return;}
+        if((l.VehicleId!=0 || Living!=null) && l.Group.Headcount==0){l.Reason="NoStaff";return;}
         if (Roads is not null && l.VehicleId != 0)
         {
             if (t.State != "FetchingEmpty" || ResolveFreightPickup(l,t,f)) AdvanceRoadFreight(l);
@@ -181,15 +204,25 @@ public sealed partial class SimulationEngine
             Emit("LogisticsDeliveryRejected",l.Owner,t.Id,t.ItemId,f.Cargo);return;
         }
         if(remaining<=0)throw new InvalidOperationException("Empty freight handling stage");
-        var work=VolumeWork.Advance(f.WorkRemainder,FreightHandlingPower(l,loading,returning,f),_items[t.ItemId].UnitVolume,remaining);
+        bool grouped=f.GroupVolume>0;
+        var work=VolumeWork.Advance(f.WorkRemainder,FreightHandlingPower(l,loading,returning,f),
+            grouped?f.GroupVolume:_items[t.ItemId].UnitVolume,grouped?1:remaining);
+        if(grouped && work.Units>0)work.Units=remaining;
         if(work.Units>0)
         {
             var tx=_economy.Begin(Tick);
             if(loading)
             {
-                tx.ConsumeReserved(f.GoodsSource.Value,t.StockHold,work.Units);tx.AddStock(l.Cargo,t.ItemId,work.Units);
+                if(grouped)tx.MoveHeld(f.GoodsSource.Value,l.Cargo,t.StockHold,work.Units);
+                else
+                {
+                    tx.ConsumeReserved(f.GoodsSource.Value,t.StockHold,work.Units);
+                    tx.AddStock(l.Cargo,t.ItemId,work.Units);
+                    tx.ReserveAdditionalCapacity(f.GoodsSource.Value,t.ReturnHold,t.ItemId,work.Units);
+                }
                 tx.ReserveAdditionalStock(l.Cargo,t.CargoHold,t.ItemId,work.Units);
-                tx.ReserveAdditionalCapacity(f.GoodsSource.Value,t.ReturnHold,t.ItemId,work.Units);tx.Commit();
+                tx.Commit();
+                if (Living!=null) RecordCollection(f.GoodsSource.Value,t.ItemId,work.Units);
                 if(t.ContractId!=0){int i=_deliveryContracts.FindIndex(d=>d.Id==t.ContractId);var d=_deliveryContracts[i];
                     _deliveryContracts[i]=d with {PreparedQuantity=checked(d.PreparedQuantity-work.Units),InTransitQuantity=checked(d.InTransitQuantity+work.Units)};}
                 f=f with {Loaded=checked(f.Loaded+work.Units)};Emit("LogisticsCargoLoaded",l.Owner,t.Id,t.ItemId,work.Units);
@@ -201,9 +234,11 @@ public sealed partial class SimulationEngine
             }
             else
             {
-                tx.ConsumeReserved(l.Cargo,t.CargoHold,work.Units);
+                // Внутренний адрес имеет гарантированную приёмку и не может отклонить груз.
+                if(grouped)tx.MoveHeld(l.Cargo,f.Destination.Value,t.CargoHold,work.Units,t.DestinationHold);
+                else tx.ConsumeReserved(l.Cargo,t.CargoHold,work.Units);
                 if(returning)tx.ReceiveReservedCapacity(f.GoodsSource.Value,t.ReturnHold,t.ItemId,work.Units);
-                else{tx.ReceiveReservedCapacity(f.Destination.Value,t.DestinationHold,t.ItemId,work.Units);tx.ReleaseCapacityVolume(f.GoodsSource.Value,t.ReturnHold,t.ItemId,work.Units);}
+                else if(!grouped){tx.ReceiveReservedCapacity(f.Destination.Value,t.DestinationHold,t.ItemId,work.Units);tx.ReleaseCapacityVolume(f.GoodsSource.Value,t.ReturnHold,t.ItemId,work.Units);}
                 tx.Commit();f=returning?f with {Returned=checked(f.Returned+work.Units)}:f with {Received=checked(f.Received+work.Units)};
                 Emit(returning?"LogisticsCargoReturned":t.InboundSource.Value!=0?"LogisticsInputReceived":_enterprises.Values.Any(e=>e.Input==f.Destination.Value)?"LogisticsProductionReceived":"LogisticsStorageReceived",l.Owner,t.Id,t.ItemId,work.Units);
             }

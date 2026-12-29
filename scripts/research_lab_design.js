@@ -230,7 +230,7 @@ window.designLab=(()=>{
    /xp/i.test(k)?'При большем пороге требуется больше опыта для перехода.':
    'Меняет количество на один цикл и потребность в ресурсах.');
  }
- const count=()=>Math.min(10,Math.max(3,Number($('city-npcs').value)||3));
+ const count=()=>Math.min(10,Math.max(+$('city-npcs').min,Number($('city-npcs').value)||3));
  const profile=cityBase;
  const fresh=i=>({actorId:i+2,template:$('city-difficulty').value,settings:{}});
  const active=()=>actors.slice(0,count());
@@ -573,7 +573,7 @@ window.designLab=(()=>{
   if(!$('generation-pair').checked)return base;
   return single()?base+1:base*2;
  };
- const runs=()=>combinations()*Number($('city-seed-count').value)*Number($('city-repeats').value);
+ const runs=()=>combinations()*(window.v18lab?.active()&&$('v18-pair').checked?2:1)*Number($('city-seed-count').value)*Number($('city-repeats').value);
  function details(){
   return {name:balanceName,changed:Object.keys(balance).length||axes.some(a=>a.path.startsWith('world.')),
    profiles:axes.find(a=>a.path==='profile')?.values,counts:axes.find(a=>a.path==='ordinary.npcCount')?.values,
@@ -742,7 +742,7 @@ window.designLab=(()=>{
   if(get('businessTax')==null)return '';
   const terms=['staples','fresh','household','building','durable'].map(k=>get('consumer.windows.'+k));
   const modes=get('policy.contracts')==null?'':' · подряд '+title(get('policy.contracts'))+
-   ' · переходы '+title(String(get('policy.dynamicEmployment')))+' · миграция '+title(String(get('policy.migration')));
+   ' · переходы '+title(String(get('policy.dynamicEmployment')))+' · миграция '+title(String($('city-trial').hidden?get('policy.migration'):$('city-migration').checked));
   const extra=get('policy.exchange.budgetMinor')==null?'':' · экспорт '+get('policy.exchange.budgetMinor')+
    ' сотых · комплект '+title(String(get('policy.exchange.kits')))+' · местное ожидание '+get('policy.institutions.localTicks')+' / '+get('policy.durableWait')+' тиков';
   return modes+extra+' · B2B '+get('businessTax')+'% · сроки заявок '+terms.join(' / ')+' тиков';

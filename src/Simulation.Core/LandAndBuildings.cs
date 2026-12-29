@@ -28,7 +28,7 @@ public sealed partial class SimulationEngine
     private readonly Dictionary<string, BuildingTypeDefinition> _buildingTypes = new(StringComparer.Ordinal);
     private readonly Dictionary<long, BuildingState> _buildings = [];
 
-    private static bool IsManagement(ActionKind kind) => kind is ActionKind.CancelMunicipalShift or ActionKind.SetProductCard or ActionKind.PackDelivery or ActionKind.SetShelf or ActionKind.BuyGoods or ActionKind.PublishNeed or ActionKind.SetItinerary or ActionKind.StopDeliveryServiceHandling or ActionKind.NavigateDeliveryService or ActionKind.SetServiceAutomation or ActionKind.ForceCloseDeliveryService or ActionKind.SetDeliveryService or ActionKind.RequestDeliveryService or ActionKind.AcceptDeliveryService or ActionKind.RejectDeliveryService or ActionKind.ConfirmDeliveryService or ActionKind.CancelDeliveryService or ActionKind.ViewDeliveryService or ActionKind.PayInvoice or ActionKind.ViewInvoice or ActionKind.SetAutoPay or ActionKind.SetRoadCellEnabled or ActionKind.StartRoadCell or ActionKind.SetRoadWork or ActionKind.AcceptRoadOrder or ActionKind.TurnVehicle or ActionKind.BuyImport or ActionKind.ModernizeWorkshop or ActionKind.PrepareEnterpriseExpansion or ActionKind.CancelExpansionPreparation or ActionKind.AcceptIndustryQuest or ActionKind.AbandonIndustryQuest or ActionKind.BuyExpansionLand or ActionKind.OutfitWorkshop or ActionKind.AssignWorkshopWorkers or ActionKind.PrepareDemolition or ActionKind.CancelDemolitionPreparation or ActionKind.DemolishBuilding or ActionKind.CancelConstruction or ActionKind.ProposeTrade or ActionKind.CounterTrade or ActionKind.AcceptTrade or ActionKind.RejectTrade or ActionKind.BuyResource or ActionKind.LeaseResource or ActionKind.MoveEquipment or ActionKind.SetExtractionRoute or ActionKind.SetTransportRoute or ActionKind.StopTransfer or ActionKind.StopHarvest or ActionKind.ProposeSupport or ActionKind.AcceptSupport or ActionKind.RejectSupport or ActionKind.SetVoteChoice or ActionKind.ContinueAfterVictory or ActionKind.SetProductionEnabled or
+    private static bool IsManagement(ActionKind kind) => kind>=ActionKind.PackGoods || kind is ActionKind.CancelMunicipalShift or ActionKind.SetProductCard or ActionKind.PackDelivery or ActionKind.SetShelf or ActionKind.BuyGoods or ActionKind.PublishNeed or ActionKind.SetItinerary or ActionKind.StopDeliveryServiceHandling or ActionKind.NavigateDeliveryService or ActionKind.SetServiceAutomation or ActionKind.ForceCloseDeliveryService or ActionKind.SetDeliveryService or ActionKind.RequestDeliveryService or ActionKind.AcceptDeliveryService or ActionKind.RejectDeliveryService or ActionKind.ConfirmDeliveryService or ActionKind.CancelDeliveryService or ActionKind.ViewDeliveryService or ActionKind.PayInvoice or ActionKind.ViewInvoice or ActionKind.SetAutoPay or ActionKind.SetRoadCellEnabled or ActionKind.StartRoadCell or ActionKind.SetRoadWork or ActionKind.AcceptRoadOrder or ActionKind.TurnVehicle or ActionKind.BuyImport or ActionKind.ModernizeWorkshop or ActionKind.PrepareEnterpriseExpansion or ActionKind.CancelExpansionPreparation or ActionKind.AcceptIndustryQuest or ActionKind.AbandonIndustryQuest or ActionKind.BuyExpansionLand or ActionKind.OutfitWorkshop or ActionKind.AssignWorkshopWorkers or ActionKind.PrepareDemolition or ActionKind.CancelDemolitionPreparation or ActionKind.DemolishBuilding or ActionKind.CancelConstruction or ActionKind.ProposeTrade or ActionKind.CounterTrade or ActionKind.AcceptTrade or ActionKind.RejectTrade or ActionKind.BuyResource or ActionKind.LeaseResource or ActionKind.MoveEquipment or ActionKind.SetExtractionRoute or ActionKind.SetTransportRoute or ActionKind.StopTransfer or ActionKind.StopHarvest or ActionKind.ProposeSupport or ActionKind.AcceptSupport or ActionKind.RejectSupport or ActionKind.SetVoteChoice or ActionKind.ContinueAfterVictory or ActionKind.SetProductionEnabled or
         ActionKind.ReservePlot or ActionKind.BuyPlot or ActionKind.CancelPlotReservation or ActionKind.Build or
         ActionKind.UpgradeBuilding or ActionKind.SetRecipe or ActionKind.SetWage or ActionKind.BuyEquipment or
         ActionKind.UpgradeEquipment or ActionKind.SetEquipmentMode or ActionKind.CreateSellOffer or
@@ -260,11 +260,23 @@ public sealed partial class SimulationEngine
         Emit("RecipeChanged", actor.Id, e.Definition.Id, reason: recipe.Id, command: c.CommandId);
     }
 
-    private PlotView[] LandViews() => _plots.Values.OrderBy(p => p.Definition.Id).Select(p => new PlotView(
+    private PlotView[] LandViews()
+    {
+        // Один индекс для всего среза. Порядок приоритета совпадает с ExpansionClaim.
+        var claimed=new Dictionary<Cell,long?>();
+        if (Development!=null)
+        {
+            foreach(var b in _developmentBuildings.Values.Where(b=>b.Claimed&&!Demolished(b.Id)).OrderBy(b=>b.Id))
+                foreach(var cell in b.Contour) claimed.TryAdd(cell,b.Id);
+            foreach(var c in _storageConstruction.Values.Where(c=>c.Development!=null).OrderBy(c=>c.Id))
+                foreach(var cell in c.Development!.Contour) claimed.TryAdd(cell,c.BuildingId==0?c.Id:c.BuildingId);
+        }
+        return _plots.Values.OrderBy(p => p.Definition.Id).Select(p => new PlotView(
         new(p.Definition.Id), p.Definition.Position, p.Definition.PriceMinor, p.Definition.IsCorridor,
         p.Owner.HasValue ? new ParticipantId(p.Owner.Value) : null, p.ReservedBy.HasValue ? new ParticipantId(p.ReservedBy.Value) : null,
         p.Until, p.Building.HasValue ? new BuildingId(p.Building.Value) : null,
-        p.Definition.ShopParticipantId.HasValue ? new ParticipantId(p.Definition.ShopParticipantId.Value) : null, p.Definition.IsShopSite,ExpansionClaim(p.Definition.Position)?.Id)).ToArray();
+        p.Definition.ShopParticipantId.HasValue ? new ParticipantId(p.Definition.ShopParticipantId.Value) : null, p.Definition.IsShopSite,claimed.GetValueOrDefault(p.Definition.Position))).ToArray();
+    }
     private BuildingView[] BuildingViews(bool all=false) => _buildings.Values.Where(b=>all||!Demolished(b.Id)).OrderBy(b => b.Id).Select(b => new BuildingView(
         new(b.Id), new(b.Owner), b.Type.Id, b.Type.Kind, b.Level, b.Position, b.Footprint.ToArray(), new(b.Input),
         b.Output.HasValue ? new InventoryId(b.Output.Value) : null)).ToArray();

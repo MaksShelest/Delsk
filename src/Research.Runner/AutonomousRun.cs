@@ -33,18 +33,48 @@ internal static class AutonomousRun
         {
             var n = settings with { HumanActorId = config.HumanActorId };
             var generation=config.Generations?.GetValueOrDefault(n.ActorId);
+            if (config.Commerce?.PickupPolicy is {} pickup &&
+                (pickup!="bid-v1" || generation is not ("V18" or "V19") || !config.Commerce.Direct || !config.Commerce.Preorders))
+                throw new ArgumentException("Для переговоров о самовывозе нужны V18 или V19, прямые сделки и предварительные заказы");
             if (EntrepreneurController.IsEntrepreneur(generation))
             {
                 if (config.ResearchActors?.Any(a => a.ActorId == n.ActorId && a.Template == "Medium+LLM") == true)
                     throw new ArgumentException("Hybrid V1 requires the classic controller");
-                if (generation is "V6" or "V7" or "V8" or "V9")
+                if (generation is "V18" or "V19" && scenario.EconomyProfileId is not (DevelopmentEconomy.ProfileId or SupplyBufferEconomy.ProfileId))
+                    throw new ArgumentException($"Для {generation} выберите экономику 1.21 или 1.22");
+                if (generation=="V17" && scenario.EconomyProfileId!=StableCityEconomy.ProfileId)
+                    throw new ArgumentException("Для V17 выберите экономику 1.20");
+                if (generation=="V16" && scenario.Economy?.Workshops?.IndustrialPace!=5)
+                    throw new ArgumentException("Для V16 выберите экономику 1.19");
+                if (generation is "V14" or "V15" or "V15.1" or "V16" or "V17" or "V18" or "V19" && scenario.Economy?.Industry?.City?.Policy?.Development==null)
+                    throw new ArgumentException($"Для {generation} выберите экономику 1.18");
+                if (generation is "V11" or "V12" or "V13" && scenario.Economy?.Industry?.Supply?.Living==null)
+                    throw new ArgumentException("Для V11, V12 и V13 выберите экономику 1.16–1.18");
+                if (generation=="V10Plan" && scenario.NewGame?.PreparedSupply!=true)
+                    throw new ArgumentException("Согласованный план требует подготовленного города");
+                if (EntrepreneurController.Integrated(generation) && scenario.Economy?.Industry?.Supply==null)
+                    throw new ArgumentException("Варианты снабжения V9 требуют профиля 1.15 с оптом");
+                if (EntrepreneurController.Integrated(generation) || generation is "V6" or "V7" or "V8" or "V9")
                 {
                     if (scenario.Economy?.CommerceVersion!=1) throw new ArgumentException("Для V6–V9 включите commerceVersion=1");
                     if (config.Commerce is {} market)
                         n=n with {NegotiationsEnabled=market.Direct,FutureContractsEnabled=market.Preorders};
                 }
                 var controller=new EntrepreneurController(n,generation!,config.MarketStyles?.GetValueOrDefault(n.ActorId),config.Commerce?.Forecast);
-                if (controller.Memory.Trade is {} adaptive) adaptive.SeparateTrips=config.Commerce?.SeparateTrips==true;
+                if (controller.Memory.Portfolio is {} portfolio)
+                {
+                    portfolio.PickupPolicy=config.Commerce?.PickupPolicy;
+                    if (generation=="V14") portfolio.CityStrategy=config.CityStrategy??"H";
+                    else if (generation=="V15") portfolio.EfficiencyStage=config.EfficiencyStage??"G";
+                    else portfolio.Stage=config.BusinessStage??"G";
+                }
+                if (controller.Memory.Trade is {} adaptive)
+                {
+                    adaptive.SeparateTrips=config.Commerce?.SeparateTrips==true;
+                    adaptive.Specialize=generation is "V12" or "V13" or "V14" or "V15" or "V15.1" or "V16" or "V17" or "V18" or "V19" && config.Commerce?.Specialize==true;
+                    adaptive.AnnouncedRetail=generation is "V12" or "V13" or "V14" or "V15" or "V15.1" or "V16" or "V17" or "V18" or "V19" && config.Commerce?.AnnouncedRetail==true;
+                    adaptive.LimitSurplus=generation is "V12" or "V13" or "V14" or "V15" or "V15.1" or "V16" or "V17" or "V18" or "V19" && config.Commerce?.LimitSurplus==true;
+                }
                 return controller;
             }
             var classic = new AlgorithmicController(n, AlgorithmicController.RuntimeSeed(scenario.Seed, n.ActorId),

@@ -4,6 +4,10 @@ using System.Text.Json;
 using Simulation.Core;
 using Agents.Algorithmic;
 using Simulation.Hosting;
+Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+if (args is ["--probe-v18"]) return await V18Strategy.Probe();
+if (args is ["--recipe-audit", var economicProfile, var marketSamples, var table])
+    return RecipeAudit.Run(EconomyProfile.Load(economicProfile).World, marketSamples, table);
 if (args is ["--balance-input", var profilePath]) return BalanceInput.Export(profilePath);
 if (args.FirstOrDefault() == "--investment-e54") return InvestmentStudy.Run(args);
 if (args is ["--observe-wait",var checkpointFile,var length] && int.TryParse(length,out int duration))
@@ -37,7 +41,7 @@ try
     {
         if (i + 1 >= args.Length || args[i] is not ("--scenario" or "--output" or "--script" or "--mode" or "--seed" or
             "--research-mode" or "--replay" or "--ticks" or "--checkpoint" or "--checkpoint-at" or "--load" or "--recover-backup" or "--recovery-config" or "--recovery-seed" or "--controllers" or "--model-mode" or "--model-config" or "--economy" or "--new-game" or "--validate-only" or "--profile" or "--human-ballot" or "--research" or "--research-setup" or "--model-wait" or "--progress" or "--economy-sample" or "--indexed-history" or "--compress-controller-turns" or "--host-profile"
-            or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel" or "--checkpoint-interval" or "--model-study" or "--matched-choice" or "--ranked-choice" or "--measurement-tick" or "--series-model-lease" or "--inspection-checkpoints" or "--inspection-interval" or "--inspection-ticks" or "--economy-diagnostics" or "--candidate-trace" or "--trace-actor" or "--trace-from" or "--trace-to"
+            or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel" or "--checkpoint-interval" or "--model-study" or "--matched-choice" or "--ranked-choice" or "--measurement-tick" or "--series-model-lease" or "--inspection-checkpoints" or "--inspection-interval" or "--inspection-ticks" or "--economy-diagnostics" or "--candidate-trace" or "--trace-actor" or "--trace-from" or "--trace-to" or "--decision-journal"
             ))
             throw new ArgumentException("Usage: --scenario PATH --output DIRECTORY [--economy config/economy.json] [--new-game OPTIONS_JSON (new baseline/hybrid only)] [--validate-only true] [--profile true] [--script cycle|recovery|development|labor|equipment|autonomous|market|pickup|delivery|capital-delivery|logistics|logistics-upgrade|own-storage|inbound|own-production|logistics-queue|capital-demand|elections|stopped-elections|physical-automation|participant-trade|food-chain|support|baseline|hybrid|model-safety] [--mode headless|paced] [--research-mode scientific|fast] [--model-mode off|ollama|openai --model-config PATH] [--seed N] [--replay COMMANDS --ticks N] [--checkpoint FILE --checkpoint-at T] [--load FILE --ticks FINAL_TICK --recover-backup true] [--compress-controller-turns true] [--indexed-history true]");
         if (!options.TryAdd(args[i], args[i + 1])) throw new ArgumentException("Duplicate argument");
@@ -306,38 +310,75 @@ try
     if (measurementTick is { } point && (target is null || point < 0 || point > target))
         throw new ArgumentException("Measurement tick must be within the declared horizon");
     bool economySample=options.GetValueOrDefault("--economy-sample")=="true" || measurementTick.HasValue;
+    string journalMode=DecisionJournal.Mode(options);
     bool economyDiagnostics = options.GetValueOrDefault("--economy-diagnostics") == "true";
     if((observe || economySample || economyDiagnostics) && (target is null || options.GetValueOrDefault("--profile")=="true"))throw new ArgumentException("Research recording requires --ticks and no --profile");
-    if (ordinary is not null)
+    bool resumedResearch=loadPath is not null && (economyDiagnostics || journalMode!="off");
+    if (ordinary is not null || resumedResearch)
     {
+        // При загрузке профиль с диска не подмешивается. Показываем правила из
+        // сохранённого мира и настройки, без архива приватной памяти контроллера.
+        object PublicSettings(ControllerCheckpoint c)
+        {
+            var state=JsonSerializer.Deserialize<JsonElement>(c.StateJson);
+            if (!resumedResearch) return state;
+            return state.ValueKind==JsonValueKind.Object && state.TryGetProperty("settings",out var settings)
+                ? new {Settings=settings} : new {};
+        }
         var applied = new List<ControllerCheckpoint>();
-        session.VisitControllers(c => applied.Add(c.Capture()));
+        var entrepreneurFlags=new Dictionary<long,object>();
+        session.VisitControllers(c =>
+        {
+            applied.Add(c.Capture());
+            if(c is EntrepreneurController v)
+            {
+                var m=v.Memory;
+                entrepreneurFlags.Add(c.Actor.Value,new
+                {
+                    AnnouncedRetail=m.Trade?.AnnouncedRetail??false,LimitSurplus=m.Trade?.LimitSurplus??false,
+                    Specialize=m.Trade?.Specialize??false,SeparateTrips=m.Trade?.SeparateTrips??false,
+                    PickupPolicy=m.Portfolio?.PickupPolicy,m.Integration,CityStrategy=m.Portfolio?.CityStrategy,EfficiencyStage=m.Portfolio?.EfficiencyStage,
+                    MarketStyle=m.Market?.Style,Forecast=m.Forecast?.Settings
+                });
+            }
+        });
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory, "resolved-settings.json"), JsonSerializer.Serialize(new
         {
             ResearchMode = session.ModeId, session.PerTickHashes,
             definition.Seed, Horizon = target, definition.StartingSpecializationRoster, definition.Population,
             definition.Labor, MovementSpeedMultiplier = (definition.Economy?.Movement?.Percent??100)/100m,
-            Economy = economics, Controllers = applied.Select(c => new
+            MovementModel=session.Engine.EconomyRules.NonBlockingTraffic?"nonblocking":"dynamic",
+            Migration=session.Engine.EconomyRules.Industry?.City?.Policy?.Migration??false,
+            CityPolicy=session.Engine.EconomyRules.Industry?.City?.Policy,
+            StartingCartMinor=session.Engine.EconomyRules.Industry?.City?.Policy?.Development?.StartingCart==true
+                ? session.Engine.EconomyRules.EnterpriseSupply!.CartPriceMinor : 0,
+            DecisionJournal=journalMode,EntrepreneurFlags=entrepreneurFlags,
+            Economy = economics, definition.EconomyProfileId,
+            EffectiveEconomy=resumedResearch?definition.Economy:null,
+            Controllers = applied.Select(c => new
             {
-                c.Kind, c.Version, State = JsonSerializer.Deserialize<JsonElement>(c.StateJson)
+                c.Kind, c.Version, ActorId=c.Actor.Value, State = PublicSettings(c)
             })
         }, SimulationJson.Options));
     }
     using var diagnostics = economyDiagnostics ? new EconomyDiagnostics(session, directory, options.GetValueOrDefault("--load")) : null;
     using var candidateTrace = CandidateTrace.Configure(options,session,directory,target);
+    using var journal=journalMode=="off"?null:new DecisionJournal(session,directory,journalMode,diagnostics,options.GetValueOrDefault("--load"));
+    models.Observe(journal);
     using var observer=observe?new ResearchObservation(directory,session,definition,target!.Value):null;
-    using var progress=options.GetValueOrDefault("--progress")=="true"?new RunProgress(directory,session,target??definition.MaxTicks,definition.Seed,()=>models.QueueStatus,checkpointInterval ?? 0):null;
+    using var progress=options.GetValueOrDefault("--progress")=="true"?new RunProgress(directory,session,target??definition.MaxTicks,definition.Seed,()=>models.QueueStatus,checkpointInterval ?? 0) {StrategyDecisions=()=>models.StrategyDecisions}:null;
     if (progress is not null && models.AppliedConfiguration is { } configuration)
         File.WriteAllText(Path.Combine(directory, "resolved-model.json"), JsonSerializer.Serialize(configuration, SimulationJson.Options));
     var samples=economySample?new EconomySamples(directory,session,measurementTick,session.Engine.EconomyRules.FreeTrade?diagnostics?.Owners:null,diagnostics):null;
-    bool observeHybrid=script=="hybrid"&&progress!=null&&definition.Economy?.Industry?.Automation==true;
+    bool observeHybrid=!models.Strategic&&script=="hybrid"&&progress!=null&&definition.Economy?.Industry?.Automation==true;
     var modelStudy = modelStudyPolicy is null && !observeHybrid ? null :
         new ModelStudy(session, directory, modelStudyPolicy??"continue",
             rankedChoice ? "ranked-control" : options.GetValueOrDefault("--model-mode","unknown"));
     if (modelStudy is not null) session.ControllerDecided += modelStudy.Observe;
     var inspection = InspectionCheckpoints.Configure(options, session, target, directory);
     if (inspection is not null) inspection.Progress = progress;
+    if(models.Strategic)mode=models.Timing;
     if(waitForModel)mode="ResearchWaitAtDecision-v1";
     string failureKind = "simulation";
     long? lastCheckpointTick = null;
@@ -370,6 +411,7 @@ try
             saved=true;
             progress?.NoteCheckpoint(pendingTick,path,saving!.ElapsedMilliseconds);
             diagnostics?.PruneRecovery(path,pendingTick,lastCheckpointTick);
+            if(journal!=null) DecisionJournal.Prune(path,pendingTick,lastCheckpointTick);
             lastCheckpointTick=pendingTick;
             failures=0;
             File.AppendAllText(Path.Combine(directory,"recovery-times.jsonl"),
@@ -421,6 +463,11 @@ try
                 }
                 progress?.Write(false,"running");
                 if (researchVoter is { } voter) await ResolveElection(voter);
+                if (models.Strategic && !session.Engine.WaitingForBallots)
+                {
+                    stage="strategy";
+                    await models.BeforeStep(() => { Boundary("waiting-model"); progress?.Write(true,"waiting-model"); });
+                }
                 stage="step";
                 long prior=session.Engine.Tick;session.Step();progress?.Commit();
                 stage="sample";
@@ -449,6 +496,7 @@ try
                             saving=Stopwatch.StartNew();
                             progress?.Write(true,"checkpointing");
                             Measure("save-diagnostics",()=>diagnostics?.CaptureRecovery(path));
+                            if(journal!=null) Measure("save-journal",()=>journal.Capture(path));
                             pendingTick=session.Engine.Tick;
                             pendingSave=CheckpointStore.SaveRecoveryAsync(session,path,
                                 string.Equals(path,recoveredPrimaryPath,OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal));
@@ -495,7 +543,7 @@ try
         progress?.Write(true,"exporting");
         observer?.Progress("exporting");
         if (modelStudy is not null) Measure("model-journal", () => modelStudy.Write("completed"));
-        watch.Stop(); var exportWatch=Stopwatch.StartNew(); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, modelMetadata: models.Metadata, economyProvenance: economics?.VNext is { } provenance ? new { Metadata=provenance, ProfileFileSha256=VNextBalanceReader.Digest(economyBytes!), ResolvedConfigHash=session.Engine.ConfigHash } : null,startupMilliseconds:startupMilliseconds,compressControllerTurns:compressControllerTurns);
+        watch.Stop(); var exportWatch=Stopwatch.StartNew(); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, modelMetadata: models.Metadata, economyProvenance: economics?.VNext is { } provenance ? new { Metadata=provenance, ProfileFileSha256=VNextBalanceReader.Digest(economyBytes!), ResolvedConfigHash=session.Engine.ConfigHash } : null,startupMilliseconds:startupMilliseconds,compressControllerTurns:compressControllerTurns,strategic:models.Strategic);
         exportWatch.Stop(); progress?.NoteExport(exportWatch.Elapsed.TotalMilliseconds); WriteHostProfile(exportWatch.Elapsed.TotalMilliseconds);
         diagnostics?.Write("succeeded");
         if (economics is not null)
@@ -523,7 +571,7 @@ try
         watch.Stop();samples?.Finish();Measure("recording", () => observer?.CaptureFinal());observer?.Progress("exporting");progress?.Write(true,"exporting");
         WriteHostProfile();modelStudy?.Write(status);
         var partialExport = Stopwatch.StartNew();
-        RunArtifacts.Export(session,definition,directory,mode,script,watch.Elapsed.TotalMilliseconds,status,reason,models.Metadata,compressControllerTurns:compressControllerTurns);
+        RunArtifacts.Export(session,definition,directory,mode,script,watch.Elapsed.TotalMilliseconds,status,reason,models.Metadata,compressControllerTurns:compressControllerTurns,strategic:models.Strategic);
         progress?.NoteExport(partialExport.Elapsed.TotalMilliseconds);
         diagnostics?.Write(status);
         observer?.Progress(status);
@@ -567,7 +615,7 @@ try
             Partial(()=>diagnostics?.Write("failed"));
             if (failureKind!="export")
                 Partial(()=>RunArtifacts.Export(session, definition, directory, mode, script,
-                    watch.Elapsed.TotalMilliseconds,"failed",code,models.Metadata,compressControllerTurns:compressControllerTurns));
+                    watch.Elapsed.TotalMilliseconds,"failed",code,models.Metadata,compressControllerTurns:compressControllerTurns,strategic:models.Strategic));
         }
         throw;
     }
@@ -615,6 +663,7 @@ try
         var mark = session.Measurements?.Start() ?? default;
         var elapsed = Stopwatch.StartNew();
         diagnostics?.CaptureRecovery(path);
+        journal?.Capture(path);
         bool damaged = string.Equals(path, recoveredPrimaryPath, comparison);
         if (indexed && !saveTick.HasValue) CheckpointStore.SaveRecoveryAsync(s,path,damaged).GetAwaiter().GetResult();
         else CheckpointStore.Save(s, path, preserveDamagedMain:damaged);

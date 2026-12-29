@@ -27,7 +27,34 @@ public partial class MapSelectionScreen : ColorRect
     private SpecializationScreen? _specialization;
     public int NpcCount {get;private set;}=3;
     public NpcDifficulty Difficulty {get;private set;}=NpcDifficulty.Medium;
-    public bool EntrepreneurV2 {get;private set;}
+    public string NpcGeneration {get;private set;}="V1";
+    private readonly OptionButton _generation=new(){Name="NpcGeneration",SizeFlagsHorizontal=SizeFlags.ExpandFill};
+    private readonly string[] _generations=["V1","V2","V11","V12","V13","V14","V15","V15.1","V16"];
+    private int _available=2;
+
+    private void RefreshGenerations()
+    {
+        if (_generation.ItemCount<2) return;
+        while (_generation.ItemCount>_available) _generation.RemoveItem(_generation.ItemCount-1);
+        while (_generation.ItemCount<_available)
+            _generation.AddItem(_generations[_generation.ItemCount] switch
+            {
+                "V11"=>L("V11 · автономные предприятия","V11 · autonomous plants"),
+                "V12"=>L("V12 · промышленное развитие","V12 · industrial growth"),
+                "V13"=>L("V13 · управление предприятиями","V13 · business portfolio"),
+                "V18"=>L("V18 · развитие предприятий","V18 · business development"),
+                "V17"=>L("V17 · устойчивый город","V17 · stable city"),
+                "V16"=>L("V16 · производство и инвестиции","V16 · production and investment"),
+                "V15.1"=>L("V15.1 · кооперация","V15.1 · cooperation"),
+                "V15"=>L("V15 · время и доставка","V15 · time and delivery"),
+                "V14"=>L("V14 · город и торговля","V14 · city and retail"),
+                _=>throw new InvalidOperationException()
+            });
+        int selected=Array.IndexOf(_generations,NpcGeneration,0,_available);
+        if (selected<0) {selected=0;NpcGeneration="V1";}
+        _generation.Select(selected);
+    }
+
     public LocalGameModel? ModelConfiguration {get;private set;}
     private readonly VBoxContainer _preview = new();
     private bool _previewAvailable=true;
@@ -54,7 +81,7 @@ public partial class MapSelectionScreen : ColorRect
         GetViewport().SetInputAsHandled();
     }
     private readonly Label _selected=new();
-    public MapSelectionScreen(string language, bool canContinue, System.Func<string, ScenarioDefinition> read, string selected = PlayMaps.Default, NpcDifficulty difficulty=NpcDifficulty.Medium,LocalGameModel? model=null,int npcCount=3,System.Func<string,int,ScenarioDefinition>? readSetup=null,bool friendly=true,bool showHome=true,SavedWorld? recent=null, int? realEconomy=null, Action<int>? selectEconomy=null,bool entrepreneurV2=false)
+    public MapSelectionScreen(string language, bool canContinue, System.Func<string, ScenarioDefinition> read, string selected = PlayMaps.Default, NpcDifficulty difficulty=NpcDifficulty.Medium,LocalGameModel? model=null,int npcCount=3,System.Func<string,int,ScenarioDefinition>? readSetup=null,bool friendly=true,bool showHome=true,SavedWorld? recent=null, int? realEconomy=null, Action<int>? selectEconomy=null,string npcGeneration="V1")
     {
         new OrdinaryGameOptions(npcCount).Validate();NpcCount=npcCount;_readSetup=readSetup;
         SelectedMap=PlayMaps.UserCatalog.Contains(selected)?selected:PlayMaps.Default;_read=read;_language=language;_friendly=friendly;
@@ -94,9 +121,9 @@ public partial class MapSelectionScreen : ColorRect
         _startButton.CustomMinimumSize=new(0,48);
         var advanced=new VBoxContainer();
         advanced.AddChild(_seed);
-        EntrepreneurV2=entrepreneurV2 && model==null;
+        NpcGeneration=model==null ? npcGeneration : "V1";
         var modelSettings=new VBoxContainer();AddNpcSettings(modelSettings,difficulty,model);
-        advanced.AddChild(new UiDisclosure(L("Управление NPC · Ollama","NPC controllers · Ollama"),modelSettings));
+        advanced.AddChild(new UiDisclosure(L("Управление NPC · алгоритмы и Ollama","NPC controllers · policies and Ollama"),modelSettings));
         controls.AddChild(new UiDisclosure(L("Больше настроек","More options"),advanced){Name="AdvancedWorldOptions"});
         var previewCard=new PanelContainer{Name="SelectedMapPreview",SizeFlagsHorizontal=SizeFlags.ExpandFill,SizeFlagsVertical=SizeFlags.ExpandFill};
         previewCard.AddThemeStyleboxOverride("panel",CompactTabletDesign.Surface("f7f8f1",16));split.AddChild(previewCard);previewCard.AddChild(_preview);_preview.AddThemeConstantOverride("separation",8);
@@ -144,6 +171,19 @@ public partial class MapSelectionScreen : ColorRect
         void Describe(int index)
         {
             var item = EconomyCatalog.Choices[index];
+            // У экономик 1.19–1.21 взаимоисключающие последние пункты.
+            var latest=item.Id==DevelopmentEconomy.ProfileId?"V18":item.Id==StableCityEconomy.ProfileId?"V17":"V16";
+            if (_generations[^1]!=latest)
+            {
+                if (_generation.ItemCount==_generations.Length) _generation.RemoveItem(_generations.Length-1);
+                _generations[^1]=latest;
+            }
+            _available=item.Id switch
+            {
+                BalancedCityEconomy.ProfileId or StableCityEconomy.ProfileId or DevelopmentEconomy.ProfileId=>9, GrowingCityEconomy.ProfileId=>8, IndustrialEconomy.ProfileId=>5,
+                LivingEconomy.ProfileId=>4, _=>2
+            };
+            RefreshGenerations();
             summary.Text = item.Summary(_language);
             current.Visible = item.IsCurrent;
             profile.TooltipText = item.Title(_language) + "\n" + item.Id;
@@ -244,12 +284,12 @@ public partial class MapSelectionScreen : ColorRect
     private void AddNpcSettings(VBoxContainer column,NpcDifficulty difficulty,LocalGameModel? model)
     {
         Difficulty=difficulty;ModelConfiguration=model;
-        var generation=new OptionButton{Name="NpcGeneration",SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        var generation=_generation;
         generation.AddItem(L("Алгоритмический V1 · классический","Algorithmic V1 · classic"));
         generation.AddItem(L("Алгоритмический V2 · предприниматель","Algorithmic V2 · entrepreneur"));
-        generation.Selected=EntrepreneurV2?1:0;
+        RefreshGenerations();
         generation.Disabled=model!=null;
-        generation.ItemSelected+=index=>EntrepreneurV2=index==1;
+        generation.ItemSelected+=index=>NpcGeneration=_generations[index];
         column.AddChild(generation);
         var hybrid=new CheckButton{Text=L("Гибрид · локальная модель","Hybrid · local model"),ButtonPressed=model is not null};column.AddChild(hybrid);
         var settings=new HFlowContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};column.AddChild(settings);
@@ -312,7 +352,7 @@ public partial class MapSelectionScreen : ColorRect
         }
         hybrid.Toggled+=enabled=>{
             generation.Disabled=enabled;
-            if(enabled){generation.Selected=0;EntrepreneurV2=false;}
+            if(enabled){generation.Selected=0;NpcGeneration="V1";}
             Update();
         };name.TextChanged+=_=>Update();timeout.ValueChanged+=_=>Update();budget.ValueChanged+=_=>Update();
         provider.ItemSelected += _ => Update(); endpoint.TextChanged += _ => Update(); Update();

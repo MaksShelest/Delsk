@@ -1,0 +1,90 @@
+world,actor,plant,recipe,lineReason,inputs,outputs,policyAt,budget,capital,local,supply,carrier,vehicle,inbound,outbound,jobs,carrierReason,item,quantity,completed,lastWindowEnd
+N42,4,1230,bake_bread_v3,NoInputs,controller=2 flour=1 grain=11 milk=8 spare=1 sugar=2,bread=9 flour=164,68307,118.55,True,True,NoStock,1762,,True,True,5,ReturningEmpty,bread,9,623,
+N42,4,1230,bake_bread_v3,NoInputs,controller=2 flour=1 grain=11 milk=8 spare=1 sugar=2,bread=9 flour=164,68307,118.55,True,True,NoStock,3680,1080,False,False,5,UserPaused,,,960,69249
+N42,3,1255,make_cheese_v2,Working,lubricant=1 milk=40,cheese=19 cream=32 curd=28,329,114.02,True,True,NoStock,1342,,True,True,3,SupplyCovered,,,636,
+N42,3,1255,make_cheese_v2,Working,lubricant=1 milk=40,cheese=19 cream=32 curd=28,329,114.02,True,True,NoStock,25295,24339,True,True,3,SupplyCovered,,,619,69945
+N42,10,1278,mill_flour_v2,Working,conveyor=1 flour=2 grain=16 milk=2 plank=3 sugar=1,bread=41 flour=63 pastry=17 sugar=1,67958,112.73,True,True,NoStock,1535,,True,True,4,FetchingEmpty,grain,8,557,
+N42,10,1278,mill_flour_v2,Working,conveyor=1 flour=2 grain=16 milk=2 plank=3 sugar=1,bread=41 flour=63 pastry=17 sugar=1,67958,112.73,True,True,NoStock,3186,1081,True,True,4,Moving,grain,18,829,70000
+N42,2,1283,crush_stone_v3,Working,controller=1 gravel=7 limestone=1 lubricant=1 plank=1 spare=1,asphalt=3 box=100 concrete=15 glass=3 gravel=30,51712,200.0,True,True,Waiting,5012,,True,True,2,NoStock,,,459,
+N42,2,1283,crush_stone_v3,Working,controller=1 gravel=7 limestone=1 lubricant=1 plank=1 spare=1,asphalt=3 box=100 concrete=15 glass=3 gravel=30,51712,200.0,True,True,Waiting,16058,15999,False,False,2,UserPaused,,,403,69719
+N42,9,1289,make_bitumen_v2,NoInputs,coal=2 lubricant=1 plank=1 plastic=1,bitumen=18 box=55 coke=481 lubricant=26 plastic=33,4144,121.8,True,True,NoStock,5587,,True,True,0,NoStock,,,398,
+N42,9,1289,make_bitumen_v2,NoInputs,coal=2 lubricant=1 plank=1 plastic=1,bitumen=18 box=55 coke=481 lubricant=26 plastic=33,4144,121.8,True,True,NoStock,20289,19787,True,False,1,Moving,spare,1,461,70000
+N42,1,1298,saw_planks,Working,controller=7 plank=6 spare=1 steel=1 wood=8,box=59 furniture=9 plank=90 window=2,61932,119.29,True,True,Waiting,1365,,True,True,2,FetchingEmpty,wood,8,448,
+N42,1,1298,saw_planks,Working,controller=7 plank=6 spare=1 steel=1 wood=8,box=59 furniture=9 plank=90 window=2,61932,119.29,True,True,Waiting,8744,8657,True,True,3,Moving,lubricant,1,624,70000
+N42,8,1304,crush_stone_v2,UserPaused,bitumen=1 glass=6 gravel=79 plank=1 spare=1 stone=40,asphalt=13 box=92 concrete=49 glass=35 gravel=40,35325,133.65,True,True,Waiting,3386,,True,True,1,SupplyCovered,,,437,
+N42,8,1304,crush_stone_v2,UserPaused,bitumen=1 glass=6 gravel=79 plank=1 spare=1 stone=40,asphalt=13 box=92 concrete=49 glass=35 gravel=40,35325,133.65,True,True,Waiting,6016,5980,True,True,1,SupplyCovered,,,477,69834
+N42,11,1340,smelt_steel,NoInputs,conveyor=1 copper=1 iron_ore=6 lubricant=1 plank=1 spare=1 steel=1,beam=8 copper=6 steel_sheet=17 wire=18,54421,200.0,True,True,SupplyCovered,4533,,True,True,2,FetchingEmpty,iron_ore,2,494,
+N42,11,1340,smelt_steel,NoInputs,conveyor=1 copper=1 iron_ore=6 lubricant=1 plank=1 spare=1 steel=1,beam=8 copper=6 steel_sheet=17 wire=18,54421,200.0,True,True,SupplyCovered,23885,22008,True,True,2,Moving,iron_ore,4,476,69895
+N42,5,1374,saw_planks_v2,NoInputs,lubricant=1 plank=15 spare=1 steel=1,box=342 furniture=2 plank=30 window=5,62844,200.0,True,True,SupplyCovered,3259,,True,True,1,NoStock,,,375,
+N42,5,1374,saw_planks_v2,NoInputs,lubricant=1 plank=15 spare=1 steel=1,box=342 furniture=2 plank=30 window=5,62844,200.0,True,True,SupplyCovered,8028,7974,True,True,2,Moving,wood,4,440,70000
+N42,7,1376,make_cheese,NoInputs,lubricant=1 milk=1 plank=1,cream=12 curd=13,3048,190.14,True,True,NoStock,4198,,True,True,2,Outbound,cheese,4,149,
+N42,6,1513,make_cream,Working,milk=11 plank=7,cream=64 curd=40,2861,126.88,True,True,NoStock,2585,,True,True,5,FetchingEmpty,steel,1,394,
+N42,6,1513,make_cream,Working,milk=11 plank=7,cream=64 curd=40,2861,126.88,True,True,NoStock,20362,20355,True,True,5,Moving,steel,1,332,70000
+N42,4,12118,make_prochip,NoInputs,copper=2 lubricant=1 plank=1 plastic=3 quartz=12 steel=1,board=10 chip=9 prochip=2,26884,200.0,True,True,SupplyCovered,16647,,True,True,0,UserPaused,,,182,
+N42,4,12118,make_prochip,NoInputs,copper=2 lubricant=1 plank=1 plastic=3 quartz=12 steel=1,board=10 chip=9 prochip=2,26884,200.0,True,True,SupplyCovered,21727,21469,False,False,0,UserPaused,,,131,69704
+N42,10,17443,make_spare,NoInputs,plank=1 wire=2,motor=1,14227,200.0,True,True,SupplyCovered,18830,,True,True,1,NoStock,,,201,
+N42,10,17443,make_spare,NoInputs,plank=1 wire=2,motor=1,14227,200.0,True,True,SupplyCovered,22602,22593,True,True,1,NoStock,,,326,69527
+N42,9,17916,bake_milk,NoInputs,concrete=4 flour=8 grain=4 lubricant=1 plank=10 steel=1 sugar=5,flour=28 sugar=40,66472,195.29,True,True,SupplyCovered,18352,,True,True,3,ReturningEmpty,bread,4,390,
+N42,9,17916,bake_milk,NoInputs,concrete=4 flour=8 grain=4 lubricant=1 plank=10 steel=1 sugar=5,flour=28 sugar=40,66472,195.29,True,True,SupplyCovered,21887,20897,True,True,3,NoStock,,,701,69872
+N42,1,26055,make_prochip,NoInputs,copper=2 lubricant=1 plank=1 quartz=16 steel=1,board=9 chip=9 prochip=2,30101,200.0,True,True,SupplyCovered,30388,,True,True,0,UserPaused,,,102,
+N42,1,26055,make_prochip,NoInputs,copper=2 lubricant=1 plank=1 quartz=16 steel=1,board=9 chip=9 prochip=2,30101,200.0,True,True,SupplyCovered,33286,31944,True,False,0,UserPaused,,,148,69496
+N42,8,28627,bake_bread_v3,NoInputs,gravel=32 milk=2 plank=1 spare=1 steel=1 sugar=4,bread=51 pastry=24 sugar=10,64232,200.0,True,True,SupplyCovered,29042,,True,True,2,ReturningInput,lubricant,1,364,
+N42,8,28627,bake_bread_v3,NoInputs,gravel=32 milk=2 plank=1 spare=1 steel=1 sugar=4,bread=51 pastry=24 sugar=10,64232,200.0,True,True,SupplyCovered,32641,32519,True,True,1,Moving,bread,9,612,70000
+N42,2,29379,make_prochip,NoInputs,glass=17 lubricant=1 plank=1 quartz=16 steel=1,board=11 chip=9 prochip=3,42018,200.0,True,True,SupplyCovered,33917,,True,True,0,UserPaused,,,183,
+N42,5,29423,mill_flour_v2,NoInputs,grain=2 lubricant=1 plank=1 steel=1,bread=12 sugar=28,61796,200.0,True,True,Waiting,29904,,True,True,2,SupplyCovered,,,279,
+N42,5,29423,mill_flour_v2,NoInputs,grain=2 lubricant=1 plank=1 steel=1,bread=12 sugar=28,61796,200.0,True,True,Waiting,32109,29480,True,True,2,SupplyCovered,,,520,69979
+N42,9,46040,assemble_motor,NoInputs,lubricant=1 motor=1 plank=1 wire=2,conveyor=1 motor=1 spare=89,40131,200.0,True,True,SupplyCovered,48490,,True,True,1,ReturningInput,steel,4,138,
+N42,9,46040,assemble_motor,NoInputs,lubricant=1 motor=1 plank=1 wire=2,conveyor=1 motor=1 spare=89,40131,200.0,True,True,SupplyCovered,56073,54838,True,False,0,UserPaused,,,107,69979
+N42,11,46528,mill_flour,NoInputs,lubricant=1 motor=1 plank=1 steel=1,bread=94 flour=6 pastry=16 sugar=10,66124,200.0,True,True,SupplyCovered,47766,,True,True,2,Loading,grain,1,136,
+N42,11,46528,mill_flour,NoInputs,lubricant=1 motor=1 plank=1 steel=1,bread=94 flour=6 pastry=16 sugar=10,66124,200.0,True,True,SupplyCovered,74800,74756,True,True,1,SupplyCovered,,,104,69888
+N42,3,70698,make_chip,NoInputs,plank=1,chip=15,,,,,,,,,,0,,,,,
+N42,4,71742,make_spare,NoInputs,lubricant=1 plank=1,spare=12,57847,200.0,True,True,SupplyCovered,74773,,True,True,1,ReturningInput,steel,1,48,
+N42,11,79720,assemble_drive,NoInputs,spare=3 steel=3 wire=2,drive=2 motor=8 spare=5,58461,200.0,True,True,Waiting,80971,,True,True,3,ReturningInput,lubricant,4,57,
+N100,8,1231,make_cheese,UserPaused,plank=1,cheese=9 cream=3 curd=13,334,114.02,True,True,Waiting,1351,,True,True,3,ReturningInput,milk,4,250,
+N100,9,1258,smelt_copper,NoInputs,iron_ore=4 plank=1 steel=1,aluminum=8 beam=4 steel_sheet=7,16372,136.66,True,True,Waiting,2948,,True,True,3,NoStock,,,165,
+N100,9,1258,smelt_copper,NoInputs,iron_ore=4 plank=1 steel=1,aluminum=8 beam=4 steel_sheet=7,16372,136.66,True,True,Waiting,16672,16669,True,True,3,NoStock,,,67,19548
+N100,3,1263,make_curd,UserPaused,milk=4 plank=1,cheese=10,332,114.02,True,True,Waiting,1348,,True,True,1,SupplyCovered,,,84,
+N100,7,1289,bake_bread,NoInputs,lubricant=1 milk=1 plank=8,bread=6,16061,124.43,True,True,NoStock,1662,,True,True,2,ReturningEmpty,bread,6,149,
+N100,7,1289,bake_bread,NoInputs,lubricant=1 milk=1 plank=8,bread=6,16061,124.43,True,True,NoStock,8268,8194,True,True,2,NoStaff,,,140,19980
+N100,5,1290,make_glass,NoStaff,gravel=38 limestone=1 lubricant=1 plank=1 sand=2 soda=1 stone=8,box=29 concrete=3,6003,199.14,True,True,NoStock,3925,,True,True,1,NoStock,,,133,
+N100,5,1290,make_glass,NoStaff,gravel=38 limestone=1 lubricant=1 plank=1 sand=2 soda=1 stone=8,box=29 concrete=3,6003,199.14,True,True,NoStock,5671,5581,True,True,2,Unloading,sand,4,115,19841
+N100,2,1303,saw_planks_v2,UserPaused,lubricant=1 plank=7,box=18 furniture=9 plank=40 window=1,11583,119.29,True,True,Waiting,1372,,True,True,1,SupplyCovered,,,137,
+N100,2,1303,saw_planks_v2,UserPaused,lubricant=1 plank=7,box=18 furniture=9 plank=40 window=1,11583,119.29,True,True,Waiting,3712,1087,True,True,1,SupplyCovered,,,178,19474
+N100,6,1344,mill_flour_v2,Working,flour=2 grain=18 milk=2,flour=98 pastry=2,14735,105.22,True,True,NoStock,1485,,True,True,5,FetchingEmpty,grain,8,158,
+N100,6,1344,mill_flour_v2,Working,flour=2 grain=18 milk=2,flour=98 pastry=2,14735,105.22,True,True,NoStock,2543,1086,True,True,5,Moving,grain,5,215,20000
+N100,4,1359,make_coke,NoInputs,lubricant=1 oil=11 plank=1 plastic=3,bitumen=42 box=56 coke=1 lubricant=16 plastic=18,7204,122.58,True,True,NoStock,2212,,True,True,2,SupplyCovered,,,85,
+N100,4,1359,make_coke,NoInputs,lubricant=1 oil=11 plank=1 plastic=3,bitumen=42 box=56 coke=1 lubricant=16 plastic=18,7204,122.58,True,True,NoStock,18478,17768,True,True,2,SupplyCovered,,,70,19609
+N100,11,1364,make_cheese,UserPaused,plank=1,,2838,189.15,True,True,Waiting,4117,,True,True,1,NoStock,,,147,
+N100,1,1377,assemble_furniture,NoInputs,lubricant=1 plank=24 spare=1,box=76 plank=9,6137,104.97,True,True,SupplyCovered,2821,,True,True,3,ReturningInput,steel,2,113,
+N100,1,1377,assemble_furniture,NoInputs,lubricant=1 plank=24 spare=1,box=76 plank=9,6137,104.97,True,True,SupplyCovered,10736,9536,True,True,2,SupplyCovered,,,85,19971
+N100,10,1522,crush_stone_v2,NoInputs,cement=3 limestone=2 plank=1 sand=9 soda=2 spare=1 steel=1,asphalt=16 box=2 concrete=8 glass=9 gravel=40,9482,200.0,True,True,SupplyCovered,3366,,True,True,1,ReturningInput,lubricant,1,106,
+N100,10,1522,crush_stone_v2,NoInputs,cement=3 limestone=2 plank=1 sand=9 soda=2 spare=1 steel=1,asphalt=16 box=2 concrete=8 glass=9 gravel=40,9482,200.0,True,True,SupplyCovered,4884,4881,True,True,0,UserPaused,,,122,19920
+N100,5,11094,bake_bread,NoInputs,grain=2 gravel=24 lubricant=1 plank=1,bread=16 flour=1,17585,200.0,True,True,NoStock,12709,,True,True,2,FetchingEmpty,flour,1,83,
+N100,5,11094,bake_bread,NoInputs,grain=2 gravel=24 lubricant=1 plank=1,bread=16 flour=1,17585,200.0,True,True,NoStock,17280,17214,True,True,1,SupplyCovered,,,106,19974
+N100,7,14175,crush_stone,UserPaused,plank=1,gravel=49,12101,200.0,True,True,SupplyCovered,14562,,True,True,0,UserPaused,,,26,
+N100,7,15271,make_spare,NoInputs,gravel=1 motor=1 plank=1 spare=1 wire=4,conveyor=1 spare=10,13765,200.0,True,True,Waiting,16115,,True,True,1,UserPaused,,,35,
+N100,5,20793,make_prochip,NoInputs,copper=1 glass=4 lubricant=1 plank=1 quartz=4,board=12 chip=9 prochip=2,18190,200.0,True,True,Waiting,23285,,True,True,1,UserPaused,,,15,
+N101,6,1222,make_cheese,UserPaused,lubricant=1 milk=14 plank=1,cheese=3 cream=35 curd=14,6223,114.02,True,True,SupplyCovered,1344,,True,True,0,UserPaused,,,84,
+N101,6,1222,make_cheese,UserPaused,lubricant=1 milk=14 plank=1,cheese=3 cream=35 curd=14,6223,114.02,True,True,SupplyCovered,8858,8834,True,True,0,UserPaused,,,44,19895
+N101,5,1256,saw_planks,Working,lubricant=1 plank=26 wood=1,box=129 furniture=4 plank=11 window=1,11822,122.96,True,True,Waiting,1348,,True,True,3,SupplyCovered,,,128,
+N101,5,1256,saw_planks,Working,lubricant=1 plank=26 wood=1,box=129 furniture=4 plank=11 window=1,11822,122.96,True,True,Waiting,6944,5495,True,True,3,SupplyCovered,,,143,19943
+N101,1,1273,smelt_steel,NoInputs,bauxite=2 iron_ore=3 lubricant=1 plank=1,aluminum=8 beam=2 steel_sheet=7,2366,128.88,True,True,Waiting,2389,,True,True,4,NoStock,,,180,
+N101,1,1273,smelt_steel,NoInputs,bauxite=2 iron_ore=3 lubricant=1 plank=1,aluminum=8 beam=2 steel_sheet=7,2366,128.88,True,True,Waiting,13706,13483,True,True,4,NoStock,,,92,19878
+N101,11,1282,mill_flour,NoInputs,lubricant=1 milk=1 plank=1 steel=1 sugar=2,,17628,112.47,True,True,SupplyCovered,1556,,True,True,2,NoStock,,,137,
+N101,11,1282,mill_flour,NoInputs,lubricant=1 milk=1 plank=1 steel=1 sugar=2,,17628,112.47,True,True,SupplyCovered,4896,4806,True,True,2,NoStock,,,183,19894
+N101,7,1285,glass_box,Working,bitumen=1 concrete=1 glass=2 gravel=38 lubricant=1 plank=2 spare=1 steel=1,asphalt=14 box=39 concrete=10 glass=13,4139,186.85,True,True,Waiting,2925,,True,True,2,NoStaff,,,112,
+N101,7,1285,glass_box,Working,bitumen=1 concrete=1 glass=2 gravel=38 lubricant=1 plank=2 spare=1 steel=1,asphalt=14 box=39 concrete=10 glass=13,4139,186.85,True,True,Waiting,4170,4094,True,True,2,NoStaff,,,186,19172
+N101,4,1290,bake_bread_v2,Working,grain=1 spare=1 sugar=1,bread=29,17873,110.36,True,True,NoStock,1558,,True,True,4,NoStock,,,119,
+N101,4,1290,bake_bread_v2,Working,grain=1 spare=1 sugar=1,bread=29,17873,110.36,True,True,NoStock,2743,1076,True,True,4,NoStock,,,140,19873
+N101,8,1335,saw_planks,UserPaused,glass=2 lubricant=1 plank=20 wood=2,box=350 furniture=13 plank=8,11545,141.37,True,True,Waiting,2343,,True,True,2,FetchingEmpty,steel,1,119,
+N101,8,1335,saw_planks,UserPaused,glass=2 lubricant=1 plank=20 wood=2,box=350 furniture=13 plank=8,11545,141.37,True,True,Waiting,7360,7347,True,True,2,Moving,wood,8,143,19488
+N101,3,1343,make_cheese,UserPaused,milk=4 plank=1,cheese=10 curd=25,715,127.41,True,True,SupplyCovered,1742,,True,True,0,UserPaused,,,65,
+N101,10,1351,make_lubricant,Working,oil=2 plank=1,bitumen=14 lubricant=35 plastic=9,5530,130.96,True,True,NoStock,2216,,True,True,4,ReturningInput,oil,4,83,
+N101,10,1351,make_lubricant,Working,oil=2 plank=1,bitumen=14 lubricant=35 plastic=9,5530,130.96,True,True,NoStock,10097,10060,True,True,4,NoStaff,,,114,19968
+N101,2,1367,crush_stone,UserPaused,gravel=96 plank=1 sand=1 steel=1 stone=22,asphalt=14 box=72 concrete=13 gravel=95,8007,200.0,True,True,Waiting,3177,,True,True,1,SupplyCovered,,,125,
+N101,2,1367,crush_stone,UserPaused,gravel=96 plank=1 sand=1 steel=1 stone=22,asphalt=14 box=72 concrete=13 gravel=95,8007,200.0,True,True,Waiting,14184,14067,True,True,1,SupplyCovered,,,77,19945
+N101,9,1519,make_cheese,Working,milk=13 plank=1,cheese=7 curd=41,678,114.06,True,True,NoStock,1694,,True,True,1,SupplyCovered,,,104,
+N101,9,1519,make_cheese,Working,milk=13 plank=1,cheese=7 curd=41,678,114.06,True,True,NoStock,12785,12777,True,True,2,ReturningInput,milk,3,81,20000
+N101,11,13700,assemble_drive,NoInputs,plank=1 spare=1 steel=3,conveyor=2 drive=2,10763,200.0,True,True,SupplyCovered,14460,,True,True,1,FetchingEmpty,wire,1,34,
+N101,7,15889,saw_planks,Working,gravel=8 wood=11,furniture=1,,,,,,,,,,0,,,,,
+N101,8,16754,mill_flour,UserPaused,flour=3 grain=8,flour=4,19003,200.0,True,True,Waiting,18158,,True,True,1,NoStock,,,33,

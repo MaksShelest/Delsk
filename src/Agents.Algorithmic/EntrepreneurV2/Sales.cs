@@ -6,11 +6,37 @@ namespace Agents.Algorithmic;
 
 internal static class Sales
 {
+    // Объявления уже отсортированы по цене. Истечение окна торгов
+    // не снимает оставшееся количество. Считаем только незаявленную
+    // часть, а следующую личную продажу планируем после расчёта первой.
+    internal static (long Quantity,long Gross) TerminalLot(CapitalOfferView[] orders,Cell terminal,
+        long limit,long requestTick,int window)
+    {
+        long quantity=0, gross=0;
+        foreach (var bid in orders)
+        {
+            if (bid.Position!=terminal || bid.ExpiresAtTick<requestTick) continue;
+            long q=Math.Min(limit-quantity,bid.RemainingQuantity-bid.RequestedQuantity);
+            if (q<=0) continue;
+            gross+=q*bid.UnitPriceMinor;
+            quantity+=q;
+            if (quantity==limit) break;
+            long close=bid.CutoffTick is {} cutoff && cutoff>=requestTick ? cutoff : requestTick+window;
+            requestTick=Math.Min(close,bid.ExpiresAtTick??long.MaxValue)+1;
+        }
+        return (quantity,gross);
+    }
+
     internal static void Generate(Business b, Options options,Line l,string item)
     {
         var o=b.O;
         var bag=b.Bag;
         long inBag=Free(bag,item), stock=Free(l.Output,item);
+        if(b.Stage>0)
+        {
+            inBag=LocalTrade.Surplus(b,bag,item,inBag);
+            stock=LocalTrade.Exportable(b,l,item,stock);
+        }
         if (inBag+stock==0 || o.ProductionContent is not {} content) return;
         if (b.Memory.Trade!=null)
         {
@@ -56,13 +82,26 @@ internal static class Sales
             r.Plan.Stops.Any(s=>s.Actions.Any(a=>a.Load && a.Inventory==l.Output.Id.Value && a.Item==item)))==true;
         if (load>0 && (inBag==0 || here==l.Output.Position) && (!driver || l.Full || b.Cash<b.Reserve))
         {
-            var take=At(here,l.Output.Position,Transfer(l.Output,bag,item,load));
-            // После дороги заявка и цена проверяются заново.
             bool pressure=b.Memory.Enterprise!=null && Provision.Pressure(b,l);
-            options.Add(l,"HaulOutput",l.Full || pressure?"NoOutputSpace":"FundedDemand",item,available,stock,Receipt(price*load),0,
-                b.Travel(here,l.Output.Position)+b.Travel(l.Output.Position,content.Terminal)+
-                    Flow.Handling(b,load*b.Volume(item))+o.Map.TradeWindowTicks,10,
-                l.Output.Position==content.Terminal ? take : [..take,new(ActionKind.MoveTo,Target:content.Terminal)],weight:pressure?2*weight:weight);
+            long approach=b.Travel(here,l.Output.Position);
+            long trip=b.Travel(l.Output.Position,content.Terminal);
+            long gross=price*load;
+            if (b.Portfolio?.StockReview==true && inBag==0 && !l.Full && !pressure && !provincial && city==null)
+            {
+                // Та же оценка подачи команд, что в OrderPlanner. Обе дороги и
+                // погрузку считаем до подачи заявки. По прибытии цена проверяется снова.
+                long request=b.Tick+approach+trip+Flow.Handling(b,load*b.Volume(item))+
+                    (approach>0?1:0)+(trip>0?1:0)+1;
+                (load,gross)=TerminalLot(orders,content.Terminal,load,request,o.Map.TradeWindowTicks);
+                if (load==0) options.Exclude("HaulOutput","NoOrderAtArrival",l);
+            }
+            if (load>0)
+            {
+                var take=At(here,l.Output.Position,Transfer(l.Output,bag,item,load));
+                options.Add(l,"HaulOutput",l.Full || pressure?"NoOutputSpace":"FundedDemand",item,available,stock,Receipt(gross),0,
+                    approach+trip+Flow.Handling(b,load*b.Volume(item))+o.Map.TradeWindowTicks,10,
+                    l.Output.Position==content.Terminal ? take : [..take,new(ActionKind.MoveTo,Target:content.Terminal)],weight:pressure?2*weight:weight);
+            }
         }
         if (o.Retail is not {} market || !b.Settings.TradeEnabled) return;
         if (b.Memory.Market!=null)
@@ -81,9 +120,9 @@ internal static class Sales
                 options.Market("OpenShelf",item,listing==null?"NoDemand":"NoDemandListed");
                 continue;
             }
-            options.Market("OpenShelf",item,listing!=null?"Listed":mine.Length<TradeRules.Slots(shop.Level)?"FreeSlot":"NoSlot");
+            options.Market("OpenShelf",item,listing!=null?"Listed":mine.Length<market.Slots(shop.Level)?"FreeSlot":"NoSlot");
             long ask=b.Base(item)*b.Settings.SellPriceBasisPoints/10000;
-            if (listing==null && mine.Length<TradeRules.Slots(shop.Level))
+            if (listing==null && mine.Length<market.Slots(shop.Level))
                 options.Add(l,"OpenShelf","LocalDemand",item,local,stock,ask*Math.Min(stock,local),0,1,20,
                     [new(ActionKind.SetShelf,Building:shop.Id,ItemId:item,Enabled:true,UnitPriceMinor:ask)]);
             if (listing is not { Shelf.Open:true }) continue;

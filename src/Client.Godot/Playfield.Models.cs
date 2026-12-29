@@ -87,12 +87,28 @@ public partial class Playfield
     }
     private void DropModelWait(){_modelWaitPanel?.QueueFree();_modelWaitPanel=null;_modelWaitText=null;_modelRetry=null;}
 
+    internal static EntrepreneurController NewEntrepreneur(ControllerSettings settings,ScenarioDefinition scenario,string generation)
+    {
+        if (generation=="V18" && scenario.EconomyProfileId!=DevelopmentEconomy.ProfileId)
+            throw new InvalidOperationException("V18 requires economy 1.21");
+        if (generation=="V17" && scenario.EconomyProfileId!=StableCityEconomy.ProfileId)
+            throw new InvalidOperationException("V17 requires economy 1.20");
+        if (generation=="V16" && scenario.Economy?.Workshops?.IndustrialPace!=5)
+            throw new InvalidOperationException("V16 requires economy 1.19");
+        if (generation is "V15" or "V15.1" && scenario.Economy?.Industry?.City?.Policy?.Development==null)
+            throw new InvalidOperationException("V15/V15.1 requires the growing city economy");
+        if (generation=="V2") return new EntrepreneurController(settings);
+        if (scenario.Economy?.Industry?.Supply?.Living==null || scenario.Economy.CommerceVersion!=1)
+            throw new InvalidOperationException("V11–V14 require the living economy");
+        return new EntrepreneurController(settings with {NegotiationsEnabled=true,FutureContractsEnabled=true},generation);
+    }
+
     private GameControllerRuntime? AttachGameControllers(GameSession session, ScenarioDefinition scenario, AutonomousConfiguration config, bool ordinary)
     {
-        if (ordinary && _newEntrepreneur && _newModel == null)
+        if (ordinary && _newGeneration!="V1" && _newModel == null)
         {
-            session.AttachControllers(config.Npcs.Select(n => new EntrepreneurController(n with
-            { HumanActorId=config.HumanActorId, Difficulty=_newDifficulty, PoliticalBudgetMinor=5000 })));
+            session.AttachControllers(config.Npcs.Select(n => NewEntrepreneur(n with
+            { HumanActorId=config.HumanActorId, Difficulty=_newDifficulty, PoliticalBudgetMinor=5000 },scenario,_newGeneration)));
             return null;
         }
         var policies = config.Npcs.Select(n => new AlgorithmicController(n with

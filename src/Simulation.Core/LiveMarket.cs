@@ -23,7 +23,7 @@ public static class CommerceV1
 
 public sealed partial class SimulationEngine
 {
-    private bool LiveMarket => EconomyRules.CommerceVersion==1;
+    private bool LiveMarket => EconomyRules.CommerceVersion==1 && SupplyProfile==null;
     private readonly Dictionary<(long,string),ProductCard> _cards=[];
     private ImmutableArray<ProductCard> _publicCards;
     private IEnumerable<ProductCard> SortedCards() => _cards.Values.OrderBy(x=>x.Shop).ThenBy(x=>x.Item,StringComparer.Ordinal);

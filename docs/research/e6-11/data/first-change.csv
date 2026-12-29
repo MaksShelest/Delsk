@@ -1,0 +1,17 @@
+pair,world,position,first,differentAction,tick,actor,command,kind,item,units,limitMinor
+E101-F101,E101,180,True,False,281,4,s1:4:20,PublishNeed,flour,2,632
+E101-F101,F101,180,True,False,281,4,s1:4:20,PublishNeed,flour,2,550
+E101-F101,E101,321,False,True,554,4,s1:4:41,PublishNeed,grain,1,167
+E101-F101,F101,321,False,True,554,4,s1:4:41,SetShelf,bread,0,0
+F101-G101,F101,2932,True,True,5218,2,s1:2:268,BuyImport,cement,1,257
+F101-G101,G101,2932,True,True,5218,2,s1:2:268,BuyImport,limestone,1,108
+G101-I101,G101,180,True,False,281,4,s1:4:20,PublishNeed,flour,2,550
+G101-I101,I101,180,True,False,281,4,s1:4:20,PublishNeed,flour,2,632
+G101-I101,G101,321,False,True,554,4,s1:4:41,SetShelf,bread,0,0
+G101-I101,I101,321,False,True,554,4,s1:4:41,PublishNeed,grain,1,167
+G100-I100,G100,178,True,True,276,7,s1:7:19,SetProductionEnabled,,0,0
+G100-I100,I100,178,True,True,276,7,s1:7:19,PublishNeed,flour,2,670
+G42-I42,G42,184,True,False,277,4,s1:4:20,PublishNeed,flour,2,550
+G42-I42,I42,184,True,False,277,4,s1:4:20,PublishNeed,flour,2,619
+G42-I42,G42,263,False,True,445,4,s1:4:28,SetProductionEnabled,,0,0
+G42-I42,I42,263,False,True,445,3,s1:3:21,SetShelf,milk,0,0
