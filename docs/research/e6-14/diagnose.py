@@ -27,7 +27,7 @@ def inspect(path,out):
     run=path/'run'
     world=path.name
     cfg=read(run/'scenario.json')
-    current=cfg['economyProfileId'] in ('real-economy-v1-19','real-economy-v1-20')
+    current=cfg['economyProfileId'] in ('real-economy-v1-19','real-economy-v1-20','real-economy-v1-21')
     d=read(run/'economy-diagnostics.json')
     base={i['id']:i['basePriceMinor']for i in cfg['items']}
     summary=Counter()

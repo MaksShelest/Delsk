@@ -214,7 +214,7 @@ def furniture_counts(market):
     return counts
 
 
-def case(folder, owners=11, policy="entrepreneur-v12-industrial", stopped_at=None, *, migration=False, economy="real-economy-v1-17", full_history=False):
+def case(folder, owners=11, policy="entrepreneur-v12-industrial", stopped_at=None, *, migration=False, economy="real-economy-v1-17", full_history=False, separate_kits=False):
     d=folder/'run'
     tables=defaultdict(list)
     def add(name,**row):
@@ -348,7 +348,8 @@ def case(folder, owners=11, policy="entrepreneur-v12-industrial", stopped_at=Non
         if known is not None:
             assert lower<=known
         add('intervals',start=b,end=b+STEP,paid=money(internal+exports),resident=money(c['resident']),
-            municipal=money(c['municipal']),b2b=money(c['b2b']),export=money(exports),tech=money(c['tech']),
+            municipal=money(c['municipal']),b2b=money(c['b2b']),
+            export=money(c['export'] if separate_kits else exports),tech=money(c['tech']),
             imports=money(imports),households=money(c['households']),public=money(c['public']),business=money(c['business']),
             internal=money(internal),internalPct=pct(internal,internal+exports),financiallyActive=active,
             sellers=sum(owner[a,b]['revenue']>0 for a in actors.values()),noPayments=len(actors)-active,
