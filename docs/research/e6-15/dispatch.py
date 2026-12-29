@@ -22,7 +22,7 @@ def crosscheck(world):
     yield 'boxes',dict(world=world.name,produced=v['produced'],imported=v['imported'],exported=v['exported'],
         consumed=v.get('finalUse',0),used=v['recipeInput'],left=boxes.total(),
         owners=' '.join(f'{a}={q}' for a,q in boxes.most_common()))
-    if not world.name.startswith('M'):
+    if not world.name.startswith(('M','N')):
         return
     applied={}
     with (world/'run/commands.jsonl').open('rb') as f:

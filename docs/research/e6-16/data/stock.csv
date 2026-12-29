@@ -1,0 +1,14 @@
+world,tick,all,outputs,excludingBoxes,boxes,others,outputLeaders,otherLeaders
+H42,60000,4733,4075,3472,603,658,cream=2147 curd=638 box=603 cheese=208 gravel=83,grain=211 milk=207 sand=139 stone=45 bauxite=12
+K42,60000,7482,6597,3908,2689,885,box=2689 gravel=1337 cream=1058 curd=816 cheese=345,stone=395 milk=187 grain=117 iron_ore=85 sand=77
+L42,60000,2623,2264,1318,946,359,box=946 cheese=511 gravel=133 curd=105 plank=98,milk=118 grain=102 sand=64 wood=28 stone=27
+M42,60000,8718,7772,3561,4211,946,box=4211 cream=1143 cheese=608 flour=461 bread=434,sand=228 grain=219 stone=204 milk=187 iron_ore=71
+N100,10000,1345,751,631,120,594,gravel=221 plank=138 box=120 flour=42 cheese=34,stone=192 milk=136 oil=102 wood=77 sand=58
+N101,10000,2073,1209,604,605,864,box=605 gravel=128 curd=103 plank=70 lubricant=65,stone=380 wood=176 milk=172 oil=96 grain=20
+N42,10000,924,642,486,156,282,box=156 plank=156 gravel=88 cream=40 cheese=37,grain=97 milk=88 sand=64 wood=16 iron_ore=6
+N42,20000,2049,1307,723,584,742,box=584 bread=158 plank=95 gravel=75 cheese=57,grain=229 milk=162 sand=127 quartz=101 wood=100
+N42,30000,2865,2134,1702,432,731,flour=474 box=432 bread=314 plank=235 plastic=112,quartz=206 milk=174 grain=121 oil=98 sand=54
+N42,40000,3595,2629,2102,527,966,box=527 flour=309 bread=290 lubricant=213 plank=205,quartz=307 milk=209 grain=183 oil=99 stone=96
+N42,50000,3850,2718,1968,750,1132,box=750 bread=483 plank=187 curd=182 cheese=152,quartz=283 grain=251 milk=245 stone=176 oil=99
+N42,60000,3831,3066,2402,664,765,box=664 flour=634 bread=343 spare=178 curd=143,milk=257 quartz=253 grain=200 sand=10 limestone=9
+N42,70000,4347,3376,2698,678,971,box=678 coke=481 bread=310 flour=290 plank=208,quartz=312 milk=256 grain=231 stone=94 wood=60

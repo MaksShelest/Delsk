@@ -77,7 +77,7 @@ def validate(root):
         stats=read('run/economy-diagnostics.json')
         assert not any(w['living']['errorMinor'] for w in stats['industrial']['windows'])
         assert summary['stateHash']==stats['stateHash']
-        with (folder/'run/decision-journal.jsonl').open('rb') as f:
+        with lines(folder/'run/decision-journal.jsonl') as f:
             n=sum(1 for _ in f)
         assert n>0
         print(name,summary['tick'],n,summary['stateHash'],summary['controllerStateHash'],flush=True)

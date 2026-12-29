@@ -1,10 +1,11 @@
-"""Два диагностических продолжения. Контроль I идёт по общей ленте N42."""
+"""Диагностические продолжения. Контроли I и K взяты из общей ленты N42."""
+from collections import Counter
 import csv
 import json
 from pathlib import Path
 import sys
 from coverage16 import intervals, DATA
-from screen import screen
+from screen import screen, lines
 
 
 def save(name,rows):
@@ -15,8 +16,8 @@ def save(name,rows):
         writer.writerows(rows)
 
 
-def interval(path):
-    start,end=30000,40000
+def interval(path,start):
+    end=start+10000
     before,after=screen(path,[start,end])
     stats=json.loads((path/'run/economy-diagnostics.json').read_bytes())
     city=[r for r in intervals(path) if r['start']==start and r['end']==end]
@@ -32,8 +33,45 @@ def interval(path):
                 local=city[0]['pct'],withoutBread=city[1]['pct'],milk=milk)
 
 
+def expansion(path):
+    # Точка и владелец выбраны при разборе уже наблюдаемого отказа в N42.
+    # Граница окна одинакова, даже если итоговый срок проекта изменился.
+    first,last=52623,55401
+    run=path/'run'
+    owner=3
+    state=json.loads((run/'final-state.json').read_bytes())
+    line=next(x for x in state['enterprises'] if x['id']['value']==70698)
+    assert line['ownerId']['value']==owner
+    received=used=0
+    made=Counter()
+    gross=0
+    for data in lines(run/'events.jsonl'):
+        if b'"actorId":{"value":3}' not in data:
+            continue
+        x=json.loads(data)
+        if x['tick']>60000:
+            break
+        if x['tick']<=50000 or x['actorId']['value']!=owner:
+            continue
+        kind=x['type']
+        if kind=='ProductionCompleted':
+            made[x['itemId']]+=x['quantity']
+        if kind in ('CapitalSaleSettled','KitSale') and x['itemId']=='prochip':
+            gross+=x['amountMinor']
+        if first<=x['tick']<=last and x['itemId']=='plank':
+            if kind=='StockTransferred' and x['entityId']==line['inputId']['value']:
+                received+=x['quantity']
+            if kind=='MaintenanceUsed' and x['entityId']==1255:
+                used+=x['quantity']
+    return dict(world=path.name,actor=owner,fromTick=first,through=last,plankIn=received,
+                dairyUsed=used,**{k:made[k] for k in ('chip','board','prochip')},prochipGross=gross/100)
+
+
 if __name__=='__main__':
     root=Path(sys.argv[1])
     save('retail-start',screen(root/'I0',[8000,16000,20000]))
     save('extended101',screen(root/'extended',[20000,30000]))
-    save('retail',(interval(root/w) for w in ('N42','I')))
+    save('retail',(interval(root/w,30000) for w in ('N42','I')))
+    if (root/'K/run/summary.json').exists():
+        save('expansion',(interval(root/w,50000) | expansion(root/w)
+                          for w in ('N42','K')))
