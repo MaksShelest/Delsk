@@ -120,7 +120,8 @@ internal sealed class EconomySamples
             foreach (var e in events)
                 if (e.Negotiation!=null || e.Type is "ProductCardChanged" or "DeliveryPacked" or "DeliveryUnloading"
                     or "KitSale" or "InstitutionPurchase" or "InstitutionImport" or "InstitutionGrant"
-                    or "DeliveryReceived" or "DeliveryTax" or "DeliveryExpired" or "ShopPurchase" or "GoodsCollected" or "WholesaleSale")
+                    or "DeliveryReceived" or "DeliveryTax" or "DeliveryExpired" or "ShopPurchase" or "GoodsCollected" or "WholesaleSale"
+                    or "WholesaleOffered" or "WholesaleAccepted" or "WholesaleExpired" or "WholesaleCancelled" or "WholesaleReserved")
                     rows.AppendLine(JsonSerializer.Serialize(e,SimulationJson.Options));
             if (rows.Length>0) File.AppendAllText(_commerce,rows.ToString());
         }

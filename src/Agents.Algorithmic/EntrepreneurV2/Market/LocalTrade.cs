@@ -58,6 +58,7 @@ internal static class LocalTrade
     {
         var m=b.O.Retail!;
         if (b.Plan!=null) WholesalePlanning.Review(b,options);
+        if (b.Portfolio?.PickupPolicy=="bid-v1") PickupNegotiation.Respond(b,options);
         if(b.Stage>=2)PickupRoutes.Retire(b,options);
         if(b.Stage>=3)StockControl.Review(b,options);
         foreach(var need in m.Demand.Where(d=>d.Buyer!=b.Actor && d.Quantity>0 && d.Funded>0))
@@ -122,7 +123,7 @@ internal static class LocalTrade
                 else supply=Math.Min(need.Funded,free+future);
             }
             long term=Math.Min(m.Supply!.MaxTerm,Math.Max(2*b.CrisisTicks,Flow.Cycle(l)*Flow.Ceil(supply,batch)*2));
-            options.Add(l,"OfferWholesale",bulk?"BulkDiscount":"PublicNeed",l.Product,need.Funded,free,q*(price-minimum),0,1,0,
+            options.Add(l,"OfferWholesale",b.Portfolio?.PickupPolicy=="bid-v1"?"PickupCounter":bulk?"BulkDiscount":"PublicNeed",l.Product,need.Funded,free,q*(price-minimum),0,1,0,
                 [new(ActionKind.OfferWholesale,Building:new(l.Id),ItemId:l.Product,Quantity:supply,UnitPriceMinor:price,
                     Wholesale:new(need.Buyer,bulk?Math.Min(q,Math.Max(2,Math.Min(q/2,b.Bag.Capacity/b.Volume(l.Product)))):b.Plan==null?Math.Min(q,batch):Math.Max(1,Math.Min(q,batch)/2),(int)term))],key:$"offer:{need.Buyer}:{l.Id}:{l.Product}");
         }

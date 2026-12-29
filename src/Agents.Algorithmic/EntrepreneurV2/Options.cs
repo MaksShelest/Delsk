@@ -157,7 +157,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         return ranked;
     }
 
-    internal (Intent,ImmutableArray<UtilityScore>) Select(long next)
+    internal (Intent,ImmutableArray<UtilityScore>) Select(long next,Func<Business,StrategicOption[],int>? select=null)
     {
         b.Memory.Options+=choices.Count;
         b.Memory.Decisions++;
@@ -168,6 +168,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         if (b.Recovery is {} updated) ranked=Dispatch(ranked,updated);
         if (b.Memory.Economy is {Planning:true} economy) ranked=Plan(ranked,economy.Stats);
         if (b.Memory.Market!=null && ranked.Length>0) ranked=MarketTrip(ranked);
+        if (select!=null && b.Development && ranked.Length>0) ranked=SelectStrategy(ranked,select);
         var scores = ranked.Select(c=>new UtilityScore(c.Plan.Goal,c.Plan.Details.Constraint,c.Score,c.Plan.Steps.Length)).ToImmutableArray();
         if (ranked.Length>0)
         {
@@ -210,6 +211,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
             b.Memory.Enterprise?.Record(b,p,choices.Count,exclusions);
             return (p with { Details=p.Details with { Options=choices.Count,Excluded=[..exclusions] } },scores);
         }
+        if (decline!=null) return (decline,[]);
         var stalled=b.Lines.MaxBy(l=>l.Stalled);
         string reason=stalled?.Blocker ?? (b.O.Development?.Projects.Length>0 ? "Construction" : "NoFeasibleStart");
         if (stalled!=null)

@@ -124,6 +124,25 @@ def labor_idle(run_dir):
 
 
 def model_counts(run_dir):
+    if (run_dir / 'strategy-summary.json').is_file():
+        participants=load(run_dir/'strategy-summary.json')['actors']
+        stats=dict(requested=sum(a['sent'] for a in participants),
+                   modelResolved=sum(a['applied'] for a in participants),
+                   fallbackResolved=sum(a['fallback'] for a in participants),
+                   staleResolved=0,promptTokens=0,completionTokens=0,latencies=[])
+        # Не загружаем в память все запросы вместе с контекстом.
+        with (run_dir/'strategy.jsonl').open(encoding='utf-8') as stream:
+            for line in stream:
+                row=json.loads(line)
+                if row['status']!='Response':
+                    continue
+                reply=row['details']
+                stats['staleResolved']+=int(reply.get('reason')=='Expired')
+                for k in ('promptTokens','completionTokens'):
+                    stats[k]+=reply.get(k) or 0
+                if reply.get('latencyMilliseconds') is not None:
+                    stats['latencies'].append(reply['latencyMilliseconds'])
+        return stats
     traces = [row['trace'] for row in jsonl(run_dir / 'model-decisions.jsonl')]
     latencies = [trace['latencyMilliseconds'] for trace in traces if trace.get('latencyMilliseconds') is not None]
     return {'requested': sum(1 for trace in traces if trace.get('resolution') == 'Requested'),

@@ -17,7 +17,8 @@ MARKET_STYLES = ('off', 'standard', 'conservative', 'active')
 POLICIES = catalog('npc-policies.json')
 GENERATIONS = tuple(p['id'] for p in POLICIES)
 CURRENT, = (p['id'] for p in POLICIES if p['current'] and p['status'] == 'Актуальная')
-CLASSIC, = (p['id'] for p in POLICIES if 'hybrid' in p['profiles'])
+HYBRIDS = tuple(p['id'] for p in POLICIES if 'hybrid' in p['profiles'])
+CLASSIC, = (p['id'] for p in POLICIES if 'reference' in p['profiles'])
 if len(set(GENERATIONS)) != len(POLICIES) or len(set(IDS)) != len(INDUSTRIES):
     raise ValueError('Повтор идентификатора в каталоге лаборатории')
 

@@ -130,6 +130,10 @@ def compatible(lab,left,right,left_arm,right_arm):
         return False
     if left['plan'].get('measurementTick') != right['plan'].get('measurementTick'):
         return False
+    l_job=next((j for j in left['jobs'] if j.get('arm')==left_arm),{})
+    r_job=next((j for j in right['jobs'] if j.get('arm')==right_arm),{})
+    if l_job.get('mode')==r_job.get('mode')=='hybrid' and l_job.get('strategy')!=r_job.get('strategy'):
+        return False
     if left['plan']['mode'] == right['plan']['mode'] == 'hybrid' and any(
             left['plan'].get(key) != right['plan'].get(key) for key in ('modelStudy', 'modelTiming')):
         return False
@@ -348,6 +352,14 @@ class Workspace:
         def artifact(filename):
             try: return self.file(key,prefix+'/'+filename)
             except ValueError: return None
+        if metric=='population' and (metrics:=artifact('metrics.csv')):
+            from research_charts import population_chart
+            samples=artifact('economy-samples.jsonl')
+            result=population_chart(metrics,metrics.stat().st_mtime_ns,samples,
+                samples.stat().st_mtime_ns if samples else None,first,last)
+            if result:return result
+        if name=='model-decisions.jsonl' and artifact('strategy.jsonl'):
+            name='strategy.jsonl'
         file = artifact(name)
         if file is None and name == 'decisions.jsonl' and (marker := artifact('decisions-storage.json')):
             for archive in ('decisions.dag.zip','decisions.jsonl.gz'):
@@ -392,7 +404,9 @@ class Workspace:
                 metrics.update(overview_legacy_metrics(path, (stat.st_mtime_ns, stat.st_size), first, last, view))
             return dict(actors=sorted({r['actor_id'] for r in cash['rows']}, key=int), metrics=metrics)
         stat = path.stat()
-        return overview_samples(path, (stat.st_mtime_ns, stat.st_size), first, last, view)
+        overview=overview_samples(path, (stat.st_mtime_ns, stat.st_size), first, last, view)
+        population=self.chart(key,job,attempt,'population',first,last)
+        return overview|dict(metrics=overview['metrics']|dict(population=population))
 
     def actor(self,key,job,attempt,actor):
         prefix=self.attempt(key,job,attempt)
@@ -495,7 +509,12 @@ class Workspace:
 
     def save_profile(self,data):
         from research_lab import write
-        if data['kind'] not in ('economy','model','actor','balance'):
+        if data['kind']=='strategy':
+            from research_strategy import validate_profile, CREDENTIAL
+            validate_profile(data['value'])
+            if not isinstance(data['name'],str) or not data['name'].isprintable() or len(data['name'])>64 or CREDENTIAL.search(data['name']):
+                raise ValueError('Выберите короткое название профиля до 64 символов')
+        elif data['kind'] not in ('economy','model','actor','balance'):
             raise ValueError('Неизвестный тип профиля')
         name=str(data['name']).strip()
         if not 1<=len(name)<=120:raise ValueError('Название: 1–120 символов')

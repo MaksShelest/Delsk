@@ -133,6 +133,21 @@ def event_values(path, metric, accounts):
             paid = metric in ('paid_deals','paid_deal_minor')
             if row.get('type') in types and row.get('actorId') is not None and (not paid or row.get('amountMinor',0)>0):
                 yield tick, ident(row['actorId']), row[field] if field else 1
+        elif metric in MODEL and path.name=='strategy.jsonl':
+            status=row.get('status')
+            detail=row.get('details') or {}
+            accepted=(detail.get('result') or {}).get('status')=='Accepted'
+            value={
+                'model_requests':int(status=='Requested'),
+                'model_valid':int(status=='Response' and detail.get('reason')=='Accepted'),
+                'model_applied':int(status=='Execution' and accepted),
+                'model_fallback':int(status in ('Fallback','RestoredWithoutPending')),
+                'model_stale':int(status=='Fallback' and detail.get('reason') in ('Expired','ChangedConditions','NoLongerActionable')),
+                'model_latency_ms':detail.get('latencyMilliseconds'),
+                'model_queue_ms':detail.get('queueMilliseconds'),
+                'model_core_accepted':int(accepted)
+            }[metric]
+            if value is not None:yield tick,row['actorId'],value
         elif metric in MODEL:
             trace = row.get('trace') or {}
             resolution = trace.get('resolution')
@@ -315,3 +330,37 @@ def overview_legacy_metrics(path, stamp, first, last, view):
                     previous[key] = raw
                 reduction.push(tick, '0', value)
     return {key: value.result(key, horizon, path.name) for key, value in maps.items()}
+
+
+@lru_cache(maxsize=16)
+def population_chart(path, stamp, samples, sample_stamp, first, last):
+    """Точное t0 из среза. Метрики содержат один факт на тик с t1."""
+    initial = next(stream_jsonl(samples),{}) if samples else {}
+    points = {}
+    reduction = ChartReduction(first,last)
+    previous = None
+    horizon = None
+    def push(tick,value):
+        nonlocal previous,horizon
+        horizon=tick
+        if not first<=tick<=last:
+            return
+        reduction.push(tick,'0',value)
+        if tick%10000==0 or (previous!=value and len(points)<4096):
+            points[tick]=value
+        previous=value
+    if initial.get('tick')==0 and type(initial.get('population')) is int:
+        push(0,initial['population'])
+    with path.open(encoding='utf-8-sig',newline='') as stream:
+        rows=csv.DictReader(stream)
+        if 'population' not in (rows.fieldnames or ()):
+            return None
+        for row in rows:
+            if row.get('population') and row.get('tick'):
+                push(int(row['tick']),int(row['population']))
+    if not horizon:
+        return None
+    data=reduction.result('population',horizon,'metrics.csv + economy-samples.jsonl' if 0 in points else 'metrics.csv')
+    points.update((int(row['tick']),int(row['population'])) for row in data['rows'])
+    data['rows']=[dict(tick=str(t),actor_id='0',population=str(n)) for t,n in sorted(points.items())]
+    return data

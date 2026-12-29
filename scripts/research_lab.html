@@ -5,7 +5,7 @@
 <nav aria-label="Лаборатория"><button data-page="overview" class="active" aria-current="page">Обзор</button><button data-page="new">Новое исследование</button><button data-page="queue">Очередь</button><button data-page="catalog">Результаты</button><button data-page="resources">Ресурсы</button><button data-page="models">Настройки</button></nav>
 <div class="sidebar-bottom"><p class="connection">● Локальная лаборатория</p>
 </div></aside>
-<main><header><span id="breadcrumb">Рабочее пространство / Исследования</span><details id="lab-state"><summary><strong id="host-version">Проверяю версию…</strong><span id="lab-defaults"></span></summary>
+<main><header><span id="breadcrumb">Рабочее пространство / Исследования</span><details id="lab-state"><summary><strong id="host-version">Проверяю версию…</strong><span id="lab-defaults"></span><span id="lab-selected"></span></summary>
 <div class="version-details"><p id="lab-warning" role="status" hidden></p><p id="lab-technical"></p>
 <button type="button" class="quiet" id="restart">Обновить лабораторию</button></div></details><button id="shutdown" class="quiet">Завершить работу</button></header><div id="error" role="alert" hidden></div><div id="notice" role="status" hidden></div>
 <section id="page-overview" class="page">
@@ -146,7 +146,8 @@
 <label>Сравнить<select id="generation-arms"></select></label></div>
 <p class="muted" id="generation-help">Индивидуальный выбор сохраняет настройки поведения. Гибрид и классические политики производства работают с V1.</p>
 <div id="commerce-settings" hidden>
-<label class="inline"><input id="commerce-direct" type="checkbox" checked>Прямые переговоры V6–V9</label>
+<label id="v18-bid-label" class="inline" hidden><input type="checkbox" id="v18-bid">Переговоры о самовывозе · V18 · эксперимент bid-v1</label>
+<label class="inline"><input id="commerce-direct" type="checkbox" checked>Прямые переговоры V6–V9 и bid-v1</label>
 <label class="inline"><input id="commerce-preorders" type="checkbox" checked>Предзаказы с доставкой</label>
 <label class="inline" id="announced-retail-setting" hidden><input id="commerce-announced-retail" type="checkbox">V12–V18 · учитывать объявления о крупных покупках при выкладке в лавке</label>
 <label class="inline" id="specialize-setting" hidden><input id="commerce-specialize" type="checkbox">V12–V18 · перед новой стройкой учитывать занятость владельца и сбыт действующих линий</label>
@@ -174,7 +175,51 @@
 <div id="balance-editor"></div>
 </details>
 <details class="design-group" id="group-model"><summary>Нейросети и подключения<span id="sum-model"></span></summary>
-<div class="form-grid"><label>Способ управления NPC<select id="city-management"><option value="algorithmic">Алгоритмический</option><option value="hybrid">Гибридный</option></select></label></div><div id="city-model-settings" hidden><h3>Нейросети и подключения</h3><p>Контролируемое исследование ожидает ответ модели в точке решения. В обычной новой игре NPC продолжают работу во время запроса.</p><div class="form-grid">
+<div class="form-grid"><label>Способ управления NPC<select id="city-management"><option value="algorithmic">Алгоритмический</option><option value="hybrid">Гибридный V1</option><option value="strategy">V18 · локальные модели</option></select></label></div><div id="v18-panel" hidden>
+<h3>Локальные модели · V18</h3>
+<p>Начните с контроля или короткой проверки на 1 000 тиков. В планах 11 предпринимателей, экономика 1.21, Long Tract v3 и seed 42. Применение сбросит настройки мира.</p>
+<div class="toolbar"><select id="v18-preset" aria-label="Готовые планы V18">
+<option value="pure">Чистый V18</option><option value="one">1 с моделью</option><option value="two">2 с одной моделью</option>
+<option value="different">2 с разными моделями</option><option value="custom">Несколько с моделями</option>
+<option value="pair">Парное сравнение с V18</option></select>
+<button type="button" id="v18-apply">Применить план</button></div>
+<fieldset><legend>Basalt и другие локальные серверы</legend>
+<div class="form-grid">
+<label>Сохранённые профили<select id="v18-saved"><option value="">Новое подключение</option></select></label>
+<label>Имя профиля<input id="v18-name" maxlength="64" value="Локальный"></label>
+<label>Адрес и порт API<input id="v18-url" placeholder="http://127.0.0.1:8080/v1/" autocomplete="off"></label>
+<label>ID модели<input id="v18-model" list="v18-list" maxlength="120" autocomplete="off"><datalist id="v18-list"></datalist></label>
+<label>Таймаут с очередью, с<input id="v18-timeout" type="number" min="1" max="120" value="60"></label>
+<label>Общие слоты порта<input type="number" id="v18-slots" min="1" max="8" value="1"></label>
+</div>
+<details><summary>Параметры запроса и размещение</summary>
+<div class="form-grid">
+<label>Максимум токенов ответа<input type="number" id="v18-tokens" min="16" max="4096" value="512"></label>
+<label>Лимит контекста, байты UTF-8<input type="number" id="v18-context" min="1024" max="65536" value="16384"></label>
+<label>Температура<input id="v18-temp" type="number" step="0.05" min="0" max="2" value="0"></label>
+<label>Seed генерации, необязательно<input id="v18-seed" type="number" min="0" max="2147483647" value="42"></label>
+<label>Формат<select id="v18-format"><option value="json-schema">JSON Schema</option><option value="json-object">JSON Object</option><option value="prompt">По инструкции</option></select></label>
+</div>
+<p>Укажите фактическое размещение сервера, если оно известно. Можно отметить несколько карт. Веса распределяет сервер. Память карт учитывается отдельно.</p>
+<div id="v18-devices" class="check-grid"></div>
+</details>
+<div class="toolbar"><button type="button" id="v18-fetch" class="quiet">Список моделей</button>
+<button type="button" id="v18-test">Проверить генерацию</button>
+<button type="button" id="v18-save" class="quiet">Сохранить профиль</button>
+<button type="button" id="v18-auto" class="quiet">Подобрать по нагрузке GPU</button></div>
+<p id="v18-connection" role="status">Введите локальный адрес. Если список недоступен, укажите ID вручную. Начните с одного слота.</p>
+</fieldset>
+<div class="form-grid">
+<label>Синхронизация<select id="v18-timing"><option value="strict">Строгое исследование</option><option value="async">Асинхронный консультант</option></select></label>
+<label>Интервал, тиков<input id="v18-interval" type="number" value="500" min="1" max="100000"></label>
+<label>Срок ответа, тиков<input id="v18-ttl" type="number" value="300" min="1" max="100000"></label>
+<label>При ошибке<select id="v18-error"><option value="stop">Остановить</option><option value="continue">Продолжить на V18</option></select></label>
+</div>
+<p>В строгом режиме мир ждёт весь пакет. Стратег выбирает вариант V18, совет проходит дополнительную оценку выгоды. Асинхронные советы зависят от задержки.</p>
+<label class="inline"><input type="checkbox" id="v18-pair">Добавить контроль с тем же seed и составом</label>
+<fieldset><legend id="v18-count">Участники V18</legend><div class="form-grid" id="v18-roster"></div></fieldset>
+</div>
+<div id="city-model-settings" hidden><h3>Нейросети и подключения</h3><p>Контролируемое исследование ожидает ответ модели в точке решения. В обычной новой игре NPC продолжают работу во время запроса.</p><div class="form-grid">
 <label>Сохранённое подключение Ollama<select id="city-model-profile"><option value="">Своё подключение</option></select></label>
 <label>Провайдер<select id="city-provider"><option value="">Выберите провайдер</option><option value="openai">OpenAI-compatible / llama.cpp</option><option value="ollama">Ollama</option></select></label><label>Локальный адрес<input id="city-endpoint" placeholder="http://127.0.0.1:8080/"></label><label>ID модели<input id="city-model" list="city-ids" autocomplete="off"><datalist id="city-ids"></datalist></label></div><div class="toolbar"><button type="button" id="city-check-model">Обновить список</button><span id="city-model-status" role="status"></span></div>
 <p>Список даёт сервер по указанному адресу. Путь к весам обычно не нужен. Наличие ID в списке не подтверждает загрузку или успешный ответ модели.</p><fieldset><legend>NPC с гибридным управлением</legend><div class="check-grid" id="city-roster"></div><label hidden>ID гибридных NPC<input id="city-hybrid-actors"></label></fieldset>
@@ -385,4 +430,4 @@
 <div id="rs-diagnostics"></div></article>
 </section>
 <section id="page-models" class="page" hidden><div class="page-title"><div><span class="eyebrow">МОДЕЛИ И ПОДКЛЮЧЕНИЯ</span><h1>Настройки лаборатории</h1><p>Профили экономики и подключения локальных моделей.</p></div><button type="button" data-page="profiles">Профили экономики</button></div><div class="panel"><h2>Нейросети и подключения</h2><p>Здесь сохраняются профили Ollama. Совместимый с OpenAI локальный сервер задаётся при создании опыта «Экономика города».</p><div class="form-grid"><label>Название профиля<input id="model-name" value="Локальная модель"></label><label>Адрес Ollama<input id="model-endpoint" value="http://127.0.0.1:11434/"></label><label>Имя модели<input id="model-tag" value="qwen3.5:4b" list="installed-models"><datalist id="installed-models"></datalist></label><label>Таймаут запроса, секунд<input id="model-timeout" type="number" min="1" max="120" value="30"></label></div><div class="toolbar"><button id="scan-models">Показать установленные</button><button id="save-model" class="primary">Сохранить профиль</button></div><p id="model-status" class="muted"></p></div><div id="model-profiles" class="cards"></div></section>
-<footer>Delsk · исследовательское пространство <span>Все игровые правила выполняет C# Simulation.Core</span></footer></main></div><script src="/research_lab.js"></script><script src="/research_lab_eta.js"></script><script src="/research_lab_industries.js"></script><script src="/research_lab_policies.js"></script><script src="/research_lab_design.js"></script><script src="/research_lab_diary.js"></script><script src="/research_lab_actor.js"></script><script src="/research_lab_science.js"></script><script src="/research_lab_commerce.js"></script><script src="/research_lab_automation.js"></script><script src="/research_lab_exports.js"></script><script src="/research_lab_quick.js"></script></body></html>
+<footer>Delsk · исследовательское пространство <span>Все игровые правила выполняет C# Simulation.Core</span></footer></main></div><script src="/research_lab.js"></script><script src="/research_lab_eta.js"></script><script src="/research_lab_industries.js"></script><script src="/research_lab_policies.js"></script><script src="/research_lab_strategy.js"></script><script src="/research_lab_design.js"></script><script src="/research_lab_diary.js"></script><script src="/research_lab_actor.js"></script><script src="/research_lab_science.js"></script><script src="/research_lab_commerce.js"></script><script src="/research_lab_automation.js"></script><script src="/research_lab_exports.js"></script><script src="/research_lab_quick.js"></script></body></html>

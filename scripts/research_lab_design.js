@@ -573,7 +573,7 @@ window.designLab=(()=>{
   if(!$('generation-pair').checked)return base;
   return single()?base+1:base*2;
  };
- const runs=()=>combinations()*Number($('city-seed-count').value)*Number($('city-repeats').value);
+ const runs=()=>combinations()*(window.v18lab?.active()&&$('v18-pair').checked?2:1)*Number($('city-seed-count').value)*Number($('city-repeats').value);
  function details(){
   return {name:balanceName,changed:Object.keys(balance).length||axes.some(a=>a.path.startsWith('world.')),
    profiles:axes.find(a=>a.path==='profile')?.values,counts:axes.find(a=>a.path==='ordinary.npcCount')?.values,

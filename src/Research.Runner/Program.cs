@@ -4,6 +4,8 @@ using System.Text.Json;
 using Simulation.Core;
 using Agents.Algorithmic;
 using Simulation.Hosting;
+Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+if (args is ["--probe-v18"]) return await V18Strategy.Probe();
 if (args is ["--recipe-audit", var economicProfile, var marketSamples, var table])
     return RecipeAudit.Run(EconomyProfile.Load(economicProfile).World, marketSamples, table);
 if (args is ["--balance-input", var profilePath]) return BalanceInput.Export(profilePath);
@@ -335,7 +337,7 @@ try
                 {
                     AnnouncedRetail=m.Trade?.AnnouncedRetail??false,LimitSurplus=m.Trade?.LimitSurplus??false,
                     Specialize=m.Trade?.Specialize??false,SeparateTrips=m.Trade?.SeparateTrips??false,
-                    m.Integration,CityStrategy=m.Portfolio?.CityStrategy,EfficiencyStage=m.Portfolio?.EfficiencyStage,
+                    PickupPolicy=m.Portfolio?.PickupPolicy,m.Integration,CityStrategy=m.Portfolio?.CityStrategy,EfficiencyStage=m.Portfolio?.EfficiencyStage,
                     MarketStyle=m.Market?.Style,Forecast=m.Forecast?.Settings
                 });
             }
@@ -363,18 +365,20 @@ try
     using var diagnostics = economyDiagnostics ? new EconomyDiagnostics(session, directory, options.GetValueOrDefault("--load")) : null;
     using var candidateTrace = CandidateTrace.Configure(options,session,directory,target);
     using var journal=journalMode=="off"?null:new DecisionJournal(session,directory,journalMode,diagnostics,options.GetValueOrDefault("--load"));
+    models.Observe(journal);
     using var observer=observe?new ResearchObservation(directory,session,definition,target!.Value):null;
-    using var progress=options.GetValueOrDefault("--progress")=="true"?new RunProgress(directory,session,target??definition.MaxTicks,definition.Seed,()=>models.QueueStatus,checkpointInterval ?? 0):null;
+    using var progress=options.GetValueOrDefault("--progress")=="true"?new RunProgress(directory,session,target??definition.MaxTicks,definition.Seed,()=>models.QueueStatus,checkpointInterval ?? 0) {StrategyDecisions=()=>models.StrategyDecisions}:null;
     if (progress is not null && models.AppliedConfiguration is { } configuration)
         File.WriteAllText(Path.Combine(directory, "resolved-model.json"), JsonSerializer.Serialize(configuration, SimulationJson.Options));
     var samples=economySample?new EconomySamples(directory,session,measurementTick,session.Engine.EconomyRules.FreeTrade?diagnostics?.Owners:null,diagnostics):null;
-    bool observeHybrid=script=="hybrid"&&progress!=null&&definition.Economy?.Industry?.Automation==true;
+    bool observeHybrid=!models.Strategic&&script=="hybrid"&&progress!=null&&definition.Economy?.Industry?.Automation==true;
     var modelStudy = modelStudyPolicy is null && !observeHybrid ? null :
         new ModelStudy(session, directory, modelStudyPolicy??"continue",
             rankedChoice ? "ranked-control" : options.GetValueOrDefault("--model-mode","unknown"));
     if (modelStudy is not null) session.ControllerDecided += modelStudy.Observe;
     var inspection = InspectionCheckpoints.Configure(options, session, target, directory);
     if (inspection is not null) inspection.Progress = progress;
+    if(models.Strategic)mode=models.Timing;
     if(waitForModel)mode="ResearchWaitAtDecision-v1";
     string failureKind = "simulation";
     long? lastCheckpointTick = null;
@@ -459,6 +463,11 @@ try
                 }
                 progress?.Write(false,"running");
                 if (researchVoter is { } voter) await ResolveElection(voter);
+                if (models.Strategic && !session.Engine.WaitingForBallots)
+                {
+                    stage="strategy";
+                    await models.BeforeStep(() => { Boundary("waiting-model"); progress?.Write(true,"waiting-model"); });
+                }
                 stage="step";
                 long prior=session.Engine.Tick;session.Step();progress?.Commit();
                 stage="sample";
@@ -534,7 +543,7 @@ try
         progress?.Write(true,"exporting");
         observer?.Progress("exporting");
         if (modelStudy is not null) Measure("model-journal", () => modelStudy.Write("completed"));
-        watch.Stop(); var exportWatch=Stopwatch.StartNew(); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, modelMetadata: models.Metadata, economyProvenance: economics?.VNext is { } provenance ? new { Metadata=provenance, ProfileFileSha256=VNextBalanceReader.Digest(economyBytes!), ResolvedConfigHash=session.Engine.ConfigHash } : null,startupMilliseconds:startupMilliseconds,compressControllerTurns:compressControllerTurns);
+        watch.Stop(); var exportWatch=Stopwatch.StartNew(); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, modelMetadata: models.Metadata, economyProvenance: economics?.VNext is { } provenance ? new { Metadata=provenance, ProfileFileSha256=VNextBalanceReader.Digest(economyBytes!), ResolvedConfigHash=session.Engine.ConfigHash } : null,startupMilliseconds:startupMilliseconds,compressControllerTurns:compressControllerTurns,strategic:models.Strategic);
         exportWatch.Stop(); progress?.NoteExport(exportWatch.Elapsed.TotalMilliseconds); WriteHostProfile(exportWatch.Elapsed.TotalMilliseconds);
         diagnostics?.Write("succeeded");
         if (economics is not null)
@@ -562,7 +571,7 @@ try
         watch.Stop();samples?.Finish();Measure("recording", () => observer?.CaptureFinal());observer?.Progress("exporting");progress?.Write(true,"exporting");
         WriteHostProfile();modelStudy?.Write(status);
         var partialExport = Stopwatch.StartNew();
-        RunArtifacts.Export(session,definition,directory,mode,script,watch.Elapsed.TotalMilliseconds,status,reason,models.Metadata,compressControllerTurns:compressControllerTurns);
+        RunArtifacts.Export(session,definition,directory,mode,script,watch.Elapsed.TotalMilliseconds,status,reason,models.Metadata,compressControllerTurns:compressControllerTurns,strategic:models.Strategic);
         progress?.NoteExport(partialExport.Elapsed.TotalMilliseconds);
         diagnostics?.Write(status);
         observer?.Progress(status);
@@ -606,7 +615,7 @@ try
             Partial(()=>diagnostics?.Write("failed"));
             if (failureKind!="export")
                 Partial(()=>RunArtifacts.Export(session, definition, directory, mode, script,
-                    watch.Elapsed.TotalMilliseconds,"failed",code,models.Metadata,compressControllerTurns:compressControllerTurns));
+                    watch.Elapsed.TotalMilliseconds,"failed",code,models.Metadata,compressControllerTurns:compressControllerTurns,strategic:models.Strategic));
         }
         throw;
     }

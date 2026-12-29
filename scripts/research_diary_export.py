@@ -98,6 +98,7 @@ def report(s, z, table, diagnostic, config):
     if active:
         with z.open(name,'w',force_zip64=True) as dest:
             for r in rows(s):
+                if hasattr(s,"pickup"): s.pickup.decision(r)
                 evidence.portfolio.decision(r)
                 d = r['data']
                 a, n, t = r['actor'], r['repeats'], r['firstTick']
