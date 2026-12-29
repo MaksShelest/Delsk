@@ -127,7 +127,7 @@
 
 ## Воспроизведение
 
-Из корня репозитория после подготовки [контроля](ECONOMICS.md) достаточно первой команды. Вторая дополнительно сравнивает каждое из 110 описаний рецептов с подготовленными профилями миров. Каталоги и параметры запусков приведены в [серии](series.json).
+Из корня репозитория после подготовки [контроля](ECONOMICS.md) достаточно первой команды. Вторая дополнительно сравнивает каждое из 110 описаний рецептов с подготовленными профилями миров. Для пар с одинаковой мощностью и разными бюджетами также проверяются доли 65% и 70%. Все шесть сверок пройдены. Каталоги и параметры запусков приведены в [серии](series.json).
 
 ```sh
 D=docs/research/e6-18
@@ -136,5 +136,8 @@ python3 "$D/pace.py" "$R/control/run/scenario.json"
 python3 "$D/pace.py" "$R/control/run/scenario.json" \
   --check 23 "$R/pace42/run/resolved-settings.json" \
   --check 23-shift "$R/shift42/run/resolved-settings.json" \
-  --check 23-even "$R/even42/run/resolved-settings.json"
+  --check 23-even "$R/even42/run/resolved-settings.json" \
+  --check 23-light "$R/light42/run/resolved-settings.json" \
+  --check 23-city "$R/city42/run/resolved-settings.json" \
+  --check 23-consumption "$R/combo42/run/resolved-settings.json"
 ```

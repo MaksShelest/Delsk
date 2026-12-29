@@ -56,11 +56,13 @@ def models(base):
         yield code,m
 
 
-def check_export(model, path):
+def check_export(model, path, share=None):
     s = json.loads(path.read_bytes())
     if 'recipes' not in s:
         world=s['economy']['world']
         s=dict(economy=world['rules'],recipes=world['recipes'])
+    if share is not None:
+        assert s['economy']['cityDemand']['wagePercent']==share, path
     assert model.den == 200*s['economy']['industry']['supply']['serviceTicks']
     for k in ('industrialPace','cyclePercent','wagePercent','serviceMinorPerFullTick'):
         assert model.workshop[k]==s['economy']['workshops'][k]
@@ -227,8 +229,11 @@ def study(base,exports):
     summary,pressure,tiers,changes,practice=[],[],[],[],[]
     benchmark=base.flow('4v2',440,'tail')[0]
     for code,m in models(base):
-        if code in exports:
-            check_export(m,exports.pop(code))
+        variants={'23-light':{'23-light':65, '23-city':70},
+                  '23-shift':{'23-shift':65, '23-consumption':70}}
+        for label,share in variants.get(code,{code:None}).items():
+            if label in exports:
+                check_export(m,exports.pop(label),share)
         for mode in ('entry','4v1','4v2','5v3'):
             for n,scope in [(220,'internal'),(440,'internal'),(440,'tail')]:
                 pressure.append(dict(code=code,**matrix(m,mode,n,scope)))

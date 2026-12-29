@@ -220,13 +220,15 @@ class Audit:
                     assert f.get('advanced',0)==obs['advancedTicks']
                     stops=f.get('stops',{})
                     d['missing']+=stops.get('NoInputs',0)
-                    d['paused']+=stops.get('UserPaused',0)
+                    d['paused']+=stops.get('UserPaused',0)+int(opened)
                     d['noStaff']+=stops.get('NoStaff',0)
                     if obs['enabledTicks']>=500 and 4*stops.get('NoInputs',0)<=obs['enabledTicks']:
                         d['supplied']+=obs['enabledTicks']
                         d['suppliedWork']+=obs['advancedTicks']
         for p,d in self.by_plant.items():
             assert d['line']==d['lineTicks'] and d['work']==d['advancedTicks']
+            for reason,field in [('UserPaused','paused'),('NoInputs','missing'),('NoStaff','noStaff')]:
+                assert d[field]==sum(u['ticksByReason'].get(reason,0) for i,u in self.units.items() if self.parent[i]==p)
             assert d['paid']<=d['made'] and d['paidWork']<=d['completed']+1e-6
         total=sum(self.by_plant.values(),Counter())
         wages=sum(a['productionPayrollMinor'] for w in self.windows for a in w['actors'].values())
