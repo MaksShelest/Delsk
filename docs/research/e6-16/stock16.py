@@ -62,6 +62,7 @@ def history(folder):
 if __name__=='__main__':
     rows=[r for arg in sys.argv[1:] for r in history(Path(arg))]
     if (DATA/'stock.csv').exists():
-        old=list(csv.DictReader((DATA/'stock.csv').open()))
-        rows.extend(r for r in old if r['world'] not in {x['world'] for x in rows})
+        refreshed={r['world'] for r in rows}
+        with (DATA/'stock.csv').open() as f:
+            rows.extend(r for r in csv.DictReader(f) if r['world'] not in refreshed)
     save('stock',sorted(rows,key=lambda r:(r['world'],int(r['tick']))))
