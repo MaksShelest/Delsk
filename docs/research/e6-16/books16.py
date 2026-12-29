@@ -12,6 +12,7 @@ sys.path.insert(0,str(OLD))
 import accounting
 import repair
 import spares
+from verify16 import lines
 
 DATA=HERE/'data'
 
@@ -81,6 +82,61 @@ def unit_cost(s):
                        minutesMargin=round(net*sales*.06,3),activePct=round(cycle*sales/output/10,2))
 
 
+def investment_windows(world):
+    # Денежный результат всего бизнеса до и после выбора проекта.
+    # Выпуск и первый платёж цели учитываются отдельно от потока владельца.
+    def records(name):
+        with (DATA/(name+'.csv')).open() as f:
+            return [x for x in csv.DictReader(f) if x['world']==world.name]
+    state=json.loads((world/'run/final-state.json').read_bytes())
+    actors={x['accountId']['value']:x['id']['value'] for x in state['participants']}
+    end=state['tick']
+    sites={r['plant']:r for r in records('sites') if int(r['start'])>1000}
+    entries=[r for r in records('entries') if r['plant']]
+    assert len(entries)==len(sites) and {r['plant'] for r in entries}==set(sites)
+    closed={x['plant']:x for x in records('projects') if x['status']=='closed' and x['plant']!='0'}
+    changes={a:Counter() for a in actors.values()}
+    spent={a:Counter() for a in actors.values()}
+    kits={a:Counter() for a in actors.values()}
+    with lines(world/'run/ledger.jsonl') as f:
+        for line in f:
+            x=json.loads(line)
+            a=actors.get(x['debitAccount']['value'])
+            b=actors.get(x['creditAccount']['value'])
+            if not (a or b):
+                continue
+            k=x['reason'].split(':')[0]
+            t,n=x['tick'],x['amountMinor']
+            if a:
+                if k in accounting.CAPEX:
+                    spent[a][t]+=n
+                else:
+                    changes[a][t]-=n
+            if b and k not in accounting.GRANTS:
+                changes[b][t]+=n
+                if k=='KitPayment':
+                    kits[b][t]+=n
+    for r in records('owners'):
+        if int(r['start'])==0:
+            a=int(r['actor'])
+            assert changes[a].total()==round(float(r['operating'])*100)
+            assert spent[a].total()==round(float(r['investment'])*100)
+    for x in sorted(entries,key=lambda r:int(r['plan'])):
+        a,t,p=int(x['actor']),int(x['plan']),x['plant']
+        span=min(t,10000,end-t)
+        def period(series,start):
+            return sum(n for tick,n in series[a].items() if start<tick<=start+span)
+        before,after=period(changes,t-span),period(changes,t)
+        capital=period(spent,t)
+        project=closed.get(p,{})
+        yield dict(world=world.name,actor=a,sector=x['sector'],plant=p,plan=t,start=x['commissioned'],
+                   span=span,previous=before/100,operating=after/100,capital=capital/100,
+                   after=(after-capital)/100,delta=(after-capital-before)/100,
+                   kitsBefore=period(kits,t-span)/100,kitsAfter=period(kits,t)/100,
+                   firstPayment=project.get('firstSale',''),review=project.get('reason',''),
+                   lifetimeOutput=sites[p]['output'],load=sites[p]['load'])
+
+
 def books(root):
     world=root/'N42'
     observations=list(repair.collect(world))
@@ -108,6 +164,7 @@ def books(root):
             assert float(prior[b])==float(r[a]),(a,b,r)
         assert abs(sum(r[k] for k in ('resident','municipal','export','tech','b2b'))-float(prior['paid']))<.01
     spares.table('accounting',rows)
+    spares.table('investment-windows',investment_windows(world))
 
 
 if __name__=='__main__':

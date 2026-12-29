@@ -40,6 +40,24 @@ def extract(root,w):
     print(w,summary['tick'],summary['stateHash'])
 
 
+def matched_entries(rows):
+    # При повторной попытке старый план больше не объясняет ввод корпуса.
+    # Диагностика E6.14 ищет первое открытие после решения для каждого плана.
+    attempts=list(rows)
+    latest={}
+    for row in sorted(attempts,key=lambda r:int(r['plan'])):
+        if not row['plant']:
+            continue
+        key=row['world'],row['plant']
+        if key in latest:
+            old=latest[key]
+            assert (old['actor'],old['sector'])==(row['actor'],row['sector'])
+            for name in ('commissioned','plant','load','output'):
+                old[name]=''
+        latest[key]=row
+    return attempts
+
+
 def combine(root):
     def extend(name,records):
         save(DATA,name,[*load(PAST/'data',name),*records])
@@ -79,8 +97,9 @@ def combine(root):
     save(DATA,'structure',imports(DATA))
     for table in ('facilities','vehicle-usage','builds','runs','speed','ledger','decisions','discounts',
                   'projects','evaluations','routes','fleet','capital','sites','periods','shortage',
-                  'organisation','signals','dispatch','kits','recovery','technology','flows','portfolio','products','entries'):
+                  'organisation','signals','dispatch','kits','recovery','technology','flows','portfolio','products'):
         save(DATA,table,rows(table))
+    save(DATA,'entries',matched_entries(rows('entries')))
     save(DATA,'b2b-by-pair',rows('b2b-by-pair'))
 
 
