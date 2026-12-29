@@ -57,6 +57,23 @@
 
 На исходной сборке дополнительные 602 счёта сопровождались ростом выделений в проверке на 81,91 МБ. После изменения рост около 40 кБ. Разность между первыми и последними окнами здесь не разделяет прогрев JIT, продолжительность поездок и другие записи истории. Время проверки измерено по настенным часам и включает ожидание планировщика. Снижение CPU на этой нагрузке нельзя переносить на город. В обычной паре на 8500 накопились только 134 счёта на всех участников.
 
+### Дополнительный опыт E6.18.1 · CapitalOf
+
+В исходной тёплой выборке на полное вычисление капитала с учётом дорог приходилось 6,47% времени, после двух оптимизаций 6,36%. Для проверки остатка заменили вложенные Where и Sum в расчёте запасов, вложений в здания и оборудование прямыми обходами. Сохранили группировку промежуточных сумм и проверку переполнений. Использовали один и тот же снимок 24dffdac на 6500, один Runner и одну подготовленную политику V18. Изменилась только сборка Core. Вариант capital основан на optimized, [правка](capital.patch) соответствует локальной ревизии b53b256f.
+
+| С 6500 по 8500 с восстановлением и экспортом | restored | capital |
+|---|---:|---:|
+| Выделено в PublicEconomy, 2004 вызова, МБ | 402,82 | 345,95 |
+| Выделено в наблюдениях, ГБ | 3,32 | 3,49 |
+| Выделено всего, ГБ | 9,83 | 10,17 |
+| CPU, с | 165,90 | 173,89 |
+| Время процесса, с | 355,09 | 168,35 |
+| Пик памяти, МиБ | 587,62 | 602,63 |
+
+[Все десять файлов](data/perf-capital.csv) совпали с прямой базовой траекторией, включая хеш архива, 9691 ход и 488 428 узлов. На этой сборке прошли ещё 32 теста xUnit, без ошибок и пропусков. Список для повторения приведён ниже.
+
+Между запусками восстановлен доступ к Cloud после разрыва. Отношение времени CPU к времени процесса изменилось с 0,47 до 1,03. В [наблюдении за открытой экономикой](data/perf-phases.csv) выделения снизились на 14,1%, за [весь процесс](data/perf-runs.csv) выросли на 3,4%, CPU на 4,8%. Этот опыт не доказывает суммарного выигрыша. Оставляем его отдельным от рекомендованной пары оптимизаций.
+
 ## Протокол
 
 * Одна пара с нуля до 8500 и продолжение из 6500. Release, .NET SDK 10.0.401, runtime 10.0.12, Linux x64, лимит среды четыре CPU и 16 ГиБ. У Runner один рабочий поток симуляции, параллельно выполнялись другие сборки и исследования. Время процесса на CPU и суммарные выделения полезнее секунд ожидания. Пики памяти включают сборщик мусора, запись и проверку точки. Времена вложенных фаз складывать нельзя.
@@ -98,3 +115,27 @@ python3 docs/research/e6-18/profile18.py "$P" --roads
 ```
 
 При первом обращении к трассе до её закрытия dotnet-trace вернул Read past end of stream. Обработан только закрытый файл. Первый запуск `dotnet test` с параметрами MSBuild и фильтром VSTest сообщил 0 тестов и код 5. Повторный запуск выполнен через xUnit с явными именами классов. Сборка файла RoadHistory.cs с `-m:1` дала MSB4025, следующая не смогла записать системный каталог пользователя. Сборка без этого флага и с XDG_DATA_HOME в рабочей области прошла. Первая проба RoadHistory завершилась ошибкой History changed. Контроль брал общее число счетов до прогрева и сравнивал его с личной выпиской после прогрева. В итоговой паре в обеих точках читается число счетов владельца, начальный замер выполнен после прогрева.
+
+Для дополнительного опыта с оценкой капитала возьмите копию оптимизированных исходников и каталог optimized-bin. В копии примените правку, соберите Core и замените только эту DLL. Переменная CAP указывает ревизию этой сборки. Тесты запускаются из предварительно собранного каталога на тех же исходниках с заменённой Simulation.Core.dll.
+
+```bash
+git apply --unidiff-zero docs/research/e6-18/capital.patch
+dotnet build src/Simulation.Core -c Release
+cp -a "$P/optimized-bin" "$P/capital-bin"
+cp src/Simulation.Core/bin/Release/net10.0/Simulation.Core.dll "$P/capital-bin/"
+python3 "$T" "$P/capital" --dll "$P/capital-bin/Research.Runner.dll" --ticks 8500 --interval 0 --load "$P/base/recovery.json" --revision "$CAP"
+python3 docs/research/e6-18/profile18.py "$P" --roads --capital
+cp -a tests/Simulation.Tests/bin/Release/net10.0 "$P/capital-tests"
+cp "$P/capital-bin/Simulation.Core.dll" "$P/capital-tests/"
+dotnet "$P/capital-tests/Simulation.Tests.dll" -maxThreads 1 \
+ -method 'Simulation.Tests.CityCapitalReviewTests.*' \
+ -method 'Simulation.Tests.HouseholdManagementTests.*' \
+ -method Simulation.Tests.StorageC1Tests.ConstructionInvestmentIsNotLostAndMissingWorkIsRejected \
+ -method Simulation.Tests.DemolitionC2Tests.InitialFreeAssetDoesNotInventPaidMaterialsAndWorkersStayInPopulation \
+ -method Simulation.Tests.DemolitionC2Tests.RemovableTruckAndItsValueSurviveWithoutMaterialDuplication \
+ -method Simulation.Tests.ProductionRecipeTests.CompleteIngredientSetIsConsumedAtomicallyWithPinnedWipAndAllValue \
+ -method Simulation.Tests.FleetE1Tests.HandlingKitCostsMaterialsAndMoneyAndWaitsSixtyTicks \
+ -method Simulation.Tests.SustainableEconomyTests.CartIsPersonalAndLoadedCheckpointContinuesTheSameJourney \
+ -method Simulation.Tests.IndustrialLaborTests.VacanciesRespectCrewSizeMinimumPayrollAndService \
+ -method Simulation.Tests.SupportTests.ThirdPartyObservationPublicEventsErrorsAndGenericDumpHidePrivateTerms
+```

@@ -1,0 +1,135 @@
+diff --git a/src/Simulation.Core/PublicEconomy.cs b/src/Simulation.Core/PublicEconomy.cs
+index bcd97426..1e28e567 100644
+--- a/src/Simulation.Core/PublicEconomy.cs
++++ b/src/Simulation.Core/PublicEconomy.cs
+@@ -74,0 +75,9 @@ public sealed partial class SimulationEngine
++        // Считаем для каждого владельца в фазе 9 и при наблюдении. Не создаём
++        // цепочки Where и Sum на каждом объекте. Промежуточные суммы сохраняют
++        // прежнюю группировку и точки проверки переполнения.
++        long Materials(ReadOnlySpan<MaterialCost> costs)
++        {
++            long sum = 0;
++            foreach (var m in costs) sum = checked(sum + m.Quantity * Price(m.ItemId));
++            return sum;
++        }
+@@ -76,4 +85 @@ public sealed partial class SimulationEngine
+-        long money = checked(_economy.Accounts[owner.Account].Balance+ServiceEscrow(actor.Value));
+-        foreach (var pickup in _marketAllocations.Where(p => p.Buyer == actor))
+-            money = checked(money + _economy.Accounts[pickup.EscrowAccount.Value].Balance);
+-        foreach (var contract in _deliveryContracts)
++        checked
+@@ -81,2 +87,89 @@ public sealed partial class SimulationEngine
+-            if (contract.Buyer == actor) money = checked(money + _economy.Accounts[contract.EscrowAccount.Value].Balance);
+-            if (contract.Supplier == actor) money = checked(money + _economy.Accounts[contract.BondAccount.Value].Balance);
++            long money = _economy.Accounts[owner.Account].Balance + ServiceEscrow(actor.Value);
++            foreach (var pickup in _marketAllocations)
++                if (pickup.Buyer == actor) money += _economy.Accounts[pickup.EscrowAccount.Value].Balance;
++            foreach (var contract in _deliveryContracts)
++            {
++                if (contract.Buyer == actor) money += _economy.Accounts[contract.EscrowAccount.Value].Balance;
++                if (contract.Supplier == actor) money += _economy.Accounts[contract.BondAccount.Value].Balance;
++            }
++
++            long stock = 0;
++            foreach (var inventory in _economy.Inventories.Values)
++            {
++                if (inventory.Owner != actor.Value) continue;
++                long onHand = 0, overflow = 0;
++                foreach (var pair in inventory.Stock) onHand += pair.Value * Price(pair.Key);
++                foreach (var lot in inventory.Overflow.Values) overflow += lot.Quantity * Price(lot.ItemId);
++                stock += onHand + overflow;
++            }
++            stock += ServiceCargoAsset(actor.Value, prices);
++
++            long wip = 0, storage = 0, installations = 0;
++            foreach (var unit in ProductionUnits())
++                if (unit.Definition.OwnerId == actor.Value && unit.Batch is { } batch)
++                    wip += Materials(batch.Inputs.AsSpan());
++            foreach (var project in _storageConstruction.Values)
++                if (project.Owner == actor.Value) storage += project.PaidMinor + Materials(project.Materials);
++            wip += storage;
++            foreach (var project in _workshopInstallations.Values)
++                if (_enterprises[project.Enterprise.Value].Definition.OwnerId == actor.Value)
++                    installations += project.PriceMinor + Materials(project.Materials.AsSpan());
++            wip += installations;
++
++            long land = 0, resources = 0;
++            foreach (var plot in _plots.Values)
++                if (plot.Owner == actor.Value) land += plot.Definition.PriceMinor;
++            foreach (var resource in _resources.Values)
++                if (resource.Owner == actor.Value) resources += resource.Rules.PurchasePriceMinor;
++            land += resources;
++
++            long buildings = 0, workshops = 0;
++            foreach (var building in _buildings.Values)
++            {
++                if (building.Owner != actor.Value || Demolished(building.Id)) continue;
++                long value = 0;
++                foreach (var stage in building.Type.Levels)
++                    if (stage.Level <= building.Level) value += stage.PriceMinor + Materials(stage.Materials);
++                buildings += value;
++            }
++            foreach (var unit in _additionalWorkshops.Values)
++            {
++                if (unit.Definition.OwnerId != actor.Value) continue;
++                long parent = ProductionParent(unit.Definition.Id);
++                if (Demolished(parent)) continue;
++                var outfit = _buildings[parent].Type.WorkshopOutfit!;
++                workshops += outfit.PriceMinor + Materials(outfit.Materials.AsSpan());
++            }
++            buildings += workshops;
++
++            long equipment = 0, vehicles = 0;
++            foreach (var machine in _equipment.Values)
++            {
++                if (machine.Owner != actor.Value || MobileMachine(machine.Id)) continue;
++                long value = 0;
++                foreach (var stage in machine.Type.Levels)
++                    if (stage.Level <= machine.Level) value += stage.PriceMinor;
++                equipment += value;
++            }
++            foreach (var logistics in _logistics.Values)
++                if (logistics.Owner == actor.Value && logistics.VehicleId == 0)
++                    equipment = equipment + Logistics.PurchasePriceMinor + (logistics.Level > 1 && Logistics.Upgrade is { } upgrade
++                        ? upgrade.PriceMinor + Materials(upgrade.Materials.AsSpan()) : 0);
++            if (_handcarts.ContainsKey(actor.Value)) equipment += EconomyRules.EnterpriseSupply!.CartPriceMinor;
++            foreach (var vehicle in _vehicles.Values)
++                if (vehicle.Owner == actor) vehicles += Model(vehicle.ModelId).PriceMinor + VehicleKitInvestment(vehicle.Id, prices);
++            equipment += vehicles;
++
++            long platforms = 0;
++            foreach (var platform in _platforms.Values)
++            {
++                if (platform.Group.Owner != actor.Value || Demolished(platform.Building)) continue;
++                long value = 0;
++                foreach (var stage in Fleet!.Platforms)
++                    if (stage.Level <= platform.Level || platform.Installation?.Level == stage.Level)
++                        value += stage.PriceMinor + Materials(stage.Materials.AsSpan());
++                platforms += value;
++            }
++            buildings += platforms;
++            buildings += RoadCapital(actor, prices);
++            return new(money + BillingReceivable(actor.Value), stock, wip, land, buildings, equipment, BillingDebt(actor.Value));
+@@ -84,22 +176,0 @@ public sealed partial class SimulationEngine
+-        long stock = _economy.Inventories.Values.Where(i => i.Owner == actor.Value)
+-            .Sum(i => checked(i.Stock.Sum(s => checked(s.Value * Price(s.Key)))+i.Overflow.Values.Sum(l=>checked(l.Quantity*Price(l.ItemId)))));
+-        stock=checked(stock+ServiceCargoAsset(actor.Value, prices));
+-        long wip = ProductionUnits().Where(e => e.Definition.OwnerId == actor.Value && e.Batch is not null)
+-            .Sum(e => e.Batch!.Inputs.Sum(i=>checked(i.Quantity*Price(i.ItemId))));
+-        wip=checked(wip+_storageConstruction.Values.Where(c=>c.Owner==actor.Value).Sum(c=>checked(c.PaidMinor+c.Materials.Sum(m=>checked(m.Quantity*Price(m.ItemId))))));
+-        wip=checked(wip+_workshopInstallations.Values.Where(w=>_enterprises[w.Enterprise.Value].Definition.OwnerId==actor.Value).Sum(w=>checked(w.PriceMinor+w.Materials.Sum(m=>checked(m.Quantity*Price(m.ItemId))))));
+-        long land = checked(_plots.Values.Where(p => p.Owner == actor.Value).Sum(p => p.Definition.PriceMinor) + _resources.Values.Where(r=>r.Owner==actor.Value).Sum(r=>r.Rules.PurchasePriceMinor));
+-        long buildings = _buildings.Values.Where(b => b.Owner == actor.Value&&!Demolished(b.Id)).Sum(b => b.Type.Levels.Where(l => l.Level <= b.Level)
+-            .Sum(l => checked(l.PriceMinor + l.Materials.Sum(m => checked(m.Quantity * Price(m.ItemId))))));
+-        buildings=checked(buildings+_additionalWorkshops.Values.Where(e=>e.Definition.OwnerId==actor.Value&&!Demolished(ProductionParent(e.Definition.Id))).Sum(e=>{var o=_buildings[ProductionParent(e.Definition.Id)].Type.WorkshopOutfit!;return checked(o.PriceMinor+o.Materials.Sum(m=>checked(m.Quantity*Price(m.ItemId))));}));
+-        long equipment = _equipment.Values.Where(e => e.Owner == actor.Value && !MobileMachine(e.Id))
+-            .Sum(e => e.Type.Levels.Where(l => l.Level <= e.Level).Sum(l => l.PriceMinor));
+-        foreach (var logistics in _logistics.Values.Where(l => l.Owner == actor.Value && l.VehicleId==0))
+-            equipment = checked(equipment + Logistics.PurchasePriceMinor + (logistics.Level > 1 && Logistics.Upgrade is { } upgrade
+-                ? checked(upgrade.PriceMinor + upgrade.Materials.Sum(m => checked(m.Quantity * Price(m.ItemId)))) : 0));
+-        if (_handcarts.ContainsKey(actor.Value)) equipment = checked(equipment + EconomyRules.EnterpriseSupply!.CartPriceMinor);
+-        equipment=checked(equipment+_vehicles.Values.Where(v=>v.Owner==actor).Sum(v=>Model(v.ModelId).PriceMinor+VehicleKitInvestment(v.Id, prices)));
+-        buildings=checked(buildings+_platforms.Values.Where(p=>p.Group.Owner==actor.Value&&!Demolished(p.Building)).Sum(p=>Fleet!.Platforms.Where(u=>u.Level<=p.Level||p.Installation?.Level==u.Level).Sum(u=>checked(u.PriceMinor+u.Materials.Sum(m=>m.Quantity*Price(m.ItemId))))));
+-        // Current contracts are fully funded. Unrecognised promises and contingent fines are not debt/assets.
+-        buildings=checked(buildings+RoadCapital(actor, prices));
+-        return new(checked(money+BillingReceivable(actor.Value)), stock, wip, land, buildings, equipment, BillingDebt(actor.Value));

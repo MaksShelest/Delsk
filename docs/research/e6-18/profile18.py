@@ -125,7 +125,7 @@ def collect(root, names):
         assert cost['exit'] == 0 and summary['status'] == 'succeeded' and summary['tick'] == 8500
         assert str(progress['seed']) == '42' and not progress['perTickHashes']
         start = progress['startTick']
-        assert start == (6500 if name == 'restored' else 0)
+        assert start == (6500 if name in ('restored','capital') else 0)
         state = read('run/final-state')
         offers = state['capitalOffers']
         costs.append(dict(world=name, revision=cost['revision'], start=start, end=summary['tick'],
@@ -161,7 +161,7 @@ def collect(root, names):
     for name in names[1:]:
         subprocess.run([sys.executable, HERE.parent/'e6-10'/'compare.py', root/'base', root/name,
                         DATA/('perf-'+name+'.csv')],check=True)
-    save('perf-windows.csv',[row for name in names if name != 'restored'
+    save('perf-windows.csv',[row for name in names if name in ('base','optimized')
                             for row in windows(root/name/'run/performance.jsonl', name)])
     save('perf-runs.csv',costs)
     save('perf-phases.csv',phases)
@@ -170,10 +170,11 @@ def collect(root, names):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('out',type=Path)
+    parser.add_argument('--capital', action='store_true',help='Дополнительная проверка оценки капитала')
     parser.add_argument('--roads', action='store_true',help='Ожидает <world>-road.csv в out')
     parser.add_argument('--traces', action='store_true',help='Ожидает <world>-<stage>.speedscope.json в out')
     args = parser.parse_args()
-    collect(args.out,['base','optimized','restored'])
+    collect(args.out,['base','optimized','restored']+(['capital'] if args.capital else []))
     if args.roads:
         roads(args.out)
     if args.traces:
