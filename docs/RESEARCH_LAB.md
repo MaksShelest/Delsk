@@ -2,6 +2,8 @@
 
 ## E6.17 · Локальные модели и V18
 
+[Результаты пилота](research/e6-17/RESULTS.md) и [разбор переговоров и платежей](research/e6-17/ECONOMY.md).
+
 На Windows 11 нужны Python 3 с поддержкой синтаксиса 3.10, Git и .NET SDK 10.0.401 из `global.json`. Из корня репозитория запустите в PowerShell
 
 ```powershell
