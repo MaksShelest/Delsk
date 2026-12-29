@@ -24,7 +24,7 @@ public class CityMovementTests
     {
         long Travel(decimal speed)
         {
-            var s=new GameSession(new(Route(speed)));
+            var s=new GameSession(new(Route(speed)),researchMode:speed==1.20m ? ResearchMode.Fast : ResearchMode.Scientific);
             long actor=mode is "foot" or "trakt_d1"?1:2;
             Cell start=new(6,1),end=new(126,1);
             if(mode=="foot")I1Fixture.Move(s,start,actor);
@@ -48,6 +48,7 @@ public class CityMovementTests
         long original=Travel(1);
         Assert.Equal(mode is "vector200" or "sputnik20"?54:160,original);
         Assert.Equal(mode is "vector200" or "sputnik20"?49:146,Travel(1.10m));
+        Assert.Equal(mode is "vector200" or "sputnik20"?45:134,Travel(1.20m));
     }
 
     [Fact]
@@ -59,7 +60,7 @@ public class CityMovementTests
                 new(3,Seed:42,StartingIndustry:"woodworking",MovementSpeedMultiplier:speed),
                 vnextBalance:MapDesignTests.Balance()).Scenario;
             world=world with{Participants=[..world.Participants.Select((p,n)=>p with{CashMinor=2_000_000,Position=new(100+n,6)})]};
-            var s=new GameSession(new(world));
+            var s=new GameSession(new(world),researchMode:speed==1.20m ? ResearchMode.Fast : ResearchMode.Scientific);
             var engine=s.Engine;
             I1Fixture.Move(s,engine.FleetOf(new(1))!.Dealer);
             I1Fixture.Step(s,new(ActionKind.BuyHandcart));
@@ -75,6 +76,7 @@ public class CityMovementTests
         }
         Assert.Equal(134,Travel(1));
         Assert.Equal(122,Travel(1.1m));
+        Assert.Equal(112,Travel(1.2m));
     }
 
     [Fact]
@@ -93,7 +95,10 @@ public class CityMovementTests
             Assert.Equal(60,order.Quote.HandlingTicks);
             return order.Quote.TravelTicks;
         }
-        Assert.True(Deliver(1.10m)<Deliver(1m));
+        long baseline=Deliver(1m);
+        long faster=Deliver(1.10m);
+        Assert.True(faster<baseline);
+        Assert.True(Deliver(1.20m)<faster);
     }
 
     [Fact]

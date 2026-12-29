@@ -92,7 +92,7 @@ public sealed class MaintenanceLotTests
 
     // Ускоряем только расход деталей в опыте. Само снабжение проходит
     // через обычные покупку, резерв, рейс и списание на работавшей линии.
-    private static ScenarioDefinition MaintenanceTrial(int batch,bool reuse=false)
+    private static ScenarioDefinition MaintenanceTrial(int batch,bool reuse=false,bool adaptive=false)
     {
         var profile=DevelopmentEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
         var world=Start(level:1,economy:profile);
@@ -101,8 +101,64 @@ public sealed class MaintenanceLotTests
         var supply=rules.EnterpriseSupply!;
         return world with {Economy=rules with {
             Industry=industrial with { Supply=industrial.Supply! with {ServiceTicks=100} },
-            EnterpriseSupply=supply with {Continuous=supply.Continuous! with {MaintenanceBatch=batch,ReuseOutput=reuse}}
+            EnterpriseSupply=supply with {Continuous=supply.Continuous! with {
+                MaintenanceBatch=batch,ReuseOutput=reuse,AdaptiveMaintenance=adaptive}}
         }};
+    }
+
+    [Fact]
+    public void AdaptiveMaintenanceIsAnIndependentForecastOption()
+    {
+        var standard=new ContinuousSupplyRules {ForecastOrders=true};
+        Assert.DoesNotContain("AdaptiveMaintenance",System.Text.Json.JsonSerializer.Serialize(standard));
+        var adaptive=standard with {AdaptiveMaintenance=true};
+        adaptive.Validate();
+        Assert.Throws<ArgumentException>(()=>(adaptive with {ForecastOrders=false}).Validate());
+        Assert.Throws<ArgumentException>(()=>(adaptive with {MaintenanceBatch=3}).Validate());
+    }
+
+    [Theory]
+    [InlineData(0,100,200,10000,8,1,1)]     // Только обработка на месте.
+    [InlineData(20,100,200,10000,8,1,3)]    // Дальний рейс.
+    [InlineData(20,500,200,10000,8,1,2)]    // Дорогая деталь.
+    [InlineData(20,100,500,10000,8,1,2)]    // Редкая замена.
+    [InlineData(20,100,200,310,8,1,2)]      // С учётом оплаты бригады.
+    [InlineData(20,100,200,209,8,1,0)]
+    [InlineData(20,100,200,10000,1,1,1)]    // Единственная доступная деталь.
+    [InlineData(20,100,200,10000,8,4,4)]    // Оптовый минимум.
+    [InlineData(20,100,200,10000,3,4,0)]
+    public void AdaptiveMaintenancePricesDeliveryAndTiedCash(long road,long price,long interval,long funds,
+        long available,long minimum,long expected)
+    {
+        var quote=SimulationEngine.MaintenanceQuote(price,available,minimum,funds,interval,road,1,10,5,100);
+        Assert.Equal(expected,quote.Count);
+        Assert.Equal(expected==0,quote.Price==decimal.MaxValue);
+    }
+
+    [Fact]
+    public void AdaptiveMaintenanceRequiresSeparateReplacementsAndShipsAnEconomicLot()
+    {
+        var s=new GameSession(new(MaintenanceTrial(0,adaptive:true)),researchMode:ResearchMode.Fast);
+        var plant=Line(s);
+        var order=new EnterpriseMandate(100000,5000,3000,StockMode.Series,Capital:true,
+            RefillShop:false){Planned=true,Target=new("bake_bread",60,20,1800)};
+        Do(s,new(ActionKind.BuyLogistics,Enterprise:plant.Id));
+        Do(s,new(ActionKind.SetSupplyPolicy,Enterprise:plant.Id,Mandate:order));
+        Do(s,new(ActionKind.SetProductionEnabled,Enterprise:plant.Id,Enabled:true));
+        s.AdvanceTo(900);
+        var events=s.Engine.EventsSince(0).Where(x=>x.ActorId?.Value==1 && x.ItemId=="plank").ToArray();
+        var payments=events.Where(x=>x.Type=="ImportPurchased").ToArray();
+        var trips=events.Where(x=>x.Type=="LogisticsTripCompleted").ToArray();
+        var used=events.Where(x=>x.Type=="MaintenanceUsed").ToArray();
+        Write("maintenance-adaptive",new {used=used.Sum(x=>x.Quantity),orders=payments.Select(x=>x.Quantity),
+            loads=trips.Select(x=>x.Quantity),production=Line(s).CompletedBatches,spent=Line(s).Delegation!.SpentMinor});
+        Assert.True(used.Length>=3);
+        Assert.Contains(trips,x=>x.Quantity>1);
+        Assert.Equal(1,payments[0].Quantity);
+        Assert.All(payments.Where(x=>x.Quantity>1),x=>
+            Assert.True(used.Where(y=>y.Tick<=x.Tick).Select(y=>y.Tick).Distinct().Count()>=2));
+        Assert.InRange(Line(s).Delegation!.SpentMinor,1,order.BudgetMinor);
+        ReplayTrial(s);
     }
 
     // Как в Runner fast, команды Core проходят все фазы, а полный хеш

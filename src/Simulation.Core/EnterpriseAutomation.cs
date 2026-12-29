@@ -145,13 +145,15 @@ public sealed partial class SimulationEngine
                     deficit-=Spare(e,policy,source,item);
                     if (deficit<=0) break;
                 }
-                if (deficit<=0 || !PlansSeries(policy) && jobs.Any(j=>j.ItemId==item && j.Destination.Value==e.Input) ||
+                if (deficit<=0 || (!PlansSeries(policy) || ContinuousSupply?.AdaptiveMaintenance==true &&
+                    !ProductionUses(e,item)) && jobs.Any(j=>j.ItemId==item && j.Destination.Value==e.Input) ||
                     e.SupplyPlans.Any(p=>p.ItemId==item) || !rules.DelegatePurchases) continue;
                 if (policy.Planned)
                 {
                     long target=PlansSeries(policy) ? deficit : PurchaseLimit(e,owner,item,!ForecastSupply && policy.Stock==StockMode.Series);
                     if (ContinuousSupply?.ForecastOrders==true && !ProductionUses(e,item))
-                        target=ContinuousSupply.MaintenanceBatch>0 ? deficit : Math.Min(1,target);
+                        target=ContinuousSupply.MaintenanceBatch>0 || MaintenanceOutlook(e,item,policy).Units>1
+                            ? deficit : Math.Min(1,target);
                     if (target<=0 || jobs.Count>=60 || _economy.Inventories[owner.Inventory].Free(item)>0)
                     {reason="SupplyCovered";continue;}
                     deficit=Math.Min(deficit,target);
@@ -220,7 +222,9 @@ public sealed partial class SimulationEngine
         if (Parts.Contains(item))
         {
             // Соседний делегат не должен тут же вывезти заказанный запас обратно.
-            int batch=ContinuousSupply?.MaintenanceBatch??0;
+            long batch=ContinuousSupply?.MaintenanceBatch??0;
+            if (ContinuousSupply?.AdaptiveMaintenance==true && donor.Delegation is {} work)
+                batch=MaintenanceOutlook(donor,item,work.Policy).Units;
             bool protectedStock=batch>0 && donor.Delegation?.Policy is {Paused:false,Maintenance:true} &&
                 ServiceUnits(Array.IndexOf(Parts,item),_buildings[donor.Definition.Id].Level)>0;
             keep+=protectedStock ? batch : 1;
@@ -288,6 +292,10 @@ public sealed partial class SimulationEngine
         if (ContinuousSupply is {MaintenanceBatch:>0} settings && missing>=0 &&
             (service.Used[index]>0 || service.Meter[index]>=period))
             missing+=settings.MaintenanceBatch-1;
+        // Адаптивная партия меняет размер нужного рейса, но не вызывает
+        // новый, когда на месте и в пути уже есть следующая замена.
+        if (missing>0 && ContinuousSupply?.AdaptiveMaintenance==true)
+            missing+=MaintenanceOutlook(e,item,policy).Units-1;
         // В P4 делегат покрывает долг и одну следующую замену. Скорость
         // последнего рабочего тика не переносится на весь горизонт ремонта.
         if (ContinuousSupply?.ForecastOrders!=true && (ForecastSupply || policy.Stock==StockMode.Series && missing>0))
@@ -327,7 +335,8 @@ public sealed partial class SimulationEngine
         var ask=Content!.Imports.FirstOrDefault(i=>i.ItemId==item);
         long price=ask==null ? long.MaxValue : ImportPrice(ask,Tick);
         long ceiling=Math.Min(policy.CeilingMinor,ask==null ? policy.CeilingMinor : price*Living!.BufferPercent/100);
-        (decimal Price,long Count) Quote(long unit,long available,Cell from)
+        long interval=quantity>1 ? MaintenanceOutlook(e,item,policy).Interval : 0;
+        (decimal Price,long Count) Quote(long unit,long available,Cell from,long minimum)
         {
             if (!policy.Planned)
                 return (unit+2m*Manhattan(from,e.Definition.Position)*Logistics.WageMinor/Math.Max(1,Math.Min(available,quantity)),Math.Min(available,quantity));
@@ -347,6 +356,14 @@ public sealed partial class SimulationEngine
                     long Leg(Cell a, Cell b) => FreightTravelTicks(line,line.VehicleId==0 ?
                         _map.FindPath(a,b):ServicePath(a,b,line.VehicleId,verified:routes),routes);
                     long road=Leg(home,from)+Leg(from,dest)+Leg(dest,home);
+                    if (interval>0)
+                    {
+                        var option=MaintenanceQuote(unit,n,minimum,funds,interval,road,_items[item].UnitVolume,
+                            MinimumFreightHandling(line),checked(line.CrewCapacity*(line.Group.PendingWage??line.Group.Wage)),
+                            WageFactor);
+                        if (option.Price<bestCost) (bestCost,count)=option;
+                        continue;
+                    }
                     if (PlansSeries(policy))
                     {
                         // Резервируем плату за оба плеча до выбора числа единиц.
@@ -369,15 +386,15 @@ public sealed partial class SimulationEngine
             return (bestCost,count);
         }
         // Каждый вариант оценивается по одной и той же доступной машине, партии и зарплате.
-        var quotes=new Dictionary<(long Price,long Available,Cell From),(decimal Price,long Count)>();
-        (decimal Price,long Count) Price(long unit,long available,Cell from)
+        var quotes=new Dictionary<(long Price,long Available,Cell From,long Minimum),(decimal Price,long Count)>();
+        (decimal Price,long Count) Price(long unit,long available,Cell from,long minimum=1)
         {
-            var key=(unit,available,from);
-            if (!quotes.TryGetValue(key,out var result)) quotes[key]=result=Quote(unit,available,from);
+            var key=(unit,available,from,minimum);
+            if (!quotes.TryGetValue(key,out var result)) quotes[key]=result=Quote(unit,available,from,minimum);
             return result;
         }
-        decimal Delivered(long unit,long available,Cell from) => Price(unit,available,from).Price;
-        long Load(long units,long unit,Cell from) => policy.Planned ? Price(unit,units,from).Count : units;
+        decimal Delivered(long unit,long available,Cell from,long minimum=1) => Price(unit,available,from,minimum).Price;
+        long Load(long units,long unit,Cell from,long minimum=1) => policy.Planned ? Price(unit,units,from,minimum).Count : units;
         var best=policy.Local ? _shelves.Values.Where(s=>s.Open && s.Item==item && s.Price<=ceiling)
             .Select(s=>ListingFor(s,owner.Id)).Where(x=>x.CanOrder>0 && Delivered(x.Shelf.Price,x.CanOrder,x.Position)<decimal.MaxValue && (policy.Supplier==0 || x.Seller==policy.Supplier))
             .OrderBy(x=>Delivered(x.Shelf.Price,x.CanOrder,x.Position))
@@ -390,10 +407,11 @@ public sealed partial class SimulationEngine
             var deal=_wholesale.Values.Where(w=>w.Item==item && w.Seller!=owner.Id &&
                     (w.Buyer==owner.Id || w.Buyer==0) && w.Price<=ceiling &&
                     (policy.Supplier==0 || policy.Supplier==w.Seller))
-                .Select(w=>(Order:w,Qty:Load(Math.Min(AvailableLot(w),Math.Min(quantity,funds/w.Price)),w.Price,w.Position)))
+                .Select(w=>(Order:w,Qty:Load(Math.Min(AvailableLot(w),Math.Min(quantity,funds/w.Price)),w.Price,w.Position,
+                    interval>0 ? Math.Min(w.Minimum,w.Remaining) : 1)))
                 .Where(x=>x.Qty>0 && x.Qty>=Math.Min(x.Order.Minimum,x.Order.Remaining) &&
-                    Delivered(x.Order.Price,x.Qty,x.Order.Position)<=Math.Min(local,imported))
-                .OrderBy(x=>Delivered(x.Order.Price,x.Qty,x.Order.Position)).ThenBy(x=>x.Order.Id).FirstOrDefault();
+                    Delivered(x.Order.Price,x.Qty,x.Order.Position,interval>0 ? x.Qty : 1)<=Math.Min(local,imported))
+                .OrderBy(x=>Delivered(x.Order.Price,x.Qty,x.Order.Position,interval>0 ? x.Qty : 1)).ThenBy(x=>x.Order.Id).FirstOrDefault();
             if (deal.Order is {} order)
                 return (PayAndHold(order,owner.Id,deal.Qty,work.Command),deal.Qty*order.Price);
         }
