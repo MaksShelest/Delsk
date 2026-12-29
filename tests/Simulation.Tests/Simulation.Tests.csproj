@@ -2,6 +2,7 @@
   <ItemGroup><Compile Include="../../src/Research.Runner/ActiveClock.cs" Link="ActiveClock.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../src/Research.Runner/OwnerHaul.cs" Link="OwnerHaul.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../src/Research.Runner/MeasuredCycle.cs" Link="MeasuredCycle.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../src/Research.Runner/InputTransit.cs" Link="InputTransit.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../src/Research.Runner/HiringHoldout.cs" Link="HiringHoldout.cs" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="../../scenarios/vnext/compact-valley.json" LogicalName="Fixture.compact-valley.json" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Fixtures/*.json.gz" LogicalName="Fixture.%(Filename)%(Extension)" /></ItemGroup>

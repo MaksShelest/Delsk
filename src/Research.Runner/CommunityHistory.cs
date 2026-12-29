@@ -6,7 +6,9 @@ internal sealed record SupplySample(long Actor,string Item,long Quantity,long Fu
     long MinimumPrice,string Constraint,long Waiting,long Vehicles);
 internal sealed record InputSample(long Tick,long Actor,long Enterprise,string Item,long Input,long OutputFreeVolume,
     long Machines,long InTransit,long Waiting,long LocalUnits,long Orderable,long? ImportUnits,long OwnFree,
-    InputContext? Context=null);
+    InputContext? Context=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    long? DirectInTransit=null);
 internal sealed record InputContext(long Required,long InHand,long InVehicle,long Reserved,long Harvestable,
     long InputRoom,bool Busy,int IdleVehicles,long Demand,long Price,long Funds);
 internal sealed record PaymentSample(long Start,long End,string From,string To,string Reason,long Minor,int Entries);
@@ -55,11 +57,14 @@ internal sealed class CommunityHistory
                 var output=world.Inventories.First(i=>i.Id==e.OutputId);
                 foreach(var item in items.SelectMany(id=>_recipes[id].Ingredients).Select(i=>i.ItemId).Append("box").Distinct())
                 {
-                    long delivery=world.Logistics.Where(l=>l.OwnerId==actor.Id &&
-                        (l.Trip?.Freight?.Destination==e.InputId && l.Trip.ItemId==item ||
-                        engine.ActiveRoute(l.VehicleId) is {Paused:false} r && r.Plan.Stops.Skip(r.Stop)
-                        .Any(s=>s.Actions.Any(a=>!a.Load && a.Inventory==e.InputId.Value && a.Item==item))))
-                        .Sum(l=>Free(l.CargoInventory,item));
+                    long direct=0, planned=0;
+                    foreach (var l in world.Logistics)
+                    {
+                        if (l.OwnerId!=actor.Id) continue;
+                        if (l.Trip is {} trip) direct+=InputTransit.Direct(trip,e.InputId,item);
+                        else if (engine.ActiveRoute(l.VehicleId) is {} route)
+                            planned+=InputTransit.Planned(route,e.InputId,item,Free(l.CargoInventory,item));
+                    }
                     var listings=view.Offers.Where(x=>x.Seller!=actor.Id.Value && x.Shelf.Item==item).ToArray();
                     long pickup=content?.Pickup is { } id ? Free(id,item) : 0;
                     var input=world.Inventories.First(i=>i.Id==e.InputId);
@@ -77,12 +82,12 @@ internal sealed class CommunityHistory
                         world.Accounts.Single(a=>a.Id==actor.AccountId).AvailableMinor);
                     Inputs.Add(new(world.Tick,actor.Id.Value,e.Id.Value,item,Free(e.InputId,item),
                         output.Capacity-output.OccupiedVolume-output.ReservedCapacity,
-                        world.Equipment.Where(x=>x.OwnerId==actor.Id).Sum(x=>Free(x.StorageId,item)),delivery,
+                        world.Equipment.Where(x=>x.OwnerId==actor.Id).Sum(x=>Free(x.StorageId,item)),direct+planned,
                         pickup+view.Waiting.Where(x=>x.Buyer==actor.Id.Value&&x.Item==item).Sum(x=>x.Remaining),
                         listings.Sum(x=>x.Units),listings.Sum(x=>x.CanOrder),
                         content?.Imports.FirstOrDefault(x=>x.ItemId==item)?.Remaining,
                         world.Inventories.Where(i=>i.OwnerId==actor.Id).SelectMany(i=>i.Stock)
-                            .Where(x=>x.ItemId==item).Sum(x=>x.Quantity-x.Reserved),context));
+                            .Where(x=>x.ItemId==item).Sum(x=>x.Quantity-x.Reserved),context,direct));
                 }
             }
             foreach(var need in view.Demand.Where(d=>d.Buyer==actor.Id.Value))

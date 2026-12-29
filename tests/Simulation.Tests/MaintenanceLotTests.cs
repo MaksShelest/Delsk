@@ -8,6 +8,38 @@ namespace Simulation.Tests;
 
 public sealed class MaintenanceLotTests
 {
+    [Fact]
+    public void InputTransitCountsReservedCargoForOneRecipientAndExcludesReturns()
+    {
+        var freight=new FreightState(new(10),new(20),[],[],[],[],[],Loaded:7);
+        var trip=new LogisticsTripView(1,0,"milk",10,"Loading",1,2,12,24,
+            new(1,2),[],0,0,1,24,3,"s","r","w"){Freight=freight};
+        Assert.Equal(7,InputTransit.Direct(trip,new(20),"milk"));
+        Assert.Equal(0,InputTransit.Direct(trip,new(30),"milk"));
+        Assert.Equal(0,InputTransit.Direct(trip,new(20),"cheese"));
+        Assert.Equal(7,InputTransit.Direct(trip with { State="ReturningInput" },new(20),"milk"));
+        Assert.Equal(4,InputTransit.Direct(trip with { State="Unloading",Freight=freight with {Received=3} },
+            new(20),"milk"));
+        Assert.Equal(0,InputTransit.Direct(trip with { State="ReturningCargo" },new(20),"milk"));
+        Assert.Equal(0,InputTransit.Direct(trip with { State="UnloadingReturn" },new(20),"milk"));
+    }
+
+    [Fact]
+    public void InputTransitSharesOnlyCurrentCargoAcrossRemainingStops()
+    {
+        var plan=new Itinerary("Снабжение",[
+            new([new(10,"milk",true,10)]),
+            new([new(19,"milk",false,2),new(20,"milk",false,5)]),
+            new([new(30,"milk",false)])]);
+        var route=new RouteRun(3,1,2,plan,Stop:1,Operation:1,Goal:5,Handled:2);
+        Assert.Equal(0,InputTransit.Planned(route,new(19),"milk",6));
+        Assert.Equal(3,InputTransit.Planned(route,new(20),"milk",6));
+        Assert.Equal(3,InputTransit.Planned(route,new(30),"milk",6));
+        Assert.Equal(0,InputTransit.Planned(route,new(30),"milk",2));
+        Assert.Equal(0,InputTransit.Planned(route with { Paused=true },new(20),"milk",6));
+        Assert.Equal(0,InputTransit.Planned(route with { Homing=true },new(20),"milk",6));
+    }
+
     [Theory]
     [InlineData(true,"completed")]
     [InlineData(false,"interrupted")]
