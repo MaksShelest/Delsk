@@ -37,6 +37,7 @@ def main():
     p.add_argument('--policy',choices=['V18','V19'],default='V18')
     p.add_argument('--economy',choices=['21','22'],default='21')
     p.add_argument('--speed',type=float,default=1)
+    p.add_argument('--host-profile',choices=['true','false'],default='false')
     p.add_argument('--fixed',action='store_true')
     p.add_argument('--journal',choices=['strategic','off'],default='off')
     p.add_argument('--plan',type=Path,help='Только создать план лаборатории')

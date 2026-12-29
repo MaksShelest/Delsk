@@ -7,10 +7,17 @@ public sealed record ContinuousSupplyRules(int TargetBatches = 0, int ReviewTick
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool ForecastOrders {get;init;}
 
+    // Ноль сохраняет прежнюю закупку деталей по одной даже при долге.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int MaintenanceBatch {get;init;}
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ReuseOutput { get; init; }
+
     internal void Validate(bool flexible=false)
     {
         if (TargetBatches<0 || !flexible && TargetBatches>12 || ReviewTicks is < 1 or > 240 || SafetyBatches is < 0 or > 4 ||
-            DispatchLoadPercent is < 0 or > 100)
+            DispatchLoadPercent is < 0 or > 100 || MaintenanceBatch is <0 or >12 || MaintenanceBatch>0 && !ForecastOrders)
             throw new ArgumentException("Invalid continuous supply rules");
     }
 }

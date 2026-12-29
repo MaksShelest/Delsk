@@ -40,8 +40,8 @@ internal static class AutonomousRun
             {
                 if (config.ResearchActors?.Any(a => a.ActorId == n.ActorId && a.Template == "Medium+LLM") == true)
                     throw new ArgumentException("Hybrid V1 requires the classic controller");
-                if (generation=="V18" && scenario.EconomyProfileId!=DevelopmentEconomy.ProfileId)
-                    throw new ArgumentException("Для V18 выберите экономику 1.21");
+                if (generation=="V18" && scenario.EconomyProfileId is not (DevelopmentEconomy.ProfileId or SupplyBufferEconomy.ProfileId))
+                    throw new ArgumentException("Для V18 выберите экономику 1.21 или 1.22");
                 if (generation=="V17" && scenario.EconomyProfileId!=StableCityEconomy.ProfileId)
                     throw new ArgumentException("Для V17 выберите экономику 1.20");
                 if (generation=="V16" && scenario.Economy?.Workshops?.IndustrialPace!=5)
