@@ -53,9 +53,10 @@ for (int legs = 0; legs <= 60; legs++)
 {
     if (legs > 0) Move(new(legs % 2 == 0 ? 6 : 16, 1));
     if (legs is not (0 or 20 or 60)) continue;
-    int count = session.Engine.InspectBilling()!.Invoices.Length;
-    if (session.Engine.AccountOf(owner).DebtMinor != 0) throw new InvalidOperationException("Unpaid");
     session.AdvanceTo(session.Engine.Tick + 100);
+    var account = session.Engine.AccountOf(owner);
+    int count = account.InvoiceCount;
+    if (account.DebtMinor != 0) throw new InvalidOperationException("Unpaid");
     long start = session.Engine.Tick;
     validation = billingBytes = 0;
     var cpu = process.TotalProcessorTime;
@@ -65,7 +66,7 @@ for (int legs = 0; legs <= 60; legs++)
     {
         session.Step();
         if (session.Engine.AccountOf(owner).InvoiceCount != count)
-            throw new InvalidOperationException("History changed");
+            throw new InvalidOperationException($"History changed at tick {session.Engine.Tick}, expected {count} invoices");
     }
     clock.Stop();
     long delta = GC.GetAllocatedBytesForCurrentThread() - allocated;

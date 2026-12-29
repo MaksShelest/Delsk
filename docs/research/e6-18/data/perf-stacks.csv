@@ -1,0 +1,5 @@
+world,stage,durationMs,ObserveControllers,Decide,RecordTurn,ValidateInvariants,ValidateBilling,PersonalTicks,VehiclePath,FindPath,FindOriented,CapitalOf,RoadCapital,LogisticsPlan,SessionMeasurements.End
+base,early,32102.14,33.91,16.29,12.71,12.4,0.01,9.0,0.46,8.58,0.38,8.34,3.08,2.17,14.55
+base,warm,20163.74,27.41,21.08,12.73,12.21,0.52,8.59,4.24,8.18,5.06,6.47,1.35,7.68,8.01
+optimized,early,32107.61,38.79,4.58,14.91,17.18,0.0,0.96,0.04,1.64,0.04,5.65,0.98,4.25,17.48
+optimized,warm,20289.27,27.08,13.42,15.65,12.26,0.08,0.46,7.23,1.19,8.92,6.36,0.2,7.5,8.81

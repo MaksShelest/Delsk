@@ -1,6 +1,8 @@
 """Проверка парного опыта и сводка счётчиков хоста для E6.18."""
 import argparse
 import csv
+import hashlib
+import zipfile
 import json
 from pathlib import Path
 import subprocess
@@ -18,6 +20,7 @@ PHASES = ['core-step', 'step-7', 'invariant-ValidateBilling', 'observations', 'p
 
 
 def save(file, rows):
+    DATA.mkdir(exist_ok=True)
     with (DATA/file).open('w', newline='', encoding='utf-8') as stream:
         writer = csv.DictWriter(stream, fieldnames=rows[0].keys(), lineterminator='\n')
         writer.writeheader()
@@ -60,7 +63,7 @@ def windows(file, name):
     keep = (2000,3000,7000,8000)
     for line in file.open():
         row = json.loads(line)
-        if row['tick'] in keep:
+        if row['tick'] in keep and row['scale']['tick'] == row['tick'] and row['status']=='running':
             snapshots[row['tick']] = row
     for start in keep[::2]:
         a,b = snapshots[start], snapshots[start+1000]
@@ -72,6 +75,42 @@ def windows(file, name):
                    alloc=b['allocatedBytes']-a['allocatedBytes'],
                    **{k:delta(k) for k in ('core-step','observations','policy','history-record',
                        'economy-observation','invariant-ValidateBilling','invariant-ValidateLogisticsInvariants')})
+
+
+def checkpoint(folder):
+    """Проверяем файлы на диске и распакованные записи без меток ZIP."""
+    manifest = folder / 'recovery.json'
+    parts = sorted((folder / 'recovery.json.parts').iterdir())
+    assert parts
+    digest = hashlib.sha256()
+    for part in parts:
+        digest.update(part.name.encode())
+        digest.update(hashlib.sha256(part.read_bytes()).digest())
+    with zipfile.ZipFile(folder/'recovery.json.decisions-t6500.zip') as archive:
+        journal = hashlib.sha256()
+        for member in sorted(archive.namelist()):
+            journal.update(member.encode())
+            journal.update(hashlib.sha256(archive.read(member)).digest())
+    return dict(tick=6500, state=json.loads((folder/'motion-6500.json').read_bytes())['stateHash'],
+                envelope=hashlib.sha256(manifest.read_bytes()).hexdigest(),
+                parts=len(parts), partsHash=digest.hexdigest(),
+                diagnostics=hashlib.sha256((folder/'recovery.json.economy-t6500.json').read_bytes()).hexdigest(),
+                journal=journal.hexdigest())
+
+
+def roads(root):
+    """Сверяем парную нагрузку, историю счетов и состояние каждого отрезка."""
+    rows = []
+    for name in ('base','optimized'):
+        with (root/f'{name}-road.csv').open() as stream:
+            sample = list(csv.DictReader(stream))
+        assert [int(r['legs']) for r in sample] == [0,20,60]
+        assert all(r['run']==name and int(r['to'])-int(r['from'])==500 for r in sample)
+        assert all(int(x['invoices']) < int(y['invoices']) for x,y in zip(sample,sample[1:]))
+        rows.extend(sample)
+    for left,right in zip(rows[:3],rows[3:]):
+        assert all(left[key]==right[key] for key in ('legs','invoices','from','to','hash'))
+    save('perf-roads.csv',rows)
 
 
 def collect(root, names):
@@ -87,8 +126,15 @@ def collect(root, names):
         assert str(progress['seed']) == '42' and not progress['perTickHashes']
         start = progress['startTick']
         assert start == (6500 if name == 'restored' else 0)
+        state = read('run/final-state')
+        offers = state['capitalOffers']
         costs.append(dict(world=name, revision=cost['revision'], start=start, end=summary['tick'],
                           invoices=len(read('run/billing')['invoices']),
+                          offers=len(offers), expired=sum(o['expiresAtTick'] is not None and
+                              o['expiresAtTick'] < summary['tick'] for o in offers),
+                          exhausted=sum(o['remainingQuantity']==0 for o in offers),
+                          **{k:len(state[k]) for k in ('settlements','marketOffers','marketBids',
+                                                     'marketAllocations','deliveryContracts')},
                           **{k:progress['scale'][k] for k in ('events','turns','postings','commands')},
                           cpu=cost['cpu'], wall=cost['seconds'], peakKiB=cost['rssKiB'],
                           allocation=progress['allocatedBytes'], simulation=round(progress['simulationSeconds'],3),
@@ -107,6 +153,9 @@ def collect(root, names):
             phases.append(dict(world=name, phase=phase, calls=row['calls'],
                                seconds=round(row['milliseconds']/1000,4), bytes=row['allocatedBytes']))
     assert len({(row['state'],row['controller']) for row in costs}) == 1
+    checkpoints = {n:checkpoint(root/n) for n in ('base','optimized')}
+    assert checkpoints['base'] == checkpoints['optimized']
+    save('perf-checkpoint.csv',[dict(world=n,**row) for n,row in checkpoints.items()])
     assert len({row['calls'] for row in phases if row['phase']=='invariant-ValidateBilling'
                 and row['world'] in ('base','optimized')}) == 1
     for name in names[1:]:
@@ -121,9 +170,12 @@ def collect(root, names):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('out',type=Path)
+    parser.add_argument('--roads', action='store_true',help='Ожидает <world>-road.csv в out')
     parser.add_argument('--traces', action='store_true',help='Ожидает <world>-<stage>.speedscope.json в out')
     args = parser.parse_args()
     collect(args.out,['base','optimized','restored'])
+    if args.roads:
+        roads(args.out)
     if args.traces:
         save('perf-stacks.csv', [samples(args.out/f'{w}-{s}.speedscope.json',w,s)
                                 for w in ('base','optimized') for s in ('early','warm')])
