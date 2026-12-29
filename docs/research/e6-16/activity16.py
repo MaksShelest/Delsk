@@ -98,6 +98,10 @@ def facts(folder):
             checks[t,a,'KitPayment' if k=='KitSale' else 'CapitalSettlement']-=m
         if k in uses and a:
             goods[a,item][uses[k]]+=q
+            if k in ('ResidentPurchase','DurablePurchase'):
+                goods[a,item]['residentMinor']+=m
+                if end-10000<t<=end:
+                    goods[a,item]['lateResidentMinor']+=m
         if item not in TECH or not a:
             continue
         if k=='ProductionCompleted':
@@ -115,7 +119,7 @@ def facts(folder):
         x['minor']+=m
     assert not any(checks.values()),checks.most_common(3)
     for (a,item),x in sorted(goods.items()):
-        fields='made input service imports bought sold city resident province capital kit held reserved'.split()
+        fields='made input service imports bought sold city resident province capital kit held reserved residentMinor lateResidentMinor'.split()
         yield 'flows',dict(world=world,actor=a,item=item,**{f:x[f] for f in fields})
     for (period,a,item,channel),x in sorted(totals.items()):
         yield 'technology',dict(world=world,start=period,actor=a,item=item,channel=channel,units=x['units'],

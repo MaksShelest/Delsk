@@ -69,6 +69,7 @@ def validate(root):
         assert diary['through']==summary['tick'] and diary['from']==0
         assert diary['controllers']=={str(i):'entrepreneur-v18-development@1' for i in range(1,12)}
         assert read('run/scenario.json')['economyProfileId']=='real-economy-v1-21'
+        assert not read('run/research-modifications.json')
         state=read('run/final-state.json')
         balance(state)
         assert all(0<=a['reservedMinor']<=a['balanceMinor'] for a in state['accounts'])

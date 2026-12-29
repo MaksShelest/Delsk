@@ -38,6 +38,7 @@ if __name__=='__main__':
     if (DATA/'coverage.csv').exists():
         old=list(csv.DictReader((DATA/'coverage.csv').open()))
         rows=[r for r in old if r['world'] not in {x['world'] for x in rows}]+rows
+    rows.sort(key=lambda r: (r['world'],int(r['start']),-int(r['end']),-int(r['bread'])))
     with (DATA/'coverage.csv').open('w',newline='') as f:
         out=csv.DictWriter(f,list(rows[0]),lineterminator='\n')
         out.writeheader()

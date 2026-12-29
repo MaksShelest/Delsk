@@ -1,6 +1,7 @@
 """Дешёвые парные сравнения по проводкам и диагностике C# за (0, end]."""
 from collections import Counter
 import csv
+import gzip
 import json
 from pathlib import Path
 from statistics import median
@@ -9,6 +10,11 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[2]/'scripts'))
 from research_diary_export import CAPEX, GRANTS, SALES
+
+
+def lines(path):
+    with (path.open('rb') if path.exists() else gzip.open(str(path)+'.gz')) as f:
+        yield from f
 
 
 def screen(folder,ends):
@@ -37,7 +43,7 @@ def screen(folder,ends):
                     travel=round(total('ownerTravelTicks')*100/(11*end),2),trips=total('trips'),
                     wagesRoad=total('logisticsMinor')/100)
     results=[]
-    for line in (run/'ledger.jsonl').open('rb'):
+    for line in lines(run/'ledger.jsonl'):
         event=json.loads(line)
         while ends and event['tick']>ends[0]:
             results.append(row(ends.pop(0)))
@@ -67,7 +73,7 @@ def screen(folder,ends):
     results.extend(row(end) for end in ends)
     for r in results:
         r.update(boxes=0,left='',drives=0,chips=0,kits=0)
-    for line in (run/'events.jsonl').open('rb'):
+    for line in lines(run/'events.jsonl'):
         if not (b'"type":"KitCompleted"' in line or b'"type":"KitSale"' in line or
                 b'"type":"CapitalSaleSettled"' in line or
                 b'"type":"ProductionCompleted"' in line and b'"itemId":"box"' in line):

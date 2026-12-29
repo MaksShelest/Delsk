@@ -79,7 +79,7 @@ def combine(root):
     save(DATA,'structure',imports(DATA))
     for table in ('facilities','vehicle-usage','builds','runs','speed','ledger','decisions','discounts',
                   'projects','evaluations','routes','fleet','capital','sites','periods','shortage',
-                  'organisation','signals','dispatch','kits','recovery','technology','flows'):
+                  'organisation','signals','dispatch','kits','recovery','technology','flows','portfolio','products','entries'):
         save(DATA,table,rows(table))
     save(DATA,'b2b-by-pair',rows('b2b-by-pair'))
 

@@ -56,6 +56,8 @@ def reconcile():
         def total(group,k):
             return sum(int(x[k]) for x in group)
         assert total(flows,'made')==total(periods,'units')
+        assert total(flows,'residentMinor')==sum(round(float(x['resident'])*100) for x in periods)
+        assert total(flows,'lateResidentMinor')==round(float(periods[-1]['resident'])*100)
         assert total(flows,'sold')==total(flows,'bought')==total(periods,'b2bUnits')
         assert total(flows,'kit')==total(kits,'units')
         assert sum(float(x['gross']) for x in kits)==sum(float(x['tech']) for x in periods)

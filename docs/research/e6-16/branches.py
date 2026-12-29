@@ -34,5 +34,6 @@ def interval(path):
 
 if __name__=='__main__':
     root=Path(sys.argv[1])
+    save('retail-start',screen(root/'I0',[8000,16000,20000]))
     save('extended101',screen(root/'extended',[20000,30000]))
     save('retail',(interval(root/w) for w in ('N42','I')))
