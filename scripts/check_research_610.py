@@ -29,6 +29,9 @@ def exercise(root, browser, plan_file, policy="V12"):
         assert plan['economy']==('real-economy-v1-21' if policy=='V18' else 'real-economy-v1-20' if policy=='V17' else 'real-economy-v1-19' if policy=='V16' else 'real-economy-v1-18' if policy in ('V14','V15','V15.1') else 'real-economy-v1-17')
         if policy in ('V14','V15','V15.1','V16','V17','V18'):
             assert all(plan['cityTrial'].values())
+            if policy=='V18':
+                expect(page.locator('#generation-summary')).to_contain_text('1.21')
+                expect(page.locator('#generation-summary')).to_contain_text('V14')
             if policy=='V14':
                 assert plan['cityStrategy']=='H'
             else:
