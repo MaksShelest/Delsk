@@ -145,7 +145,9 @@ public sealed partial class SimulationEngine
                     deficit-=Spare(e,policy,source,item);
                     if (deficit<=0) break;
                 }
-                if (deficit<=0 || (!PlansSeries(policy) || ContinuousSupply?.AdaptiveMaintenance==true &&
+                // В первом опыте наличие части заказа мешало докупить остаток
+                // до отправки. Вторая версия сохраняет обычное правило серии.
+                if (deficit<=0 || (!PlansSeries(policy) || ContinuousSupply is {AdaptiveMaintenance:true,AdaptiveMaintenanceV2:false} &&
                     !ProductionUses(e,item)) && jobs.Any(j=>j.ItemId==item && j.Destination.Value==e.Input) ||
                     e.SupplyPlans.Any(p=>p.ItemId==item) || !rules.DelegatePurchases) continue;
                 if (policy.Planned)

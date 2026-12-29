@@ -32,6 +32,8 @@ public sealed class CapacityEconomyTests
     [InlineData("23-income75",75,100,500,false,false)]
     [InlineData("23-consumption",70,200,750,true,false)]
     [InlineData("23-adaptive",65,100,500,false,true)]
+    [InlineData("23-adaptive2",65,100,500,false,true)]
+    [InlineData("23-trade-supply",70,100,500,false,true)]
     public void CapacityProjectionsAreIsolated(string code,int budget,int flour,int service,bool staffing,bool adaptive)
     {
         var original=VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile());
@@ -46,6 +48,7 @@ public sealed class CapacityEconomyTests
         Assert.Equal(basis.World.Rules.Industry!.City!.Policy!.Shares,rules.Industry!.City!.Policy!.Shares);
         Assert.Equal(service,rules.Industry.Supply!.ServiceTicks);
         Assert.Equal(adaptive,rules.EnterpriseSupply!.Continuous!.AdaptiveMaintenance);
+        Assert.Equal(code is "23-adaptive2" or "23-trade-supply",rules.EnterpriseSupply.Continuous.AdaptiveMaintenanceV2);
         Assert.False(rules.EnterpriseSupply.Continuous.ReuseOutput);
         Assert.False(basis.World.Rules.EnterpriseSupply!.Continuous!.AdaptiveMaintenance);
         Assert.Equal(staffing,variant.World.Recipes.Sum(r=>r.RequiredStaff)<basis.World.Recipes.Sum(r=>r.RequiredStaff));

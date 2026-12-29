@@ -92,7 +92,8 @@ public sealed class MaintenanceLotTests
 
     // Ускоряем только расход деталей в опыте. Само снабжение проходит
     // через обычные покупку, резерв, рейс и списание на работавшей линии.
-    private static ScenarioDefinition MaintenanceTrial(int batch,bool reuse=false,bool adaptive=false)
+    private static ScenarioDefinition MaintenanceTrial(int batch,bool reuse=false,bool adaptive=false,
+        bool revised=false,int serviceTicks=100)
     {
         var profile=DevelopmentEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
         var world=Start(level:1,economy:profile);
@@ -100,9 +101,9 @@ public sealed class MaintenanceLotTests
         var industrial=rules.Industry!;
         var supply=rules.EnterpriseSupply!;
         return world with {Economy=rules with {
-            Industry=industrial with { Supply=industrial.Supply! with {ServiceTicks=100} },
+            Industry=industrial with { Supply=industrial.Supply! with {ServiceTicks=serviceTicks} },
             EnterpriseSupply=supply with {Continuous=supply.Continuous! with {
-                MaintenanceBatch=batch,ReuseOutput=reuse,AdaptiveMaintenance=adaptive}}
+                MaintenanceBatch=batch,ReuseOutput=reuse,AdaptiveMaintenance=adaptive,AdaptiveMaintenanceV2=revised}}
         }};
     }
 
@@ -113,8 +114,49 @@ public sealed class MaintenanceLotTests
         Assert.DoesNotContain("AdaptiveMaintenance",System.Text.Json.JsonSerializer.Serialize(standard));
         var adaptive=standard with {AdaptiveMaintenance=true};
         adaptive.Validate();
+        Assert.DoesNotContain("AdaptiveMaintenanceV2",System.Text.Json.JsonSerializer.Serialize(adaptive));
+        (adaptive with {AdaptiveMaintenanceV2=true}).Validate();
+        Assert.Throws<ArgumentException>(()=>(standard with {AdaptiveMaintenanceV2=true}).Validate());
         Assert.Throws<ArgumentException>(()=>(adaptive with {ForecastOrders=false}).Validate());
         Assert.Throws<ArgumentException>(()=>(adaptive with {MaintenanceBatch=3}).Validate());
+    }
+
+    [Fact]
+    public void AdaptiveMaintenanceDoesNotExtrapolateBacklogPaidInSuccessiveTrips()
+    {
+        SimulationEvent[] history=[
+            new(1,7743,4,"MaintenanceUsed",new(2),1283,"steel",1),
+            new(2,7776,4,"MaintenanceUsed",new(2),1283,"steel",1)];
+        Assert.Equal((2L,33L),SimulationEngine.ReplacementDemand(history,7780,2,"steel",0));
+        Assert.Equal((1L,0L),SimulationEngine.ReplacementDemand(history,7780,2,"steel",250));
+        // Восстановившийся ритм снова даёт право на закупку сверх одной.
+        Assert.Equal((2L,250L),SimulationEngine.ReplacementDemand(
+            [..history,new(3,8026,4,"MaintenanceUsed",new(2),1283,"steel",1)],8030,2,"steel",250));
+    }
+
+    [Theory]
+    [InlineData(false,0)]
+    [InlineData(true,1)]
+    public void AdaptiveMaintenanceCanCompleteAnOrderBeforeDispatch(bool revised,int extra)
+    {
+        var s=new GameSession(new(MaintenanceTrial(0,adaptive:true,revised:revised,serviceTicks:1)),
+            researchMode:ResearchMode.Fast);
+        var plant=Line(s);
+        // Один квант за тик на законсервированном предприятии. В t200
+        // нужна одна деталь в счёт долга и ещё одна для следующей замены.
+        s.AdvanceTo(200);
+        Assert.Contains(s.Engine.EventsSince(0),x=>x.Type=="MaintenanceDue" && x.EntityId==plant.Id.Value);
+        Do(s,new(ActionKind.BuyImport,ItemId:"plank",Quantity:1));
+        Do(s,new(ActionKind.BuyLogistics,Enterprise:plant.Id));
+        var order=new EnterpriseMandate(100000,5000,3000,StockMode.Series,Capital:true,
+            Supply:false,RefillShop:false){Planned=true,Target=new("bake_bread",60,20,1800)};
+        Do(s,new(ActionKind.SetSupplyPolicy,Enterprise:plant.Id,Mandate:order));
+        Do(s,new(ActionKind.SetProductionEnabled,Enterprise:plant.Id,Enabled:true));
+        s.AdvanceTo(220);
+        var orders=s.Engine.EventsSince(0).Where(x=>x.ActorId?.Value==1 && x.ItemId=="plank"
+            && x.Type=="ImportPurchased" && x.Tick==220);
+        Assert.Equal(extra,orders.Sum(x=>x.Quantity));
+        ReplayTrial(s);
     }
 
     [Theory]

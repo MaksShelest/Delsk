@@ -7,16 +7,31 @@ public sealed partial class SimulationEngine
     // темп потребления. Удлинение последнего интервала снижает прогноз.
     private (long Units,long Interval) MaintenanceOutlook(EnterpriseState e,string item,EnterpriseMandate policy)
     {
-        if (ContinuousSupply?.AdaptiveMaintenance!=true || !policy.Planned || !policy.Maintenance ||
+        if (ContinuousSupply is not {AdaptiveMaintenance:true} options || !policy.Planned || !policy.Maintenance ||
             policy.Stock==StockMode.Minimal || !Parts.Contains(item) || ProductionUses(e,item))
             return (1,0);
-        var history=EventsOfType("MaintenanceUsed",e.Definition.Id);
+        long minimumGap=0;
+        if (options.AdaptiveMaintenanceV2)
+        {
+            long units=ServiceUnits(Array.IndexOf(Parts,item),_buildings[e.Definition.Id].Level);
+            if (units==0) return (1,0);
+            // Два погашения долга в разные тики могут идти чаще, чем расход
+            // при работе всех линий. Дробный остаток допускает округление вниз.
+            long rate=SupplyRules.ServiceLoad(UnitsFor(e.Definition.Id).Count())*units;
+            minimumGap=SupplyProfile!.ServiceDenominator()/rate;
+        }
+        return ReplacementDemand(EventsOfType("MaintenanceUsed",e.Definition.Id),Tick,e.Definition.OwnerId,item,minimumGap);
+    }
+
+    internal static (long Units,long Interval) ReplacementDemand(IReadOnlyList<SimulationEvent> history,
+        long tick,long owner,string item,long minimumGap)
+    {
         long first=0,last=0,previous=0,count=0;
-        for (int i=history.Count-1;i>=0 && history[i].Tick>Tick-FundingPeriod;i--)
+        for (int i=history.Count-1;i>=0 && history[i].Tick>tick-FundingPeriod;i--)
         {
             var use=history[i];
-            if (use.ItemId!=item || use.ActorId?.Value!=e.Definition.OwnerId) continue;
-            if (use.Quantity!=1) break;
+            if (use.ItemId!=item || use.ActorId?.Value!=owner) continue;
+            if (use.Quantity!=1 || count>0 && first-use.Tick<minimumGap) break;
             if (count==0) last=use.Tick;
             if (count==1) previous=use.Tick;
             first=use.Tick;
@@ -24,7 +39,7 @@ public sealed partial class SimulationEngine
         }
         if (count<2 || previous==last) return (1,0);
         long average=(last-first+count-2)/(count-1);
-        long interval=Math.Max(average,Math.Max(last-previous,Tick-last));
+        long interval=Math.Max(average,Math.Max(last-previous,tick-last));
         long demand=Math.Min(count,FundingPeriod/interval);
         return demand>1 ? (Math.Min(ContinuousSupplyRules.MaximumMaintenanceBatch,demand),interval) : (1,0);
     }
