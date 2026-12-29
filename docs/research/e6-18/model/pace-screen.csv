@@ -21,3 +21,5 @@ code,type,reviews,service,losses,lossesBase,weakLosses,busy24k,shared24k
 23-shift,version,108,750,9,4,87,105,31
 23-noServiceChange,level,144,500,9,4,165,100,1
 23-noServiceChange,version,108,500,9,4,165,105,32
+23-light,level,144,625,9,4,45,118,1
+23-light,version,108,625,9,4,45,105,29

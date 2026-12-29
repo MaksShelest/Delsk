@@ -35,22 +35,24 @@ PROGRAMS = {
 def models(base):
     assert set(FACTORS) == {s['baseRecipe'] for s in base.versions.values()}
     for code in ('21', '125', '150', '175', '200', '250', '300',
-                 '23-even', '23', '23-shift', '23-noServiceChange'):
+                 '23-even', '23', '23-shift', '23-noServiceChange', '23-light'):
         m = deepcopy(base)
-        m.den = 200 * {'23-even':650, '23':750, '23-shift':750}.get(code,500)
+        m.den = 200 * {'23-even':650, '23':750, '23-shift':750, '23-light':625}.get(code,500)
         for key, spec in m.versions.items():
             r, source = m.recipes[key], spec['baseRecipe']
             if code.startswith('23'):
                 pct = FACTORS[source]
-                if code=='23-even' and pct!=100:
-                    pct = 150
+                if code in ('23-even','23-light') and pct!=100:
+                    pct = 150 if code=='23-even' else 125
             else:
                 pct = 100 if code=='21' else int(code)
             ticks = (base.recipes[source]['fullStaffTicks']*pct+50)//100
             r['fullStaffTicks'] = (ticks*(0,100,450,245)[spec['version']]+50)//100
-            if code=='23-shift' and r['requiredStaff']>2:
-                r['requiredStaff'] = max(2,(r['requiredStaff']*80+50)//100)
-                r['minimumStaff'] = (r['requiredStaff']+4)//5
+            if code in ('23-shift','23-light') and r['requiredStaff']>2:
+                staff = 80 if code=='23-shift' else 85
+                r['requiredStaff'] = max(2,(r['requiredStaff']*staff+50)//100)
+                if code=='23-shift':
+                    r['minimumStaff'] = (r['requiredStaff']+4)//5
         yield code,m
 
 
@@ -245,7 +247,7 @@ def study(base,exports):
                            weakLosses=sum(r['weakUnit']>=r['netPrice'] for r in cases),
                            **{name+'24k':sum(0<(r[name+'Return'] or 0)<=24000 for r in subset)
                               for name in ('busy','shared')}))
-        if code in ('21','23','23-shift'):
+        if code in ('21','23','23-shift','23-light'):
             tiers.extend(dict(code=code,**r) for r in cases)
             changes.extend(dict(code=code,**r) for r in deltas)
             practice.extend(experience(m,code))
