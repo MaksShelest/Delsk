@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 namespace Simulation.Core;
 
 /// <summary>Saved, authoritative nominal speeds and distance conversion per economic second.</summary>
@@ -50,8 +51,42 @@ public static class MovementTiming
     public const int LegacySpeedDivisor=80;
     public static long EdgeTimeUnits(int speed,int divisor)=>checked(((long)divisor*TimeUnitsPerTick+speed-1)/speed);
     public static long WholeTicks(long time)=>checked((time+TimeUnitsPerTick-1)/TimeUnitsPerTick);
+    // Только геометрия публичной неизменяемой карты. GridMap сохраняет до 512
+    // направленных пеших путей и отдаёт их копии. Права и объезды машины
+    // пересчитываем для каждого прогноза по текущему наблюдению.
+    private sealed class ForecastMap
+    {
+        public readonly GridMap Grid;
+        public readonly HashSet<Cell> Corridor, Public, Restricted;
+        private sealed record Surfaces(RoadRules Rules, ImmutableArray<RoadCell> Cells, Dictionary<Cell,int> Limits);
+        private volatile Surfaces? _last;
+
+        public ForecastMap(ControllerMap map)
+        {
+            Grid = new(map.Width, map.Height, map.BlockedCells);
+            Corridor = map.MovementCorridor.IsDefault ? [] : map.MovementCorridor.ToHashSet();
+            Public = map.MovementPublicRoad.IsDefault ? Corridor : map.MovementPublicRoad.ToHashSet();
+            Restricted = map.MovementRestrictedTurns.IsDefault ? [] : map.MovementRestrictedTurns.ToHashSet();
+        }
+
+        public Dictionary<Cell,int> SpeedLimits(RoadObservation roads)
+        {
+            // Один последний снимок на карту. При одновременных запросах
+            // используем локальную ссылку и публикуем только готовый словарь.
+            var last = _last;
+            if (last != null && last.Cells == roads.Cells && ReferenceEquals(last.Rules, roads.Rules))
+                return last.Limits;
+            var limits = roads.Cells.ToDictionary(c => c.Cell, roads.Rules.SurfaceSpeed);
+            _last = new(roads.Rules, roads.Cells, limits);
+            return limits;
+        }
+    }
+
+    private static readonly ConditionalWeakTable<ControllerMap,ForecastMap> Maps = new();
+    private static ForecastMap Forecast(ControllerMap map) => Maps.GetValue(map, static m => new(m));
+
     public static Cell[] Path(ControllerMap map,Cell source,Cell destination)
-        =>new GridMap(map.Width,map.Height,map.BlockedCells.ToArray()).FindPath(source,destination);
+        => Forecast(map).Grid.FindPath(source,destination);
     public static long? TryPersonalTicks(ControllerObservation o,Cell source,Cell target)
     {try{return PersonalTicks(o,source,target);}catch(RuleViolation){return null;}}
     public static long? TryFreightTicks(ControllerObservation o,Cell source,Cell target,VehicleModel? model=null,long vehicle=0)
@@ -64,7 +99,7 @@ public static class MovementTiming
         var driven=o.Fleet?.Vehicles.FirstOrDefault(v=>v.Vehicle.Driver==o.Participant.Id.Value);
         var model=driven?.Model;
         var path=model is null?Path(o.Map,source,destination):VehiclePath(o,source,destination,model,driven!.Vehicle.Id);
-        var limits=o.Roads?.Cells.ToDictionary(c=>c.Cell,c=>o.Roads!.Rules.SurfaceSpeed(c));
+        var limits=o.Roads is { } roads ? Forecast(o.Map).SpeedLimits(roads) : null;
         for(int n=0;n<path.Length-1;n++)
         {
             if(o.Fleet is null&&rules.Version!=2){units=checked(units+rules.UnmodelledEdgeTime(o.Map.MoveTicksPerCell));continue;}
@@ -80,11 +115,11 @@ public static class MovementTiming
     {
         if(o.Roads is null)return Path(o.Map,source,target);
         var rules=o.Map.Movement??MovementRules.H2;
-        var grid=new GridMap(o.Map.Width,o.Map.Height,o.Map.BlockedCells);var limits=o.Roads.Cells.ToDictionary(c=>c.Cell,c=>o.Roads!.Rules.SurfaceSpeed(c));
-        var corridor=o.Map.MovementCorridor.IsDefault?new HashSet<Cell>():o.Map.MovementCorridor.ToHashSet();
-        var publicCells=o.Map.MovementPublicRoad.IsDefault?corridor:o.Map.MovementPublicRoad.ToHashSet();
-        var bypass=o.Roads.Bypasses;bool publicCell(Cell c)=>publicCells.Contains(c);
-        bool corridorOnly=corridor.Contains(source)&&corridor.Contains(target);
+        var map = Forecast(o.Map);
+        var grid = map.Grid;
+        var limits = map.SpeedLimits(o.Roads);
+        var bypass=o.Roads.Bypasses;bool publicCell(Cell c)=>map.Public.Contains(c);
+        bool corridorOnly=map.Corridor.Contains(source)&&map.Corridor.Contains(target);
         // На большом тракте поиск проверяет тысячи соседей. Права неизменны внутри одного прогноза.
         var forbidden = new HashSet<Cell>();
         if (o.Map.VehicleControl is not null)
@@ -125,14 +160,13 @@ public static class MovementTiming
         int Speed(Cell a,Cell b)=>Math.Min(model.Speed,limits.GetValueOrDefault(a)>0&&limits.GetValueOrDefault(b)>0?Math.Min(limits[a],limits[b]):rules.OffroadVehicleSpeed());
         var body=o.Fleet?.Vehicles.FirstOrDefault(v=>v.Vehicle.Id==vehicle)?.Vehicle;
         var heading=facing??(body is null?new Cell(0,0):new Cell(body.FacingX,body.FacingZ));
-        var restricted=o.Map.MovementRestrictedTurns.IsDefault?new HashSet<Cell>():o.Map.MovementRestrictedTurns.ToHashSet();
-        var path=RouteSearch.FindOriented(source,target,Allow,(a,b)=>rules.EdgeTime(Speed(a,b)),c=>!restricted.Contains(c),heading,o.Map.VehicleControl is null?null:(c,old,direction)=>
+        var path=RouteSearch.FindOriented(source,target,Allow,(a,b)=>rules.EdgeTime(Speed(a,b)),c=>!map.Restricted.Contains(c),heading,o.Map.VehicleControl is null?null:(c,old,direction)=>
             old==new Cell(0,0)||old==direction?0:VehicleControlRules.TurnQuanta(Math.Min(model.Speed,limits.GetValueOrDefault(c)>0?limits[c]:rules.OffroadVehicleSpeed()),limits.GetValueOrDefault(c)>0,direction.X==-old.X&&direction.Z==-old.Z,rules.Percent)*rules.TimeScale/10);
         if(path.Length==0)throw new RuleViolation("NoSafeVehiclePath");return path;
     }
     private static long ControlTurnTime(ControllerObservation o,Cell[] path,VehicleModel model,Cell? facing)
     {
-        var rules=o.Map.Movement!;var limits=o.Roads!.Cells.ToDictionary(c=>c.Cell,c=>o.Roads!.Rules.SurfaceSpeed(c));
+        var rules=o.Map.Movement!;var limits=Forecast(o.Map).SpeedLimits(o.Roads!);
         int Speed(Cell c)=>Math.Min(model.Speed,limits.GetValueOrDefault(c)>0?limits[c]:rules.OffroadVehicleSpeed());
         return VehicleControlRules.PathTurnQuanta(path,c=>limits.GetValueOrDefault(c)>0,Speed,facing,rules.Percent)*rules.TimeScale/10;
     }
@@ -154,7 +188,7 @@ public static class MovementTiming
     private static long FreightDuration(ControllerObservation o,Cell[] path,VehicleModel? model)
     {
         var rules=o.Map.Movement??MovementRules.H2;
-        var limits=o.Roads?.Cells.ToDictionary(c=>c.Cell,c=>o.Roads!.Rules.SurfaceSpeed(c));long total=0;
+        var limits=o.Roads is { } roads ? Forecast(o.Map).SpeedLimits(roads) : null;long total=0;
         for(int n=0;n<path.Length-1;n++)
         {
             int a=limits?.GetValueOrDefault(path[n])??0,b=limits?.GetValueOrDefault(path[n+1])??0;

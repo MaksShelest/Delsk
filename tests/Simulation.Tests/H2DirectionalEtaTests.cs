@@ -4,6 +4,30 @@ using Xunit;
 namespace Simulation.Tests;
 public class H2DirectionalEtaTests
 {
+    [Fact]
+    public void ForecastKeepsDirectionalCopiesAndUsesCurrentWallsAndSurfaces()
+    {
+        var s = new GameSession(new(BillingE3Tests.Prepared()));
+        var o = s.Engine.ObserveController(new(1), true);
+        var map = o.Map with { Width = 4, Height = 4, BlockedCells = [], Movement = MovementRules.Real, MovementSpeedDivisor = 40 };
+        Cell a = new(0,0), b = new(1,1);
+        var path = MovementTiming.Path(map,a,b);
+        Assert.Equal(new Cell(1,0), path[1]);
+        path[1] = a;
+        Assert.Equal(new Cell(1,0), MovementTiming.Path(map,a,b)[1]);
+        Assert.Equal(new Cell(0,1), MovementTiming.Path(map,b,a)[1]);
+        Assert.Equal(new Cell(0,1), MovementTiming.Path(map with { BlockedCells = [new(1,0)] },a,b)[1]);
+
+        var roads = o.Roads! with { Cells = [..Enumerable.Range(0,4).Select(x=>new RoadCell(new(x,0),1,[]))] };
+        var paved = o with { Map = map, Roads = roads };
+        var bare = paved with { Roads = roads with { Cells = [] } };
+        var end = new Cell(3,0);
+        long fast = MovementTiming.PersonalTicks(paved,a,end);
+        long slow = MovementTiming.PersonalTicks(bare,a,end);
+        Assert.True(fast < slow);
+        Assert.Equal(fast, MovementTiming.PersonalTicks(paved,a,end));
+    }
+
     [Theory][InlineData(false)][InlineData(true)]
     public void ReverseStartIncludesTheMandatoryLegalTurnInForecastAndSavedJob(bool noSideBay)
     {

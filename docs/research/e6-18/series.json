@@ -1,0 +1,16 @@
+{
+  "control": "--ticks 10000 --journal strategic --host-profile true",
+  "long42": "--ticks 92000 --interval 45000 --host-profile true",
+  "speed42": "--ticks 10000 --speed 1.2 --journal strategic --host-profile true",
+  "batch42": "--ticks 10000 --economy 22",
+  "stock42": "--ticks 10000 --policy V19 --journal strategic",
+  "reuse42": "--ticks 10000 --economy 22",
+  "both42": "--ticks 30000 --economy 22 --policy V19",
+  "fixed42": "--ticks 10000 --fixed --interval 5000",
+  "speed100": "--ticks 20000 --speed 1.2 --seed 100",
+  "speed101": "--ticks 20000 --speed 1.2 --seed 101",
+  "both100": "--ticks 20000 --policy V19 --economy 22 --seed 100",
+  "both101": "--ticks 20000 --policy V19 --economy 22 --seed 101",
+  "base713": "--ticks 10000 --seed 713",
+  "base2027": "--ticks 10000 --seed 2027 --owners 3"
+}

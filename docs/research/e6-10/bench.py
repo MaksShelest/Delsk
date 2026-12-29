@@ -55,8 +55,8 @@ def play(a):
             controllers['businessStage']=a.stage
         save(folder/'controllers.json',controllers)
         save(folder/'game.json',dict(seed=a.seed, npcCount=a.owners-1, difficulty='Medium', specializationMode='economic',
-              maximumSupportPercent=120, commerceVersion=1, movementSpeedMultiplier=1))
-        if getattr(a,'profile','') in ('real-v1-18','real-v1-19','real-v1-20','real-v1-21'):
+              maximumSupportPercent=120, commerceVersion=1, movementSpeedMultiplier=getattr(a,'speed',1)))
+        if getattr(a,'profile','') in ('real-v1-18','real-v1-19','real-v1-20','real-v1-21','real-v1-22'):
             save(folder/'game.json',dict(json.loads((folder/'game.json').read_bytes()),cityTrial=a.city))
         if a.owners==3:
             save(folder/'game.json',dict(json.loads((folder/'game.json').read_bytes()),researchPopulation=200))
@@ -69,7 +69,7 @@ def play(a):
         cmd += ['--load',a.load.resolve(),'--recovery-seed',a.seed]
     cmd += ['--ticks',a.ticks,'--research-human','algorithmic','--research-continue-after-victory','true',
             '--research-ballot','self','--compress-controller-turns','true','--indexed-history','true',
-            '--output',folder/'run','--progress','true','--host-profile','true','--economy-diagnostics','true',
+            '--output',folder/'run','--progress','true','--host-profile',getattr(a,'host_profile','true'),'--economy-diagnostics','true',
             '--economy-sample','true','--inspection-checkpoints','false','--research-mode',a.mode]
     if a.interval:
         cmd += ['--checkpoint',folder/'recovery.json','--checkpoint-on-cancel','true','--checkpoint-interval',a.interval]

@@ -61,11 +61,11 @@ public static class OrdinaryNewGame
     public static OrdinaryGameResolution Resolve(ScenarioDefinition map,EconomyProfile economy,OrdinaryGameOptions options,IReadOnlyList<Cell>? spawnPool=null,VNextBalance? vnextBalance=null)
     {
         if (options.CityTrial is {} trialCity) economy = GrowingCityEconomy.Trial(economy,trialCity);
-        if (economy.Id is LivingEconomy.ProfileId or IndustrialEconomy.ProfileId or StableCityEconomy.ProfileId or DevelopmentEconomy.ProfileId or BalancedCityEconomy.ProfileId or GrowingCityEconomy.ProfileId) options=options with {CommerceVersion=1};
+        if (economy.Id is LivingEconomy.ProfileId or IndustrialEconomy.ProfileId or StableCityEconomy.ProfileId or DevelopmentEconomy.ProfileId or SupplyBufferEconomy.ProfileId or BalancedCityEconomy.ProfileId or GrowingCityEconomy.ProfileId) options=options with {CommerceVersion=1};
         options.Validate();
         if (options.ResearchPopulation!=null)
         {
-            if (economy.Id is not (IndustrialEconomy.ProfileId or StableCityEconomy.ProfileId or DevelopmentEconomy.ProfileId or BalancedCityEconomy.ProfileId or GrowingCityEconomy.ProfileId) || map.Id!="long_tract_v3" || map.Layout is not {} geometry ||
+            if (economy.Id is not (IndustrialEconomy.ProfileId or StableCityEconomy.ProfileId or DevelopmentEconomy.ProfileId or SupplyBufferEconomy.ProfileId or BalancedCityEconomy.ProfileId or GrowingCityEconomy.ProfileId) || map.Id!="long_tract_v3" || map.Layout is not {} geometry ||
                 spawnPool!=null && !spawnPool.SequenceEqual(geometry.SpawnCells))
                 throw new ArgumentException("Competition requires Long Tract v3 and industry 1.17/1.18");
             // Вариант на 15 участников. Пул стартов расширяется на существующей
@@ -145,7 +145,7 @@ public static class OrdinaryNewGame
         long population = options.ResearchPopulation ?? Scale(basePopulation, count);
         long? maximum = baseMaximum is { } max ? Scale(max, count) : null;
         if (options.ResearchPopulation!=null && maximum<population) maximum=population;
-        if (options.ResearchPopulation!=null && economy.Id is GrowingCityEconomy.ProfileId or BalancedCityEconomy.ProfileId or StableCityEconomy.ProfileId or DevelopmentEconomy.ProfileId && limit is {} ceiling)
+        if (options.ResearchPopulation!=null && economy.Id is GrowingCityEconomy.ProfileId or BalancedCityEconomy.ProfileId or StableCityEconomy.ProfileId or DevelopmentEconomy.ProfileId or SupplyBufferEconomy.ProfileId && limit is {} ceiling)
             maximum=Math.Max(population,checked(population*ceiling/perActor));
         long treasury=Scale(vnext?globals!.StartTreasuryMinorPer4Participants:baseScenario.StartingTreasuryMinor,count);
         long OpeningBudget(CapitalDemandSettings demand)

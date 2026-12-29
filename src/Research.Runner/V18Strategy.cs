@@ -49,7 +49,10 @@ internal sealed class V18Strategy
         System.Text.RegularExpressions.Regex.IsMatch(value,
             @"(?i)authorization|bearer\s+|api[-_ ]?key|password|secret|\bsk-[a-zA-Z0-9_-]{12,}|://[^/\s]+@");
     internal string Timing=>"V18-"+settings.Timing+"-1";
-    internal object Metadata=>new {Provider="openai",Policy=EntrepreneurController.DevelopmentKind,
+    private static bool Stock(Seat seat) => seat.Controller.Memory.Portfolio?.StockReview==true;
+    private string Policy => seats.All(Stock) ? EntrepreneurController.StockKind :
+        seats.Any(Stock) ? "mixed-v18-v19" : EntrepreneurController.DevelopmentKind;
+    internal object Metadata=>new {Provider="openai",Policy,
         PromptVersion=settings.Version,Configuration=settings,ModelDigest=(string?)null};
     internal object Decisions=>new { Requests=seats.Sum(s=>s.Sent),Resolved=seats.Sum(s=>s.Success+s.Errors),
         ValidIntents=seats.Sum(s=>s.Success),RevalidatedSelections=seats.Sum(s=>s.Chosen),
@@ -83,7 +86,7 @@ internal sealed class V18Strategy
             }
             if (c is not EntrepreneurController {Memory.Portfolio.Development:true} e ||
                 (restoring ? e.Clock?.Configuration!=identity : e.Clock!=null))
-                throw new ArgumentException("Состав V18 или профиль не совпадает с сохранением");
+                throw new ArgumentException("Состав V18/V19 или профиль не совпадает с сохранением");
             if (binding is not {Role:"strategy" or "consultant",Profile.Length:>0 and <=64,
                     Api:{ Lifecycle:null, Model.Length:>0 },ContextBytes:>=1024 and <=65536,TimeoutMilliseconds:>=100 and <=120000,
                     Parallelism:>=1 and <=8} || binding.Profile.Any(char.IsControl) ||
@@ -99,7 +102,7 @@ internal sealed class V18Strategy
             e.Clock??=new(identity);
             seats.Add(new(e,binding,provider,gate.Gate));
         });
-        if (seats.Count!=cfg.Actors.Count) throw new ArgumentException("Назначение за пределами состава V18");
+        if (seats.Count!=cfg.Actors.Count) throw new ArgumentException("Назначение за пределами состава V18/V19");
         directory=options.GetValueOrDefault("--output","artifacts/cycle");
         if (options.ContainsKey("--validate-only")) return;
         Directory.CreateDirectory(directory);
@@ -157,7 +160,8 @@ internal sealed class V18Strategy
             "Benefit and cost are estimates. p0 is V18's choice. Do not output steps or private reasoning. "+
             "Return only JSON with exactly decisionId, actorId, observationVersion, sessionEpoch (copy these), "+
             "optionId (one listed id), reasonSummary (brief economic justification, max 256 chars).\n";
-        string prompt=instruction+Json(context);
+        // Строка V18 и формат выбора остаются побайтово прежними.
+        string prompt=(Stock(s) ? instruction.Replace("V18","V19",StringComparison.Ordinal) : instruction)+Json(context);
         s.Controller.Clock=clock with {Previous=signature,Next=Tick+settings.IntervalTicks,WaitingSince=Tick};
         return new(id,s.Id,Tick,game.SessionEpoch,Tick,Tick,Tick+settings.TtlTicks,game.SessionId,
             menu[0].Plan.Goal,options,prompt,Digest(prompt));
@@ -280,7 +284,7 @@ internal sealed class V18Strategy
             if (s.Binding.Role=="consultant" && index>0 && menu[index].Score<menu[0].Score &&
                 (proposed.Benefit-proposed.Cost<=baseline.Benefit-baseline.Cost ||
                  proposed.Cost>b.Cash-b.Reserve || proposed.RiskPercent>baseline.RiskPercent))
-            { Fallback(s,r,"V18PrefersHigherUtility");return 0; }
+            { Fallback(s,r,Stock(s) ? "V19PrefersHigherUtility" : "V18PrefersHigherUtility");return 0; }
             s.Controller.Clock=s.Controller.Clock! with {WaitingSince=null};
             s.Chosen++;
             s.Selected=r.DecisionId;

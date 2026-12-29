@@ -224,6 +224,32 @@ public sealed class TrafficRecoveryTests
     }
 
     [Fact]
+    public void OwnerHaulStopsCountingAtBlockedDestinationWithoutRecordingAnArrival()
+    {
+        var (s,_)=I2Fixture.Car();
+        Cell stop=new(15,1);
+        I2Fixture.Move(s,stop,2);
+        var haul=new OwnerHaul();
+        long sequence=s.Engine.EventsSince(0).Last().Sequence;
+        s.StateSampled+=world=>
+        {
+            var delta=s.Engine.EventsSince(sequence);
+            haul.Observe(s.Engine,world,delta,[]);
+            if (delta.Length>0) sequence=delta[^1].Sequence;
+        };
+        Start(s,(1,stop));
+        Assert.Equal(1,haul.Moves);
+        Finish(s);
+        Assert.Equal(1,haul.InterruptedLegs);
+        Assert.False(haul.Current[1].Moving);
+        Assert.Equal(0,haul.Trips);
+        long elapsed=haul.Moves;
+        s.AdvanceTo(s.Engine.Tick+20);
+        Assert.Equal(elapsed,haul.Moves);
+        Assert.NotEqual(stop,Person(s,1).Position);
+    }
+
+    [Fact]
     public void OccupiedDestinationDoesNotAcquireAnArrivalOrKeepBusyForever()
     {
         var (s,car) = I2Fixture.Car();

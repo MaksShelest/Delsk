@@ -4,7 +4,7 @@ import json
 from collections import Counter, deque
 
 from research_analysis import clean
-from research_catalog import INDUSTRIES, policy_label
+from research_catalog import INDUSTRIES, policy_label, strategy_roles
 from research_health import cell, expansion_text, matching_diagnostics, motion_text, participant, reason
 from research_lab import profile_label
 from research_run_detail import detail
@@ -303,6 +303,7 @@ def report(s):
     plan = s.meta.get('plan') or {}
     settings, manifest = s.read('resolved-settings.json'), s.read('manifest.json')
     applied = s.read('resolved-model.json')
+    roles = strategy_roles(applied)
     config = applied.get('configuration') or (manifest.get('model') or {}).get('configuration') or {}
     arm = job.get('arm')
     def input_file(name):
@@ -415,7 +416,7 @@ def report(s):
         actor = cfg.get('actorId') or state.get('actorId')
         a = templates.get(actor, {})
         kind = controller.get('kind')
-        label = policy_label(kind)
+        label = policy_label(kind, roles.get(str(actor)))
         rows.append([actor, a.get('template', cfg.get('difficulty')), label,
                      cfg.get('decisionIntervalTicks'), coins(cfg.get('cashReserveMinor')), a.get('settings')])
     lines += table(['ID', 'Шаблон', 'Контроллер', 'Шаг, тики', 'Резерв, мон.', 'Правки'], rows)
@@ -589,7 +590,15 @@ def report(s):
             m = dict(requests=traces['Requested'], resolved=traces['ModelResolved']+traces['FallbackResolved'],
                      appliedDecisions=traces['applied'] if traces['known']==traces['ModelResolved'] else None,
                      fallbacks=traces['FallbackResolved'], fallbackReasons=dict(reasons))
-    if job.get('mode') != 'algorithmic' and (job.get('mode') == 'hybrid' or study or q):
+    if roles and job.get('mode') == 'hybrid':
+        status = s.read('strategy-summary.json') or p.get('modelQueue') or {}
+        lines += ['## Локальные модели', '',
+                  f"Протокол v18-choice-1 · режим {fmt(config.get('timing'))} · при ошибке {fmt(config.get('onError'))}. "
+                  'Назначения взяты из resolved-model. Применение решения учитывается по результату первой команды.', '']
+        lines += table(['ID', 'Роль', 'Модель', 'Запросы', 'Ответы', 'Выбрано', 'Применено', 'Возвраты', 'Причины'],
+                       [[a.get(k) for k in ('actorId','role','model','sent','success','chosen','applied','fallback','reasons')]
+                        for a in status.get('actors', []) if isinstance(a,dict)])
+    elif job.get('mode') != 'algorithmic' and (job.get('mode') == 'hybrid' or study or q):
         lines += ['## Модель', '']
         timing = 'controlled, ожидание на границе решения' if job.get('modelWait') else plan.get('modelTiming')
         lines += [f'Провайдер {fmt(provider)} · ID модели {fmt(conn.get("model"))} · режим {fmt(timing)} '

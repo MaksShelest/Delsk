@@ -1,4 +1,4 @@
-"""Проверки локальных профилей V18. Планы фиксируют разрешённые параметры без ключей."""
+"""Проверки локальных профилей V18 и V19. Планы фиксируют разрешённые параметры без ключей."""
 import json
 import math
 import re
@@ -6,7 +6,7 @@ import subprocess
 from urllib.parse import urlsplit
 
 from research_executors import address
-from research_catalog import HYBRIDS
+from research_catalog import HYBRIDS, STRATEGY_GENERATIONS
 
 CREDENTIAL = re.compile(r'authorization|bearer\s+|api[-_ ]?key|password|secret|\bsk-[a-zA-Z0-9_-]{12,}|://[^/\s]+@',re.I)
 
@@ -18,10 +18,10 @@ def bounded(value, lo, hi):
 def validate_profile(profile):
     fields = {'api','contextBytes','timeoutMilliseconds','parallelism','devices'}
     if not isinstance(profile,dict) or set(profile)-fields:
-        raise ValueError('Неизвестный параметр профиля V18')
+        raise ValueError('Неизвестный параметр локального профиля')
     api = profile.get('api')
     if not isinstance(api,dict) or set(api)-{'endpoint','model','maximumOutputTokens','seed','temperature','responseFormat'}:
-        raise ValueError('Профиль V18 принимает только адрес и параметры генерации')
+        raise ValueError('Локальный профиль принимает только адрес и параметры генерации')
     endpoint = api.get('endpoint')
     model = api.get('model')
     temp = api.get('temperature',0)
@@ -49,7 +49,7 @@ def validate_strategy(plan):
     data = plan.get('modelData')
     if not isinstance(data,dict) or 'strategy' not in data:
         if plan.get('strategyPair') is not None:
-            raise ValueError('Парный контроль требует стратегию V18')
+            raise ValueError('Парный контроль требует стратегию V18 или V19')
         return False
     cfg = data['strategy']
     if (set(data)!={'strategy'} or not isinstance(cfg,dict)
@@ -62,15 +62,16 @@ def validate_strategy(plan):
             or not isinstance(plan.get('generations'),dict) or 'ordinaryNpcCount' not in plan
             or type(plan.get('strategyPair',False)) is not bool
             or plan.get('strategyPair') and (plan.get('factors') or 'design' in plan)):
-        raise ValueError('Неверный протокол V18 или несовместимые факторы')
+        raise ValueError('Неверный протокол v18-choice-1 или несовместимые факторы')
     ports = {}
     for actor,binding in cfg['actors'].items():
-        if ('V18' not in HYBRIDS or not isinstance(binding,dict) or plan['generations'].get(actor)!='V18'
+        generation = plan['generations'].get(actor)
+        if (generation not in STRATEGY_GENERATIONS or generation not in HYBRIDS or not isinstance(binding,dict)
                 or binding.get('role') not in ('consultant','strategy')
                 or cfg['timing']=='async' and binding['role']!='consultant'
                 or not isinstance(binding.get('profile'),str) or not 1<=len(binding['profile'])<=64
                 or not binding['profile'].isprintable() or CREDENTIAL.search(binding['profile']) or 'devices' in binding):
-            raise ValueError('Для каждого нейросетевого участника укажите V18 и совместимую роль')
+            raise ValueError('Для каждого нейросетевого участника выберите V18 или V19 и совместимую роль')
         validate_profile({k:v for k,v in binding.items() if k not in ('role','profile')})
         port = address(binding['api']['endpoint'])[1]
         if ports.setdefault(port,binding['parallelism']) != binding['parallelism']:

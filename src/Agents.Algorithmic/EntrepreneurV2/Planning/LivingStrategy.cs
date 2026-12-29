@@ -9,6 +9,7 @@ internal static class LivingStrategy
         if (!b.Settings.LogisticsEnabled || b.O.Retail is not {} market) return;
         var plan=b.Plan!;
         if(b.Stable) plan.Repairs?.Request(b,options);
+        if (b.Portfolio?.StockReview==true && b.Settings.TradeEnabled) PreviousStock.Review(b,options,rules);
         foreach (var l in b.Lines.DistinctBy(x=>(x.Id,x.Product)))
         {
             if (b.Preparing(l) || market.Wholesale.Any(w=>w.Order.Seller==b.Actor && w.Order.Item==l.Product &&

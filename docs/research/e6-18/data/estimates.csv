@@ -1,0 +1,25 @@
+analysis,product,stage,unit,value,note
+load,all,first,percent,39.54,440 residents and historical exports
+load,all,IV-v1,percent,20.58,440 residents and historical exports
+load,all,IV-v2,percent,17.27,440 residents and historical exports
+load,all,V-v3,percent,11.64,440 residents and historical exports
+load,woodworking,IV-v2,percent,41,full domestic and historical exports
+load,metallurgy,IV-v2,percent,33,full domestic and historical exports
+load,chemical,IV-v2,percent,32.1,full domestic and historical exports
+load,materials,IV-v2,percent,21.2,full domestic and historical exports
+load,food,IV-v2,percent,18,full domestic and historical exports
+load,dairy,IV-v2,percent,13.1,full domestic and historical exports
+load,electronics,IV-v2,percent,10.4,full domestic and historical exports
+load,machinery,IV-v2,percent,4.7,full domestic and historical exports
+contribution,bread,I,coinsPerMinute,7.44,after delivery
+contribution,bread,V-v3,coinsPerMinute,12.55,after delivery
+contribution,flour,I,coinsPerMinute,2.22,after delivery
+contribution,flour,V-v3,coinsPerMinute,3.74,after delivery
+contribution,steel,I,coinsPerMinute,11.26,after delivery
+contribution,steel,V-v3,coinsPerMinute,25.68,after delivery
+payback,bread,I,ticks,3029,includes construction
+payback,bread,V-v3,ticks,19901,includes construction
+payback,flour,I,ticks,9996,includes construction
+payback,flour,V-v3,ticks,63574,includes construction
+payback,steel,I,ticks,3116,includes construction
+payback,steel,V-v3,ticks,10915,includes construction

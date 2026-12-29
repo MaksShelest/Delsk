@@ -151,7 +151,7 @@ public sealed partial class SimulationEngine
                 {
                     long target=PlansSeries(policy) ? deficit : PurchaseLimit(e,owner,item,!ForecastSupply && policy.Stock==StockMode.Series);
                     if (ContinuousSupply?.ForecastOrders==true && !ProductionUses(e,item))
-                        target=Math.Min(1,target);
+                        target=ContinuousSupply.MaintenanceBatch>0 ? deficit : Math.Min(1,target);
                     if (target<=0 || jobs.Count>=60 || _economy.Inventories[owner.Inventory].Free(item)>0)
                     {reason="SupplyCovered";continue;}
                     deficit=Math.Min(deficit,target);
@@ -193,20 +193,38 @@ public sealed partial class SimulationEngine
             if (policy.Planned && b.Type.Kind==BuildingKind.Production && b.Input!=e.Input &&
                 !PreparingDevelopment(b.Id)) yield return b.Input;
             if (b.Type.Kind==BuildingKind.Warehouse) yield return b.Input;
-            if (b.Output is {} output && (output!=e.Output || Parts.Contains(item))) yield return output;
+            if (b.Output is {} output && (output!=e.Output || Parts.Contains(item) ||
+                ContinuousSupply?.ReuseOutput==true && policy.Supply && ProductionUses(e,item)))
+                yield return output;
         }
     }
 
     private long Spare(EnterpriseState receiver, EnterpriseMandate p, Inventory source, string item)
     {
         long free=source.Free(item);
+        // Свой выход после смены рецепта — обычный источник. Бронь уже
+        // вычтена в Free. Сохраняем также остаток владельца и обещанный
+        // по договорам товар, ещё не упакованный для доставки.
+        if (free>0 && source.Id==receiver.Output && ContinuousSupply?.ReuseOutput==true)
+        {
+            long owed=_deliveryContracts.Where(c=>c.Supplier.Value==receiver.Definition.OwnerId &&
+                c.ClosedTick==null && c.ItemId==item).Sum(c=>c.UnprovidedQuantity);
+            return Math.Max(0, free-p.Keep-owed);
+        }
         if (!p.Planned || free==0) return free;
         var donor=_enterprises.Values.FirstOrDefault(x=>x.Input==source.Id);
         if (donor==null || donor==receiver) return free;
         if (PreparingDevelopment(donor.Definition.Id)) return 0;
         long keep=UnitsFor(donor.Definition.Id).Where(x=>x.Enabled).Sum(x=>
             x.Recipe.Ingredients.Where(i=>i.ItemId==item).Sum(i=>i.Quantity));
-        if (Parts.Contains(item)) keep++;
+        if (Parts.Contains(item))
+        {
+            // Соседний делегат не должен тут же вывезти заказанный запас обратно.
+            int batch=ContinuousSupply?.MaintenanceBatch??0;
+            bool protectedStock=batch>0 && donor.Delegation?.Policy is {Paused:false,Maintenance:true} &&
+                ServiceUnits(Array.IndexOf(Parts,item),_buildings[donor.Definition.Id].Level)>0;
+            keep+=protectedStock ? batch : 1;
+        }
         return Math.Max(0,free-keep);
     }
 
@@ -264,6 +282,12 @@ public sealed partial class SimulationEngine
         long period=Denominator(service,EconomyRules.Industry!);
         long missing=1+service.Meter[index]/period-
             _economy.Inventories[service.Bay].Free(item)-input.Free(item)-IncomingIngredient(e.Input,item);
+        // До первого расхода достаточно одной детали. Затем довозим до
+        // заданного остатка лишь когда осталось не более одной замены.
+        // Долг оплачивается теми же закупками, место и бюджет проверяются ниже.
+        if (ContinuousSupply is {MaintenanceBatch:>0} settings && missing>=0 &&
+            (service.Used[index]>0 || service.Meter[index]>=period))
+            missing+=settings.MaintenanceBatch-1;
         // В P4 делегат покрывает долг и одну следующую замену. Скорость
         // последнего рабочего тика не переносится на весь горизонт ремонта.
         if (ContinuousSupply?.ForecastOrders!=true && (ForecastSupply || policy.Stock==StockMode.Series && missing>0))

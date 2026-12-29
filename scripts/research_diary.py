@@ -2,7 +2,7 @@
 import heapq
 import json
 
-CATEGORIES = dict(strategy='Модель V18',city='Город · миграция',business='Управление бизнесом',market='Анализ рынка', investment='Инвестиции', specialization='Выбор специализации',
+CATEGORIES = dict(strategy='Локальная модель',city='Город · миграция',business='Управление бизнесом',market='Анализ рынка', investment='Инвестиции', specialization='Выбор специализации',
                   production='Производство', recipe='Выбор рецепта', labor='Наём', plan='План действий',
                   extraction='Собственная добыча', supply='Снабжение', sales='Продажа', wholesale='Оптовый договор',
                   assortment='Ассортимент и цены', automation='Автоматизация', idle='Ожидание',
@@ -27,7 +27,7 @@ ITEMS = dict(furniture='мебель', electronics='электроника', bre
              extractor_mine_1='горная техника', extractor_forest_1='лесозаготовительная техника',
              extractor_dairy_1='оборудование фермы', extractor_field_1='полевая техника')
 ACTIONS = dict(Requested='запрос стратегии', Response='ответ модели', Selected='принят выбор',
-               Submitted='отправлена команда',Execution='результат первой команды',Fallback='возврат к V18',
+               Submitted='отправлена команда',Execution='результат первой команды',Fallback='возврат к алгоритму',
                DeclineWholesale='отказ от предложения',Trial='пробная продажа', SelectRecipe='выбор рецепта', OpenShelf='открытие полки',
                StockShelf='пополнение полки', Withdraw='освобождение полки', Reprice='изменение цены',
                Product='смена ассортимента', Expand='расширение производства', ExpandEnterprise='расширение предприятия',
@@ -100,6 +100,10 @@ ACTIONS.update(OwnerTime='Занятость владельца', Assets='Сос
                Bottleneck='Ограничение выпуска', ExtraMachine='Дополнительная добыча',
                Collection='Сбор с двух машин', Sourcing='Выбор источника', PickupCost='Стоимость самовывоза',
                Tour='Движение грузовика', Diversify='Открытие нового направления', Vertical='Смежное производство')
+REASONS.update(PreviousStock='Свободный остаток после смены рецепта можно предложить оптом',
+               NoOrderAtArrival='К расчётному прибытию нет подходящего заказа на вывоз',
+               V18PrefersHigherUtility='V18 выше оценивает собственный вариант',
+               V19PrefersHigherUtility='V19 выше оценивает собственный вариант')
 REASONS.update(OwnerCapacity='Недостаточно времени владельца', Commitments='Остались обязательства',
                ExtractionRate='Добыча отстаёт от потребности', MineFull='Нет места для следующей партии',
                MissingRoute='Сырьё ожидает вывоза', SlowRoute='Вывоз отстаёт', HaulCapacity='Высокая загрузка транспорта',
@@ -188,7 +192,7 @@ def describe(row):
         event=(d.get('details') or {}).get('details') or {}
         choice=event.get('choice') or {}
         body+=' · '+str(event.get('decisionId',''))+' · '+str(choice.get('reasonSummary') or
-            event.get('reason') or event.get('goal') or (event.get('result') or {}).get('status') or '')
+            REASONS.get(event.get('reason'),event.get('reason')) or event.get('goal') or (event.get('result') or {}).get('status') or '')
     if item := d.get('item'):
         body += ' · '+ITEMS.get(item, item)
     if d.get('units'):
@@ -196,7 +200,9 @@ def describe(row):
     if 'priceMinor' in d:
         body += ' · '+coins(d['priceMinor'])+' мон. за шт.'
     parts = [body[0].upper()+body[1:]+'.' if body else title+'.']
-    if reason in REASONS:
+    if category=='strategy' and reason:
+        parts.append('Модель '+reason+'.')
+    elif reason in REASONS:
         parts.append(REASONS[reason]+'.')
     elif reason and category not in ('result','production'):
         parts.append('Код причины '+reason+'.')

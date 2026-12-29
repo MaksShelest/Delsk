@@ -1412,11 +1412,11 @@ function gpuFacts(g){
 }
 function strategyFacts(q){
  if(!q?.actors)return '';
- return '<h3>V18 · '+(q.timing==='strict'?'Строгий режим':'Асинхронный совет')+'</h3>'+
+ return '<h3>Локальная модель · '+(q.timing==='strict'?'Строгий режим':'Асинхронный совет')+'</h3>'+
  '<p>Ожидают '+q.waiting+' · в работе '+q.active+' · готовы '+q.ready+'</p>'+
  q.actors.map(a=>'<p><b>№'+a.actorId+' · '+esc(a.profile)+'</b> · '+esc(a.reported??a.model)+
   (a.reported?'':' (запрошена)')+' · запросов '+a.sent+' · валидных '+a.success+' · ошибок '+a.errors+
-  ' · выбрано иначе '+a.changed+' · принятых первых команд '+a.applied+' · возвратов к V18 '+a.fallback+
+  ' · выбрано иначе '+a.changed+' · принятых первых команд '+a.applied+' · возвратов к алгоритму '+a.fallback+
   ' · '+a.latency+' мс'+(a.tokens?' · токенов ответа '+a.tokens:'')+(a.lastError?' · '+esc(a.lastError):'')+'</p>').join('')+
   (q.evidence!=='Applied'?'<p class="run-warning">Часть участников не применила ответ модели или использовала резервное управление.</p>':'');
 }
@@ -1623,7 +1623,7 @@ function cityOverview(map,count,ticks,hybrid){
  const counts=design?.counts?.length?design.counts:[count];
  const totals=fn=>counts.map(n=>fn(Number(n))).join(' / ');
  const llm=n=>hybrid||strategic?selected.filter(a=>Number(a)<=n+1).length:0;
- const control=strategic?'V18 · '+$('v18-timing').selectedOptions[0].textContent+' · № '+selected.join(', '):hybrid?'Гибридные · NPC '+(selected.join(', ')||'не выбраны'):'Алгоритмические';
+ const control=strategic?'Локальная модель · '+$('v18-timing').selectedOptions[0].textContent+' · № '+selected.join(', '):hybrid?'Гибридные · NPC '+(selected.join(', ')||'не выбраны'):'Алгоритмические';
  const actors=design?.templates?.join(', ')||$('city-difficulty').value;
  const facts=[
   ['Карта',map.label+' · '+map.width+' × '+map.height],
@@ -1648,7 +1648,7 @@ function refreshCity(){
  const map=catalog.city.maps.find(m=>m.path===$('city-map').value);
  const ticks=Number($('city-ticks').value)||0,recording=$('city-recording').value;
  $('city-npcs').max=map.maxNpcs;
- $('city-trial').hidden=!['real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21'].includes(cityBase())||profileInfo($('city-profile').value)?.status==='custom';
+ $('city-trial').hidden=!['real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21','real-economy-v1-22'].includes(cityBase())||profileInfo($('city-profile').value)?.status==='custom';
  $('city-npcs').min=$('city-trial').hidden?3:2;
  if(Number($('city-npcs').value)>map.maxNpcs){
   $('city-npcs').value=map.maxNpcs;notice('На этой карте доступно до '+map.maxNpcs+' NPC. Число участников скорректировано.');
@@ -1676,7 +1676,7 @@ function refreshCity(){
  $('lab-selected').textContent='Выбрано · '+profile.name;
  $('city-motion').hidden=historical||!cityBase().startsWith('real-economy-');
  $('city-motion-summary').textContent='×'+($('city-speed').value||'1.00');
- $('city-consumption-rules').textContent=['real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21'].includes(cityBase())
+ $('city-consumption-rules').textContent=['real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21','real-economy-v1-22'].includes(cityBase())
   ?'База P4. На миграцию влияют работа, снабжение, доходы и состояние города. Для сравнения отключите миграцию в основных настройках.'
   :cityBase()==='real-economy-v1-17'
   ?'Уровень здания ускоряет партии. Для роста нужны оплаченные продажи. V12 оценивает окупаемость нового ассортимента и снабжение. V13 дополнительно сравнивает участки, нагрузку владельца, добычу и доставку.'
@@ -1734,8 +1734,8 @@ function refreshCity(){
  ].map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('');
  $('city-risk').textContent=recording==='detailed'?'Кадр на каждый тик увеличивает объём записи.':
   hybrid?'Время зависит от локальной модели и доступности сервера.':'';
- if(proposed.includes('V18')&&cityBase()!=='real-economy-v1-21'){
-  $('city-risk').textContent='Для V18 выберите экономику 1.21.';
+ if(proposed.some(strategyGeneration)&&!['real-economy-v1-21','real-economy-v1-22'].includes(cityBase())){
+  $('city-risk').textContent='Для V18 и V19 выберите экономику 1.21 или 1.22.';
   $('start-city').disabled=$('queue-city').disabled=true;
  }else if(proposed.includes('V17')&&cityBase()!=='real-economy-v1-20'){
   $('city-risk').textContent='Для V17 выберите экономику 1.20.';
@@ -1743,14 +1743,14 @@ function refreshCity(){
  }else if(proposed.includes('V16')&&cityBase()!=='real-economy-v1-19'){
   $('city-risk').textContent='Для V16 выберите экономику 1.19.';
   $('start-city').disabled=$('queue-city').disabled=true;
- }else if(proposed.some(g=>['V15','V15.1'].includes(g))&&!['real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21'].includes(cityBase())){
-  $('city-risk').textContent='Для V15 и V15.1 выберите экономику 1.18–1.21.';
+ }else if(proposed.some(g=>['V15','V15.1'].includes(g))&&!['real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21','real-economy-v1-22'].includes(cityBase())){
+  $('city-risk').textContent='Для V15 и V15.1 выберите экономику 1.18–1.22.';
   $('start-city').disabled=$('queue-city').disabled=true;
- }else if(proposed.some(g=>['V11','V12','V13','V14'].includes(g))&&cityBase().startsWith('real-economy-')&&!['real-economy-v1-16','real-economy-v1-17','real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21'].includes(cityBase())){
-  $('city-risk').textContent='Для V11–V14 выберите экономику 1.16–1.21.';
+ }else if(proposed.some(g=>['V11','V12','V13','V14'].includes(g))&&cityBase().startsWith('real-economy-')&&!['real-economy-v1-16','real-economy-v1-17','real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21','real-economy-v1-22'].includes(cityBase())){
+  $('city-risk').textContent='Для V11–V14 выберите экономику 1.16–1.22.';
   $('start-city').disabled=$('queue-city').disabled=true;
- }else if(!$('commerce-settings').hidden&&!['10','11','12','13','14','15','15-trade','15-supply','16','17','18','19','20','21'].some(n=>cityBase()==='real-economy-v1-'+n)){
-  $('city-risk').textContent='Для V6–V14 выберите совместимую экономику 1.10–1.21 или смените поколение участников на V1–V5.';
+ }else if(!$('commerce-settings').hidden&&!['10','11','12','13','14','15','15-trade','15-supply','16','17','18','19','20','21','22'].some(n=>cityBase()==='real-economy-v1-'+n)){
+  $('city-risk').textContent='Для V6–V14 выберите совместимую экономику 1.10–1.22 или смените поколение участников на V1–V5.';
   $('start-city').disabled=$('queue-city').disabled=true;
  }
  if($('city-continue').checked&&measurement!=='')$('city-risk').textContent+=' При ранней победе измерение может попасть в песочницу.';
@@ -1969,7 +1969,7 @@ function buildCityPlan(){
   prepared.cityTrial=Object.fromEntries(citySwitches.map(k=>[k,$('city-'+k).checked]));
   if(!$('city-strategy-setting').hidden)prepared.cityStrategy=$('city-strategy').value;
  }
- const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6','V7','V8','V9','V9E','V10','V11','V12','V13','V14','V15','V15.1','V16','V17','V18'].includes(prepared.generations?.[id])));
+ const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6','V7','V8','V9','V9E','V10','V11','V12','V13','V14','V15','V15.1','V16','V17','V18','V19'].includes(prepared.generations?.[id])));
  if(Object.keys(styles).length)prepared.marketStyles=styles;
  if(!$('commerce-settings').hidden)prepared.commerce={direct:$('commerce-direct').checked,preorders:$('commerce-preorders').checked};
  if(!$('specialize-setting').hidden&&$('commerce-specialize').checked)prepared.commerce.specialize=true;

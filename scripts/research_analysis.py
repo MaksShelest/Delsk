@@ -605,11 +605,17 @@ def economic_package(s, stream, progress=lambda stage: None):
                              'cleanComparisonEligible','npcCount','script','timingPolicy','researchMode','perTickHashes') if k in source}
     config['design'] = {k: plan[k] for k in ('economy','design','factors','ordinaryMap','ordinaryDifficulty',
                          'researchMode','ordinaryNpcCount','opening','electionPolicy','generations','marketStyles','commerce','movementSpeedMultiplier') if k in plan}
-    from research_catalog import policy_label
-    config['controllers'] = [dict(kind=c.get('kind'), policy=policy_label(c.get('kind')), version=c.get('version'),
-                             actor=c.get('actorId') or ((c.get('state') or {}).get('settings') or {}).get('actorId'),
-                             settings=(c.get('state') or {}).get('settings')) for c in settings.get('controllers', [])
-                             if isinstance(c, dict) and isinstance(c.get('state', {}), dict)]
+    from research_catalog import policy_label, strategy_roles
+    applied = s.read('resolved-model.json')
+    roles = strategy_roles(applied)
+    config['controllers'] = []
+    for c in settings.get('controllers', []):
+        if not isinstance(c, dict) or not isinstance(c.get('state', {}), dict):
+            continue
+        actor_settings = (c.get('state') or {}).get('settings')
+        actor = c.get('actorId') or (actor_settings or {}).get('actorId')
+        config['controllers'].append(dict(kind=c.get('kind'), policy=policy_label(c.get('kind'),roles.get(str(actor))),
+                                          version=c.get('version'), actor=actor, settings=actor_settings))
     progress('Формирование статистики')
     from research_operating import SALES, operating_rows
     from research_windows import boundaries, businesses, cycle_payments, export_windows, performance_windows, treasury
@@ -759,7 +765,7 @@ def economic_package(s, stream, progress=lambda stage: None):
                 if model.get('flows'):
                     table('city-balance',[model['flows']])
         if s.prefix+'strategy.jsonl' in s.files:
-            config['model']=s.read('resolved-model.json')
+            config['model']=applied
             data('strategy-summary.json',s.read('strategy-summary.json') or s.progress.get('modelQueue'))
             table('strategy',s.rows('strategy.jsonl'),['tick','actorId','role','model','profile','timing','status','details'])
         data('settings.json', config)
