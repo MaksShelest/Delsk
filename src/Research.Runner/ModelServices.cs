@@ -17,6 +17,9 @@ internal record ModelRunConfiguration(HybridSettings? Policy = null, ModelRuntim
 internal sealed class ModelServices : IAsyncDisposable
 {
     private V18Strategy? _strategy;
+    public void Observe(DecisionJournal? journal) {if (_strategy!=null) _strategy.Journal=journal;}
+    public string Timing=>_strategy!.Timing;
+    public object? StrategyDecisions=>_strategy?.Decisions;
     public bool Strategic=>_strategy!=null;
     public Task BeforeStep(Action heartbeat)=>_strategy!.BeforeStep(heartbeat);
     private ModelRuntime? _runtime;
@@ -143,7 +146,7 @@ internal sealed class ModelServices : IAsyncDisposable
         }
         if (config.Npcs.Any(n => EntrepreneurController.IsEntrepreneur(config.Generations?.GetValueOrDefault(n.ActorId)) &&
             (_config.HybridActors==null || _config.HybridActors.Contains(n.ActorId))))
-            throw new ArgumentException("Для гибридного управления выберите V1");
+            throw new ArgumentException("Классический гибрид требует V1. Для V18 используйте стратегический профиль");
         var advisory = AdvisoryConfiguration;
         if (advisory is not null && ordinary is null) throw new ArgumentException("Advisory benchmark requires ordinary new-game options");
         var policy = _config.Policy ?? new();

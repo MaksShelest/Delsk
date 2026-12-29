@@ -167,7 +167,7 @@ internal sealed partial class DecisionJournal : IDisposable
     {
         "Idle" or "WaitForBatch"=>"idle",
         "SelectRecipe" or "Recipe" or "ChangeRecipe"=>"recipe",
-        "OfferWholesale" or "AcceptWholesale" or "DispatchPurchase" or "WholesalePickup" or "RequestWholesale"=>"wholesale",
+        "DeclineWholesale" or "OfferWholesale" or "AcceptWholesale" or "DispatchPurchase" or "WholesalePickup" or "RequestWholesale"=>"wholesale",
         "PublishNeed" or "BuyLocal" or "BuyImport" or "CollectPaid" or "StockAhead" or "OwnSupply" or "DeliverInput" or "SupplyKit" or "SupplySignal" or "DispatchPaid"=>"supply",
         "Harvest" or "Extract" or "Gather"=>"extraction",
         "NewIndustry" or "Upgrade" or "Modernize" or "Expand" or "Construction" or "Vehicle" or "BuildShop" or
@@ -182,6 +182,9 @@ internal sealed partial class DecisionJournal : IDisposable
         "AcceptProvincialSupport" or "CollectProvincialSupply"=>"specialization",
         _=>"plan"
     };
+
+    internal void Strategy(long tick,long actor,string status,string model,object details)=>
+        Emit(tick,actor,new("strategy",status,"observed",model,Details:details));
 
     private void Decided(ControllerTurn t)
     {
@@ -207,9 +210,15 @@ internal sealed partial class DecisionJournal : IDisposable
                 foreach(var k in open.Keys.Where(k=>k.Actor==actor&&k.Category=="idle").ToArray())
                     if(open.Remove(k,out var row)) Write(row);
             var alternatives=d.Candidates?.Take(4).ToArray();
+            var quote=d.Actions.FirstOrDefault(x=>x.Wholesale?.Buyer>0);
+            var bid=quote==null ? null : t.Observation.Retail?.Demand
+                .Where(n=>n.Buyer==quote.Wholesale!.Buyer && n.Item==quote.ItemId && n.Funded>0)
+                .OrderByDescending(n=>n.Funded).FirstOrDefault();
             object? details=wait&&!extended?null:new {Business=b,Alternatives=alternatives,d.InvestmentId,
+                Bid=bid==null?null:new {bid.Buyer,bid.Ceiling,bid.Quantity,bid.Funded,bid.Automatic},
                 Commands=t.CommandIds,Actions=d.Actions.Where(a=>a.Kind!=ActionKind.MoveTo).Select(a=>
-                    new {Kind=a.Kind.ToString(),a.ItemId,a.Quantity,a.UnitPriceMinor}).ToArray()};
+                    new {Kind=a.Kind.ToString(),a.ItemId,a.Quantity,a.UnitPriceMinor,a.Wholesale,
+                        Contract=Nonzero(a.ContractId),Ceiling=Nonzero(a.MaximumPriceMinor)}).ToArray()};
             long id=Emit(t.Tick,actor,new(Category(d.Goal),d.Goal,wait?"waiting":"selected",d.Reason,
                 b==null?null:Value(b.Item),Nonzero(b?.Plant??0),Nonzero(b?.Workshop??0),Signal:b?.Strategy,
                 Duration:Nonzero(b?.Duration??0),Details:details),wait);

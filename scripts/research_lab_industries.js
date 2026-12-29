@@ -2,7 +2,7 @@
 let frozenIndustries=[], lastOpening=null, manual={}, selectedIndustries=[];
 const industrial=()=>!!profileInfo(cityBase())?.industrialOpening;
 const basicSupport=()=>!!profileInfo(cityBase())?.basicSupport;
-const fullSupport=()=>basicSupport()&&!(/^real-economy-v1-1[5678]/.test(cityBase()))&&$('support-all').checked;
+const fullSupport=()=>basicSupport()&&!(/^real-economy-v1-(?:1[5-9]|2[01])(?:-|$)/.test(cityBase()))&&$('support-all').checked;
 const permitted=i=>!basicSupport()||fullSupport()||!i.advanced;
 const enabledIndustries=()=>catalog.city.industries.filter(i=>industrial()?permitted(i)&&selectedIndustries.includes(i.industryId):i.legacy);
 const industryLabel=id=>catalog.city.industries.find(i=>i.industryId===id)?.name??id;
@@ -37,7 +37,7 @@ function refreshIndustries(){
  $('production-mode').hidden=$('prepared-city').hidden;
  if($('prepared-city').hidden){$('prepared-supply').checked=false;$('production-trial').value='';}
  $('support-110').hidden=!basicSupport();
- $('support-all').disabled=(/^real-economy-v1-1[5678]/.test(cityBase()));
+ $('support-all').disabled=(/^real-economy-v1-(?:1[5-9]|2[01])(?:-|$)/.test(cityBase()));
  if($('support-all').disabled)$('support-all').checked=false;
  $('industry-count').textContent=allowed.length+' из '+catalog.city.industries.length+
   (basicSupport()?(fullSupport()?' · экспериментальная поддержка':' · 6 базовых и 2 развитых'):'');

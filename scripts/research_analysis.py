@@ -24,7 +24,7 @@ from research_lab_launch import verified_attempt_commit
 
 SECRET = re.compile(r'authorization|bearer\s+|api[-_ ]?key|(?:access|refresh|auth|secret|lab)[-_ ]?token|'
                     r'\btoken\b\s*["\']?\s*[:=]|password|secret|\bsk-[a-zA-Z0-9_-]{12,}|://[^/\s]+@', re.I)
-LIVE = {'resources.json', 'executor-requests.jsonl', 'resolved-settings.json', 'resolved-model.json', 'world-scenario.json', 'world-frames.jsonl', 'world-index.jsonl',
+LIVE = {'strategy.jsonl','resources.json', 'executor-requests.jsonl', 'resolved-settings.json', 'resolved-model.json', 'world-scenario.json', 'world-frames.jsonl', 'world-index.jsonl',
         'economy-samples.jsonl', 'commerce.jsonl', 'live-events.jsonl', 'live-decisions.jsonl', 'model-transcripts.jsonl',
         'performance.jsonl', 'candidate-trace.jsonl', 'decision-journal.jsonl', 'decision-journal.open.jsonl'}
 REQUIRED = ('resolved-settings.json', 'manifest.json', 'summary.json', 'economy-samples.jsonl',
@@ -244,7 +244,9 @@ class Snapshot:
         if current and not self.live:
             optional.update(n for n in job.get('artifacts', []) if isinstance(n, str) and
                             re.fullmatch(r'[\w.-]+\.(?:jsonl?|csv)', n) and not SECRET.search(n))
-        if job.get('mode') == 'hybrid':
+        if job.get('strategy') and job.get('mode')=='hybrid':
+            optional.update(('strategy-summary.json','strategy.jsonl','resolved-model.json'))
+        elif job.get('mode') == 'hybrid':
             optional.update(('model-study.json', 'model-decisions.jsonl', 'model-transcripts.jsonl'))
         self.optional_missing = sorted(n for n in optional if n not in expected and self.prefix+n not in self.files
                                        and n not in ('run-progress.json', 'progress.json'))
@@ -625,7 +627,11 @@ def economic_package(s, stream, progress=lambda stage: None):
              'RecurringRoute','UrgentDispatch','RouteSold','RouteConfigured','RouteCancelled','ShelfSale','DemandChanged','ShelfChanged','SupplyPolicySet',
              'MaintenanceUsed','BoxesUsed','MaintenanceDue','RouteReview','ResourcePurchased','HandcartPurchased','ParcelPurchased','WorkshopOutfitted','EquipmentUpgraded'}
 
+    from research_pickup import PickupAudit
+    s.pickup=PickupAudit()
+
     def measure(row, actor):
+        s.pickup.event(row, actor)
         s.diary.event(row, actor)
         kind = row.get('type')
         if (kind not in kinds and kind not in SALES and kind != 'ProductionCompleted') or type(row.get('tick')) is not int:
@@ -752,9 +758,14 @@ def economic_package(s, stream, progress=lambda stage: None):
                             table(name,audit[key])
                 if model.get('flows'):
                     table('city-balance',[model['flows']])
+        if s.prefix+'strategy.jsonl' in s.files:
+            config['model']=s.read('resolved-model.json')
+            data('strategy-summary.json',s.read('strategy-summary.json') or s.progress.get('modelQueue'))
+            table('strategy',s.rows('strategy.jsonl'),['tick','actorId','role','model','profile','timing','status','details'])
         data('settings.json', config)
         progress('Дневник решений')
         diary_report(s,z,table,diag,config)
+        s.pickup.report(s,table)
         data('analysis.json', {k:v for k,v in analysis.items() if k not in ('shops','transport')})
         # Строка на фактическую выборку графика. Ни команды, ни события из recentEvents не входят.
         last_sample = initial = None

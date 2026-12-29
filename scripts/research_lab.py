@@ -247,7 +247,7 @@ def single_changes(axes):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'decisionJournal', 'checkpointInterval', 'design', 'opening', 'generations', 'marketStyles', 'commerce', 'movementSpeedMultiplier', 'researchMode', 'cityTrial', 'cityStrategy'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'decisionJournal', 'checkpointInterval', 'design', 'opening', 'generations', 'marketStyles', 'commerce', 'movementSpeedMultiplier', 'researchMode', 'cityTrial', 'cityStrategy','strategyPair'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if plan.get('researchMode','scientific') not in ('scientific','fast'):
         raise ValueError('Неизвестный режим исследования')
@@ -277,12 +277,14 @@ def expand(plan, workspace):
         raise ValueError('Use distinct uint64 seeds')
     if plan['mode'] not in ('algorithmic', 'hybrid') or (plan['mode'] == 'hybrid') != ('modelConfig' in plan or 'modelData' in plan) or ('modelConfig' in plan and 'modelData' in plan):
         raise ValueError('Hybrid requires explicit real modelConfig; algorithmic forbids it')
+    from research_strategy import validate_strategy
+    strategic = validate_strategy(plan)
     advisory = plan.get('modelTiming') == 'advisory'
     if 'modelTiming' in plan and (not advisory or not ordinary or plan['mode'] != 'hybrid' or 'modelStudy' in plan):
         raise ValueError('Асинхронный консультант требует обычную гибридную партию без синхронного протокола')
     if 'modelProvider' in plan or 'modelStudy' in plan or advisory:
         if (plan['mode'] != 'hybrid' or plan.get('modelProvider') not in ('ollama', 'openai') or
-                not advisory and plan.get('modelStudy') not in ('stop', 'continue')):
+                not strategic and not advisory and plan.get('modelStudy') not in ('stop', 'continue')):
             raise ValueError('Model study requires hybrid mode, an explicit provider and stop/continue fallback')
     if type(plan.get('profile',False)) is not bool or plan.get('profile',False) and plan['mode']!='algorithmic':
         raise ValueError('Step profiling requires an algorithmic run')
@@ -341,7 +343,7 @@ def expand(plan, workspace):
                 any(type(v) is not bool for v in switches.values())):
             raise ValueError('Переключатели города требуют 1.18–1.21 и логические значения')
     if ordinary and (not integer(plan['ordinaryNpcCount'],2 if growing else 3,10) or
-            (plan['mode']=='hybrid' and not advisory and 'modelStudy' not in plan) or
+            (plan['mode']=='hybrid' and not strategic and not advisory and 'modelStudy' not in plan) or
             any(k in plan for k in ('controllers','participants','composition'))):
         raise ValueError('Ordinary setup requires 3..10 NPC without roster overrides; hybrid requires a timing policy')
     if not ordinary and any(f.get('path')=='npc.productionPolicy' for f in plan['factors']):
@@ -461,7 +463,7 @@ def expand(plan, workspace):
             first = 1 if policy and policy['human']=='algorithmic' else 2
             roster = {str(i) for i in range(first, plan['ordinaryNpcCount']+2)}
             versions = plan.get('generations', {})
-            bound = set((model or {}).get('hybridActors') or range(2, ordinary_count+2)) if plan['mode']=='hybrid' else set()
+            bound = set() if strategic else set((model or {}).get('hybridActors') or range(2, ordinary_count+2)) if plan['mode']=='hybrid' else set()
             if (not isinstance(versions,dict) or not versions.keys() <= roster or
                     any(v not in GENERATIONS for v in versions.values()) or versions and 'npc.generation' in paths):
                 raise ValueError('Проверьте поколения и номера алгоритмических участников')
@@ -511,7 +513,7 @@ def expand(plan, workspace):
                 raise ValueError('Коэффициент движения для реалистичной экономики от 0,90 до 1,20 с шагом 0,05')
             options['movementSpeedMultiplier']=speed
         controls=plan.get('commerce',{})
-        if not isinstance(controls,dict) or not set(controls)<={'direct','preorders','forecast','limitSurplus','specialize','announcedRetail'} or any(
+        if not isinstance(controls,dict) or not set(controls)<={'direct','preorders','forecast','limitSurplus','specialize','announcedRetail','pickupPolicy'} or any(
                 type(controls[key])!=bool for key in ('direct','preorders','limitSurplus','specialize','announcedRetail') if key in controls):
             raise ValueError('Проверьте параметры переговоров')
         forecast=controls.get('forecast',{})
@@ -530,7 +532,12 @@ def expand(plan, workspace):
             if options is None or not custom_city and e.get('id') not in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15','real-economy-v1-15-trade','real-economy-v1-15-supply','real-economy-v1-16','real-economy-v1-17','real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21'):
                 raise ValueError('Для V6–V14 выберите совместимую экономику 1.10–1.21')
             options['commerceVersion']=1
+            if 'pickupPolicy' in controls and (controls['pickupPolicy']!='bid-v1' or
+                    set(c['generations'].values())!={'V18'} or not controls.get('direct',True) or not controls.get('preorders',True)):
+                raise ValueError('Для переговоров о самовывозе нужны V18, прямые сделки и предварительные заказы')
             c['commerce']=dict(direct=controls.get('direct',True),preorders=controls.get('preorders',True))
+            if 'pickupPolicy' in controls:
+                c['commerce']['pickupPolicy']=controls['pickupPolicy']
             for key in ('specialize','announcedRetail'):
                 if controls.get(key) and set(c['generations'].values()).intersection({'V12','V13','V14','V15','V15.1','V16','V17','V18'}):
                     c['commerce'][key]=True
@@ -583,6 +590,8 @@ def expand(plan, workspace):
                 full = start.get('experimentalFullStart',False)
                 if type(full) is not bool:
                     raise ValueError('Неверный режим столичной поддержки')
+                if full and (e.get('world',{}).get('rules',{}).get('industry',{}).get('city') or {}).get('policy') is not None:
+                    raise ValueError(f"{e['id']} поддерживает шесть базовых отраслей на старте")
                 if full:
                     options['experimentalFullStart'] = True
                 else:
@@ -635,6 +644,11 @@ def expand(plan, workspace):
         arms.append(dict(id=f'arm-{index}', factors=dict(zip(paths, combination)), economy=e, controllers=c, setup=setup,ordinary=options,electionPolicy=policy))
         if arm_map is not None:
             arms[-1]['scenario'] = arm_map
+    if plan.get('strategyPair'):
+        if len(arms)!=1:
+            raise ValueError('Укажите один мир для контроля V18')
+        arms[0].update(factors={'v18.management':'model'})
+        arms.insert(0,dict(arms[0],id='control-v18',mode='algorithmic',factors={'v18.management':'control'}))
     return scenario, model, arms
 
 
@@ -652,13 +666,17 @@ def refresh_projection(path):
     os.replace(temporary, path)
 
 
-def runner_protocol(plan):
+def runner_protocol(plan, arm=None):
     study = plan.get('modelStudy')
     options = dict(researchMode=plan.get('researchMode','scientific'), modelWait=bool(study) or not plan.get('profile', False) and 'ordinaryNpcCount' not in plan)
     if not plan.get('profile'):
         options['decisionJournal'] = plan.get('decisionJournal','strategic')
     if 'measurementTick' in plan:
         options['measurementTick'] = plan['measurementTick']
+    if (arm or {}).get('mode')=='algorithmic' and plan.get('strategyPair'):
+        plan={k:v for k,v in plan.items() if k not in ('modelData','modelProvider')}
+    if (plan.get('modelData') or {}).get('strategy'):
+        options['strategy']=plan['modelData']['strategy']['timing']
     if 'modelProvider' in plan:
         options['modelProvider'] = plan['modelProvider']
     if study:
@@ -1126,7 +1144,7 @@ class Lab:
                     if not full.is_file() or digest(full)!=arm['economy']['vNext']['fullBalanceSha256']:
                         raise ValueError('Ordinary full balance/profile mismatch')
                     (stage/f"inputs/{arm['id']}/balance.b1.json").write_bytes(full.read_bytes())
-                sample = dict(arm=arm['id'], factors=arm['factors'], mode=plan['mode'], seed=plan['seeds'][0], ticks=plan['ticks'], **runner_protocol(plan))
+                sample = dict(arm=arm['id'], factors=arm['factors'], mode=arm.get('mode',plan['mode']), seed=plan['seeds'][0], ticks=plan['ticks'], **runner_protocol(plan,arm))
                 code, _ = self.executor('validate-'+arm['id'], 45, stage/'checks',
                                         [*command(stage, sample, stage/'unused'), '--validate-only', 'true'])
                 if code:
@@ -1147,7 +1165,7 @@ class Lab:
         write(folder/'plan.json', plan)
         record_world, economy_sample = recording_of(plan)
         jobs = [dict(id=f"{arm['id']}-s{seed}-r{repeat}", arm=arm['id'], factors=arm['factors'],
-                     seed=seed, repeat=repeat, ticks=plan['ticks'], mode=plan['mode'], profile=plan.get('profile',False),recordWorld=record_world,economySample=economy_sample,recording=plan.get('recording'),status='queued', attempt=0, **runner_protocol(plan))
+                     seed=seed, repeat=repeat, ticks=plan['ticks'], mode=arm.get('mode',plan['mode']), profile=plan.get('profile',False),recordWorld=record_world,economySample=economy_sample,recording=plan.get('recording'),status='queued', attempt=0, **runner_protocol(plan,arm))
                 for arm in arms for seed in plan['seeds'] for repeat in range(plan['repetitions'])]
         from research_workspace import binary_hashes
         from research_evidence import environment
@@ -1284,7 +1302,7 @@ class Lab:
                     if self.stopping or (out/'control.json').exists() and read(out/'control.json')['action']=='cancelled':
                         raise InterruptedError('Отмена до запуска модели')
                     slot_env=self.pool.register(grant,out)
-            if '--ranked-choice' not in cmd and job.get('mode')=='hybrid':
+            if '--ranked-choice' not in cmd and job.get('mode')=='hybrid' and not job.get('strategy'):
                 try:
                     with self.publish_lock:
                         retain=lease.switch(s['id'], folder, job, cmd)
@@ -1487,7 +1505,12 @@ class Lab:
         def measured(job):
             return job['metrics'].get('comparisonMetrics', job['metrics'])
         def eligible(job):
-            return job['status'] == 'succeeded' and not (job.get('mode') == 'hybrid' and job.get('resumeAttempt'))
+            if job['status']!='succeeded' or job.get('mode')=='hybrid' and job.get('resumeAttempt'):
+                return False
+            if job.get('strategy'):
+                info=job['metrics'].get('strategy') or {}
+                return bool(info.get('actors')) and all(a['applied']>0 for a in info['actors'])
+            return True
         with self.lock:
             groups = []
             for s in self.series:
@@ -1498,7 +1521,9 @@ class Lab:
                     metrics = {k: spread([measured(j)[k] for j in jobs if type(measured(j).get(k)) in (int, float)])
                                for k in sorted({k for j in jobs for k in measured(j) if type(measured(j)[k]) in (int, float)})}
                     factors = next(j.get('factors', {}) for j in s['jobs'] if j['arm']==arm)
+                    arm_job=next(j for j in s['jobs'] if j['arm']==arm)
                     groups.append(dict(series=s['id'], arm=arm, factors=factors, complete=len(jobs), metrics=metrics,
+                                       mode=arm_job.get('mode',s['plan']['mode']),strategy=arm_job.get('strategy'),
                                        electionPolicy=s['plan'].get('electionPolicy'), measurementTick=s['plan'].get('measurementTick')))
             pairs = []
             for left,right in itertools.combinations(groups,2):
@@ -1513,8 +1538,9 @@ class Lab:
                 common = left['metrics'].keys() & right['metrics'].keys()
                 pairs.append(dict(left=[left['series'],left['arm']],right=[right['series'],right['arm']],
                     pairs=len(keys),independentSeeds=len({k[0] for k in keys}),
-                    declaredContrasts=dict(mode=[a['plan']['mode'],b['plan']['mode']],
-                        modelConfigurationHashes=[a['inputs'].get('inputs/model.json'),b['inputs'].get('inputs/model.json')],
+                    declaredContrasts=dict(mode=[left['mode'],right['mode']],
+                        modelConfigurationHashes=[series['inputs'].get('inputs/model.json') if arm['mode']=='hybrid' else None
+                                                  for series,arm in ((a,left),(b,right))],
                         factors=sorted({f['path'] for s in (a,b) for f in s['plan']['factors']})),
                     differences={m:spread([measured(bj[k])[m]-measured(aj[k])[m] for k in keys
                         if type(measured(aj[k]).get(m)) in (int,float) and type(measured(bj[k]).get(m)) in (int,float)]) for m in sorted(common)}))

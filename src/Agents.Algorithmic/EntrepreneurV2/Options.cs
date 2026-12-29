@@ -211,6 +211,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
             b.Memory.Enterprise?.Record(b,p,choices.Count,exclusions);
             return (p with { Details=p.Details with { Options=choices.Count,Excluded=[..exclusions] } },scores);
         }
+        if (decline!=null) return (decline,[]);
         var stalled=b.Lines.MaxBy(l=>l.Stalled);
         string reason=stalled?.Blocker ?? (b.O.Development?.Projects.Length>0 ? "Construction" : "NoFeasibleStart");
         if (stalled!=null)

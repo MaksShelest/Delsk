@@ -26,6 +26,25 @@ internal sealed partial class Options
         var candidates=ranked.Skip(1).Where(c=>Strategic(c.Plan) || Strategic(first.Plan))
             .Concat(choices.Where(c=>c.Plan.Project==null && Strategic(c.Plan))
                 .OrderByDescending(c=>c.Score).ThenBy(c=>c.Plan.Key,StringComparer.Ordinal));
+        // По ещё не подписанному предложению есть выбор даже тогда,
+        // когда у V18 ровно один рентабельный способ закупки.
+        if (first.Plan.Goal=="AcceptWholesale")
+        {
+            long id=first.Plan.Steps[0].ContractId;
+            var reject=first.Plan with {Goal="DeclineWholesale",Key="decline:"+id,
+                Steps=[new(ActionKind.EndWholesale,ContractId:id)],
+                Details=first.Plan.Details with {Constraint="DeclineTerms",Cost=0,Benefit=0,Duration=1}};
+            candidates=candidates.Prepend(new Choice(reject,0));
+        }
+        if (first.Plan.Goal=="OfferWholesale" && first.Plan.Steps is [{Wholesale.Buyer:>0} action] &&
+            first.Plan.Details.Available is var free && free>=action.Wholesale.Minimum && free<action.Quantity)
+        {
+            // Доход V18 оценён только на свободном остатке. Можно ограничить
+            // оферту этим количеством, не обещая будущий выпуск.
+            var stock=first.Plan with {Key=first.Plan.Key+":stock",Steps=[action with {Quantity=free}],
+                Details=first.Plan.Details with {Constraint="CurrentStockOnly"}};
+            candidates=candidates.Prepend(new Choice(stock,first.Score));
+        }
         var menu=candidates.Prepend(first).Where(c=>c.Plan.Steps.Length>0)
             .DistinctBy(c=>c.Plan.Key).Take(6).ToArray();
         if (menu.Length<2) return ranked;

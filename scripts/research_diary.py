@@ -2,7 +2,7 @@
 import heapq
 import json
 
-CATEGORIES = dict(city='Город · миграция',business='Управление бизнесом',market='Анализ рынка', investment='Инвестиции', specialization='Выбор специализации',
+CATEGORIES = dict(strategy='Модель V18',city='Город · миграция',business='Управление бизнесом',market='Анализ рынка', investment='Инвестиции', specialization='Выбор специализации',
                   production='Производство', recipe='Выбор рецепта', labor='Наём', plan='План действий',
                   extraction='Собственная добыча', supply='Снабжение', sales='Продажа', wholesale='Оптовый договор',
                   assortment='Ассортимент и цены', automation='Автоматизация', idle='Ожидание',
@@ -26,7 +26,9 @@ ITEMS = dict(furniture='мебель', electronics='электроника', bre
              electronics_industry='электронная промышленность', sputnik20='Спутник 20',
              extractor_mine_1='горная техника', extractor_forest_1='лесозаготовительная техника',
              extractor_dairy_1='оборудование фермы', extractor_field_1='полевая техника')
-ACTIONS = dict(Trial='пробная продажа', SelectRecipe='выбор рецепта', OpenShelf='открытие полки',
+ACTIONS = dict(Requested='запрос стратегии', Response='ответ модели', Selected='принят выбор',
+               Submitted='отправлена команда',Execution='результат первой команды',Fallback='возврат к V18',
+               DeclineWholesale='отказ от предложения',Trial='пробная продажа', SelectRecipe='выбор рецепта', OpenShelf='открытие полки',
                StockShelf='пополнение полки', Withdraw='освобождение полки', Reprice='изменение цены',
                Product='смена ассортимента', Expand='расширение производства', ExpandEnterprise='расширение предприятия',
                BuyImport='импорт', BuyLocal='местная закупка', OwnSupply='собственная поставка', Workshop='цех',
@@ -182,6 +184,11 @@ def describe(row):
     if action in INVEST and d['status'] == 'selected':
         title = CATEGORIES['investment']
     body = ACTIONS.get(action, action)
+    if category=='strategy':
+        event=(d.get('details') or {}).get('details') or {}
+        choice=event.get('choice') or {}
+        body+=' · '+str(event.get('decisionId',''))+' · '+str(choice.get('reasonSummary') or
+            event.get('reason') or event.get('goal') or (event.get('result') or {}).get('status') or '')
     if item := d.get('item'):
         body += ' · '+ITEMS.get(item, item)
     if d.get('units'):

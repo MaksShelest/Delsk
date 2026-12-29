@@ -33,6 +33,9 @@ internal static class AutonomousRun
         {
             var n = settings with { HumanActorId = config.HumanActorId };
             var generation=config.Generations?.GetValueOrDefault(n.ActorId);
+            if (config.Commerce?.PickupPolicy is {} pickup &&
+                (pickup!="bid-v1" || generation!="V18" || !config.Commerce.Direct || !config.Commerce.Preorders))
+                throw new ArgumentException("Для переговоров о самовывозе нужны V18, прямые сделки и предварительные заказы");
             if (EntrepreneurController.IsEntrepreneur(generation))
             {
                 if (config.ResearchActors?.Any(a => a.ActorId == n.ActorId && a.Template == "Medium+LLM") == true)
@@ -60,6 +63,7 @@ internal static class AutonomousRun
                 var controller=new EntrepreneurController(n,generation!,config.MarketStyles?.GetValueOrDefault(n.ActorId),config.Commerce?.Forecast);
                 if (controller.Memory.Portfolio is {} portfolio)
                 {
+                    portfolio.PickupPolicy=config.Commerce?.PickupPolicy;
                     if (generation=="V14") portfolio.CityStrategy=config.CityStrategy??"H";
                     else if (generation=="V15") portfolio.EfficiencyStage=config.EfficiencyStage??"G";
                     else portfolio.Stage=config.BusinessStage??"G";

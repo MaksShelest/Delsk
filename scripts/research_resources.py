@@ -72,22 +72,56 @@ def windows_cores():
     return sum(classes.values()) or None,classes or None
 
 
+def smi_tool():
+    exe = shutil.which('nvidia-smi')
+    if not exe and os.name=='nt':
+        for path in (Path(os.environ.get('SystemRoot','C:/Windows'))/'System32/nvidia-smi.exe',
+                     Path(os.environ.get('ProgramFiles','C:/Program Files'))/'NVIDIA Corporation/NVSMI/nvidia-smi.exe'):
+            if path.is_file():
+                return str(path)
+    return exe
+
+
 def nvidia():
-    exe=shutil.which('nvidia-smi')
+    import csv
+    exe = smi_tool()
     if not exe:
         return []
-    try:
-        result=subprocess.run([exe,'--query-gpu=uuid,name,memory.total,memory.free,utilization.gpu',
-                               '--format=csv,noheader,nounits'],capture_output=True,timeout=3,text=True,check=True)
-        rows=[]
-        for line in result.stdout.splitlines():
-            uid,name,*nums=[x.strip() for x in line.split(',')]
-            if len(nums)==3:
-                rows.append(dict(uuid=uid,name=name,**dict(zip(('totalMiB','freeMiB','utilization'),
-                    (int(x) if x.isdigit() else None for x in nums)))))
-        return sorted(rows,key=lambda x:x['uuid'])
-    except (OSError,ValueError,subprocess.SubprocessError):
+    def query(kind, fields):
+        try:
+            result = subprocess.run([exe,'--query-'+kind+'='+fields,'--format=csv,noheader,nounits'],
+                capture_output=True,timeout=3,encoding='utf-8',errors='replace',check=True,
+                creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+            return list(csv.reader(result.stdout.splitlines(),skipinitialspace=True))
+        except (OSError,ValueError,csv.Error,subprocess.SubprocessError):
+            return None
+
+    def number(field):
+        try:
+            return float(field) if '.' in field else int(field)
+        except ValueError:
+            return None
+
+    fields = 'uuid,name,memory.total,memory.free,utilization.gpu'
+    devices = query('gpu',fields+',memory.used,temperature.gpu,power.draw') or query('gpu',fields)
+    if not devices:
         return []
+    processes = query('compute-apps','gpu_uuid,pid,process_name,used_memory')
+    rows = []
+    stamp=time.time()
+    for data in devices:
+        if len(data) not in (5,8):
+            continue
+        uid,name,*nums = [x.strip() for x in data]
+        if not uid.startswith('GPU-'):
+            continue
+        info = dict.fromkeys(('totalMiB','freeMiB','utilization','usedMiB','temperatureC','powerW'))
+        info.update(zip(info,map(number,nums)))
+        apps = None if processes is None else [
+            dict(pid=number(p[1]),name=p[2].replace('\\','/').split('/')[-1][:100],usedMiB=number(p[3]))
+            for p in processes if len(p)==4 and p[0].strip()==uid][:32]
+        rows.append(dict(uuid=uid,name=name,**info,processes=apps,sampledAt=stamp))
+    return sorted(rows,key=lambda x:x['uuid'])
 
 
 def hardware():
@@ -218,6 +252,12 @@ def estimate(job):
     # При 7 участниках и 15 000 тиках на машине владельца наблюдался пик 4923 МиБ.
     actors=job.get('ordinaryNpcCount',3)+1
     per_tick=(.48 if job.get('recordWorld') else .32)*max(1,actors/7)
+    # Индексированная история 11 V18. Измерено 12,5 ГиБ при t70000 на Windows.
+    # Добавляем четверть на разброс. Оценка по старой истории остаётся видимой.
+    if job.get('indexedHistory') and not job.get('recordWorld') and actors==11 and (
+            job.get('economy')=='real-economy-v1-21' and len(job.get('generations') or {})==11 and
+            set(job['generations'].values())=={'V18'}):
+        per_tick=12800/70000*1.25
     return max(768,512+int(job.get('ticks',1000)*per_tick))
 
 
@@ -229,7 +269,7 @@ def admission(hw,policy,active,job,calibrated=None,*,plan=None,count=None):
             and cap['cpu']-cap['modelCpu'] >= 2):
         cap.update(workers=2,worlds=1)
     if plan and 'ordinaryNpcCount' in plan:
-        job=dict(job,ordinaryNpcCount=plan['ordinaryNpcCount'])
+        job=dict(job,ordinaryNpcCount=plan['ordinaryNpcCount'],economy=plan.get('economy'),generations=plan.get('generations'))
     if active and policy['mode']=='auto' and (hw.get('systemCpu') or 0)>90:
         return None,'Высокая загрузка CPU. Ожидание свободных ресурсов'
     request=estimate(job)
@@ -308,7 +348,7 @@ class Monitor:
                 self.previous,self.last,self.system=current,now,None
                 if current and old and current[1]>old[1]:
                     self.system=round(max(0,min(100,100*(1-(current[0]-old[0])/(current[1]-old[1])))),1)
-            if not self.reading and now-self.last_gpu>=8 and shutil.which('nvidia-smi'):
+            if not self.reading and now-self.last_gpu>=8 and smi_tool():
                 self.last_gpu,self.reading=now,True
                 threading.Thread(target=self._refresh,daemon=True).start()
             return dict(systemCpu=self.system,gpus=self.gpus)
@@ -322,13 +362,19 @@ class Monitor:
             row['samples']+=1
             row['average']+=(value-row['average'])/row['samples']
             row['peak']=max(row['peak'],value)
+        seen={}
+        started=time.time()
         def record():
             data=self.sample()
             add('systemCpu',data['systemCpu'])
             for gpu in data['gpus']:
-                add(gpu['uuid']+'-utilization',gpu.get('utilization'))
-                if gpu.get('totalMiB') is not None and gpu.get('freeMiB') is not None:
-                    add(gpu['uuid']+'-usedMiB',gpu['totalMiB']-gpu['freeMiB'])
+                uid=gpu['uuid']
+                stamp=gpu.get('sampledAt',0)
+                if stamp<started or seen.get(uid)==stamp:continue
+                seen[uid]=stamp
+                for field in ('utilization','temperatureC','powerW'):
+                    add(uid+'-'+field,gpu.get(field))
+                add(uid+'-usedMiB',gpu.get('usedMiB'))
         def loop():
             while not stop.wait(4):record()
         thread=threading.Thread(target=loop,daemon=True)
@@ -367,8 +413,9 @@ def preview(hw,policy,calibrated,plan,count):
     probe=calibration_for(calibrated,plan)
     cap=limits(hw,policy,probe,count)
     job=plan|dict(recordWorld=plan.get('recording')=='detailed')
-    request=max(estimate(job),int((probe or {}).get('peakPerWorld',0)))
+    legacy=estimate(job)
     job['indexedHistory'] = plan.get('recording') in ('normal','brief') and job['ticks'] >= 3000 and not plan.get('profile')
+    request=max(estimate(job),int((probe or {}).get('peakPerWorld',0)))
     grant,reason=admission(hw,policy,[],job,calibrated,plan=plan,count=count)
     if grant:
         cap.update(workers=grant['workers'],worlds=grant['worlds'])
@@ -378,4 +425,4 @@ def preview(hw,policy,calibrated,plan,count):
     cap['worlds']=0 if reason else min(cap['worlds'],max(1,possible))
     if policy['mode']=='auto' and plan.get('mode')=='hybrid':
         cap['worlds']=min(cap['worlds'],model_limit(calibrated,policy))
-    return cap|dict(estimateMiB=request,wait=reason)
+    return cap|dict(estimateMiB=request,legacyMiB=legacy,extrapolated=job['ticks']>70000,wait=reason)

@@ -45,6 +45,11 @@ def measure(directory):
         negotiations=len(load('negotiations.json')), modelRequests=traces['requested'], fallback=traces['fallbackResolved'],
         modelLatencyP50Ms=quantile(traces['latencies'], .5) if traces['latencies'] else None,
         modelLatencyP95Ms=quantile(traces['latencies'], .95) if traces['latencies'] else None)
+    if (folder/'strategy-summary.json').exists():
+        info=load('strategy-summary.json')
+        result.update(strategy=info,modelApplied=traces['modelResolved'],
+                      modelErrors=sum(a['errors'] for a in info['actors']),
+                      modelChanged=sum(a['changed'] for a in info['actors']))
     if (folder/'measurement.json').is_file():
         result['measurement'] = load('measurement.json')
     if (folder/'model-study.json').is_file():

@@ -28,11 +28,12 @@ internal sealed class V18Strategy
         internal Work? Pending;
         internal ModelRequest? Reviewing;
         internal string? Selected,Command,LastError,Reported;
-        internal int Sent,Success,Errors,Applied,Changed,Rejected,Fallback,Skipped;
+        internal int Sent,Success,Errors,Applied,Chosen,Changed,Rejected,Fallback,Skipped;
+        internal readonly Dictionary<string,int> Reasons=[];
         internal long Latency,Tokens;
         internal int Active;
         internal object Metrics()=>new { ActorId=Id,Binding.Role,Binding.Profile,Binding.Api.Model,Reported,
-            Sent,Success,Errors,Applied,Changed,Rejected,Fallback,Skipped,LastError,Latency,Tokens };
+            Sent,Success,Errors,Applied,Chosen,Changed,Rejected,Fallback,Skipped,LastError,Latency,Tokens,Reasons };
     }
     private readonly List<Seat> seats=[];
     private readonly GameSession game;
@@ -44,13 +45,21 @@ internal sealed class V18Strategy
     private long Tick=>game.Engine.Tick;
     private static string Json(object value)=>JsonSerializer.Serialize(value,SimulationJson.Options);
     private static string Digest(string value)=>Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+    private static bool Sensitive(string? value)=>value!=null &&
+        System.Text.RegularExpressions.Regex.IsMatch(value,
+            @"(?i)authorization|bearer\s+|api[-_ ]?key|password|secret|\bsk-[a-zA-Z0-9_-]{12,}|://[^/\s]+@");
+    internal string Timing=>"V18-"+settings.Timing+"-1";
     internal object Metadata=>new {Provider="openai",Policy=EntrepreneurController.DevelopmentKind,
         PromptVersion=settings.Version,Configuration=settings,ModelDigest=(string?)null};
+    internal object Decisions=>new { Requests=seats.Sum(s=>s.Sent),Resolved=seats.Sum(s=>s.Success+s.Errors),
+        ValidIntents=seats.Sum(s=>s.Success),RevalidatedSelections=seats.Sum(s=>s.Chosen),
+        AppliedDecisions=seats.Sum(s=>s.Applied),Fallbacks=seats.Sum(s=>s.Fallback),
+        FallbackReasons=seats.SelectMany(s=>s.Reasons).GroupBy(p=>p.Key).ToDictionary(g=>g.Key,g=>g.Sum(p=>p.Value)) };
     internal object Status=>new {settings.Timing,Active=seats.Sum(s=>Volatile.Read(ref s.Active)),
         Waiting=seats.Count(s=>s.Pending is {Response.IsCompleted:false} && s.Active==0),
         Ready=seats.Count(s=>s.Pending?.Response.IsCompleted==true),Capacity=seats.Count,
         Evidence=seats.Sum(s=>s.Applied)==0?"NoAppliedModelDecision":
-            seats.Any(s=>s.Fallback>0 || s.Applied==0)?"Partial":"Applied",
+            seats.Any(s=>s.Fallback>0 || s.Applied==0 || s.Applied<s.Sent)?"Partial":"Applied",
         Actors=seats.Select(s=>s.Metrics()).ToArray()};
 
     internal V18Strategy(GameSession session,StrategySettings cfg,Dictionary<string,string> options,bool restoring)
@@ -62,7 +71,7 @@ internal sealed class V18Strategy
             options.ContainsKey("--model-study") || options.GetValueOrDefault("--model-wait")=="true" ||
             options.GetValueOrDefault("--model-mode")!="openai")
             throw new ArgumentException("Неверный протокол исследования V18");
-        var identity=Digest(Json(settings));
+        var identity=Digest(Json(settings with {Actors=cfg.Actors.OrderBy(pair=>pair.Key).ToDictionary()}));
         var providers=new Dictionary<OpenAiSettings,OpenAiAdapter>();
         var gates=new Dictionary<int,(int Slots,SemaphoreSlim Gate)>();
         session.VisitControllers(c=>
@@ -76,9 +85,10 @@ internal sealed class V18Strategy
                 (restoring ? e.Clock?.Configuration!=identity : e.Clock!=null))
                 throw new ArgumentException("Состав V18 или профиль не совпадает с сохранением");
             if (binding is not {Role:"strategy" or "consultant",Profile.Length:>0 and <=64,
-                    Api:{ Lifecycle:null },ContextBytes:>=1024 and <=65536,TimeoutMilliseconds:>=100 and <=120000,
+                    Api:{ Lifecycle:null, Model.Length:>0 },ContextBytes:>=1024 and <=65536,TimeoutMilliseconds:>=100 and <=120000,
                     Parallelism:>=1 and <=8} || binding.Profile.Any(char.IsControl) ||
-                cfg.Timing=="async" && binding.Role!="consultant")
+                cfg.Timing=="async" && binding.Role!="consultant" || Sensitive(binding.Api.Model) ||
+                Sensitive(binding.Profile))
                 throw new ArgumentException("Неверная привязка модели V18");
             if (!providers.TryGetValue(binding.Api,out var provider))
                 providers[binding.Api]=provider=new(binding.Api,trackUse:true);
@@ -99,15 +109,19 @@ internal sealed class V18Strategy
         {
             if (s.Controller.Clock!.WaitingSince is not {} tick) continue;
             s.Controller.Clock=s.Controller.Clock with {WaitingSince=null};
-            s.Fallback++;
+            CountFallback(s,"RestoredWithoutPending");
             Write(s,"RestoredWithoutPending",new {Requested=tick});
         }
     }
 
-    private void Write(Seat s,string status,object details)=>log?.WriteLine(Json(new
+    internal DecisionJournal? Journal {get;set;}
+    private void Write(Seat s,string status,object details)
     {
-        Tick,ActorId=s.Id,s.Binding.Role,s.Binding.Profile,s.Binding.Api.Model,settings.Timing,Status=status,Details=details
-    }));
+        if(log==null)return;
+        var row=new { Tick,ActorId=s.Id,s.Binding.Role,s.Binding.Profile,s.Binding.Api.Model,settings.Timing,Status=status,Details=details };
+        log.WriteLine(Json(row));
+        Journal?.Strategy(Tick,s.Id,status,s.Binding.Api.Model,row);
+    }
 
     private static string Key(StrategicOption o)=>Digest(Json(new {o.Plan.Key,o.Plan.Steps,o.Plan.Details.Cost,
         o.Plan.Details.Need,o.Plan.Details.Available,o.Plan.Details.Constraint}));
@@ -130,7 +144,8 @@ internal sealed class V18Strategy
         {
             DecisionId=id,ActorId=s.Id,ObservationVersion=Tick,game.SessionEpoch,s.Binding.Role,
             b.Cash,b.Reserve,b.O.Population,b.Memory.Strategy,
-            Lines=b.Lines.Take(5).Select(l=>new {l.Id,l.Product,l.Held,l.Buyers,l.Paid,l.Blocker,l.Margin}),
+            Lines=b.Lines.Take(5).Select(l=>new {l.Id,l.Product,l.Held,l.Buyers,l.Paid,l.Blocker,l.Margin,
+                Market=b.Forecast==null?null:new {b.Outlook(l.Product).Competitors,b.Outlook(l.Product).Confidence}}),
             Demand=b.O.Retail?.Demand.Where(n=>n.Funded>0 && b.Lines.Any(l=>l.Product==n.Item)).Take(5)
                 .Select(n=>new {n.Buyer,n.Item,n.Ceiling,n.Funded}),
             Options=menu.Select((o,i)=>new {Id=options[i].Id,o.Plan.Goal,o.Plan.Details.Item,o.Plan.Details.Plant,
@@ -168,7 +183,7 @@ internal sealed class V18Strategy
                 Interlocked.Exchange(ref seat.Active,1);
                 var result=await seat.Provider.CompleteAsync(request,token);
                 if (slot!=null) await slot.Complete(result.Outcome,token);
-                return token.IsCancellationRequested ? new(null,"Timeout") : result with {QueueMilliseconds=queued};
+                return token.IsCancellationRequested ? new(null,"Timeout",watch.ElapsedMilliseconds) : result with {QueueMilliseconds=queued};
             }
             finally { Interlocked.Exchange(ref seat.Active,0); seat.Gate.Release(); }
         }
@@ -230,23 +245,25 @@ internal sealed class V18Strategy
     {
         var (r,task)=s.Pending!;
         s.Pending=null;
-        s.Controller.Clock=s.Controller.Clock! with {WaitingSince=null};
         var reply=task.IsCompletedSuccessfully?task.Result:new ModelReply(null,"Expired");
         s.Latency=reply.LatencyMilliseconds;
         s.Tokens+=reply.CompletionTokens??0;
-        s.Reported=reply.ReportedModel;
+        s.Reported=Sensitive(reply.ReportedModel)?null:reply.ReportedModel;
         string reason=reply.Outcome;
         ModelIntent? choice=null;
         if (Tick>r.ExpiresTick) reason="Expired";
         else if (reason=="Completed" && StrictIntentParser.TryParse(reply.Text,r,out choice,out reason) &&
             string.IsNullOrWhiteSpace(choice!.ReasonSummary)) reason="MissingReason";
-        Write(s,"Response",new {r.DecisionId,reason,choice,reply.ReportedModel,reply.LatencyMilliseconds,
+        if (Sensitive(choice?.ReasonSummary)) { choice=null;reason="UnsafeExplanation"; }
+        Write(s,"Response",new {r.DecisionId,reason,choice,ReportedModel=s.Reported,reply.LatencyMilliseconds,
             reply.PromptTokens,reply.CompletionTokens,reply.QueueMilliseconds,reply.ServerTiming});
         if (choice==null || reason!="Accepted")
         {
             s.Errors++;
             s.LastError=reason;
-            if (settings.OnError=="stop") throw new ModelStudyFailure("model-unavailable",reason,"V18: "+reason);
+            // После сбоя допустима повторная попытка по интервалу даже без изменения рынка.
+            s.Controller.Clock=s.Controller.Clock! with {WaitingSince=null,Previous=""};
+            if (settings.OnError=="stop" && reason!="Expired") throw new ModelStudyFailure("model-unavailable",reason,"V18: "+reason);
             Fallback(s,r,reason);
             return;
         }
@@ -264,6 +281,8 @@ internal sealed class V18Strategy
                 (proposed.Benefit-proposed.Cost<=baseline.Benefit-baseline.Cost ||
                  proposed.Cost>b.Cash-b.Reserve || proposed.RiskPercent>baseline.RiskPercent))
             { Fallback(s,r,"V18PrefersHigherUtility");return 0; }
+            s.Controller.Clock=s.Controller.Clock! with {WaitingSince=null};
+            s.Chosen++;
             s.Selected=r.DecisionId;
             s.Reviewing=null;
             if (index>0) s.Changed++;
@@ -272,9 +291,15 @@ internal sealed class V18Strategy
         };
     }
 
-    private void Fallback(Seat s,ModelRequest r,string reason)
+    private static void CountFallback(Seat s,string reason)
     {
         s.Fallback++;
+        s.Reasons[reason]=s.Reasons.GetValueOrDefault(reason)+1;
+    }
+    private void Fallback(Seat s,ModelRequest r,string reason)
+    {
+        CountFallback(s,reason);
+        s.Controller.Clock=s.Controller.Clock! with {WaitingSince=null};
         s.Reviewing=null;
         s.Selected=null;
         Write(s,"Fallback",new {r.DecisionId,reason});
@@ -293,10 +318,33 @@ internal sealed class V18Strategy
         if (s.Selected==null) return;
         var result=s.Command==null?null:game.Engine.Result(s.Command);
         if (result?.Status==ResultStatus.Accepted) s.Applied++;
-        else {s.Rejected++;s.Fallback++;}
+        else {s.Rejected++;CountFallback(s,result==null?"Stale":"CommandRejected");}
         Write(s,result==null?"Stale":"Execution",new {DecisionId=s.Selected,Result=result});
         s.Selected=s.Command=null;
     }
+    internal static async Task<int> Probe()
+    {
+        try
+        {
+            var profile=JsonSerializer.Deserialize<StrategyBinding>(Console.ReadLine()!,SimulationJson.Options)!;
+            using var provider=new OpenAiAdapter(profile.Api,trackUse:true);
+            using var limit=new CancellationTokenSource(profile.TimeoutMilliseconds);
+            const string text="Select one option. Return JSON with decisionId, actorId, observationVersion, sessionEpoch, optionId, reasonSummary.\n"+
+                """{"decisionId":"probe","actorId":1,"observationVersion":0,"sessionEpoch":1,"options":[{"id":"p0","goal":"Keep cash"},{"id":"p1","goal":"Invest"}]}""";
+            var request=new ModelRequest("probe",1,0,1,0,0,1,"probe","test",
+                [new("p0","Keep cash","",0,[],""),new("p1","Invest","",0,[],"")],text,Digest(text));
+            var reply=await provider.CompleteAsync(request,limit.Token);
+            var reason=reply.Outcome;
+            bool valid=reply.Outcome=="Completed" && StrictIntentParser.TryParse(reply.Text,request,out var intent,out reason)
+                && !String.IsNullOrWhiteSpace(intent!.ReasonSummary);
+            Console.WriteLine(Json(new {Generated=reply.Outcome=="Completed",Valid=valid,Reason=reason,reply.Model,
+                ReportedModel=Sensitive(reply.ReportedModel)?null:reply.ReportedModel,reply.LatencyMilliseconds,reply.PromptTokens,reply.CompletionTokens,reply.ServerTiming}));
+            return 0;
+        }
+        catch (Exception ex) when (ex is ArgumentException or JsonException or InvalidOperationException)
+        { return 1; }
+    }
+
     internal async Task Stop()
     {
         if (closed) return;
@@ -308,13 +356,15 @@ internal sealed class V18Strategy
             RecordResult(s);
             if (s.Pending is {} pending)
             {
-                await pending.Response;
-                Write(s,"UnappliedAtEnd",new {pending.Request.DecisionId});
+                var reply=await pending.Response;
+                Write(s,"UnappliedAtEnd",new {pending.Request.DecisionId,reply.Outcome,reply.LatencyMilliseconds,
+                    reply.PromptTokens,reply.CompletionTokens,ReportedModel=Sensitive(reply.ReportedModel)?null:reply.ReportedModel});
                 s.Skipped++;
                 s.Pending=null;
             }
-            s.Provider.Dispose();
         }
+        foreach (var provider in seats.Select(s=>s.Provider).Distinct()) provider.Dispose();
+        foreach (var gate in seats.Select(s=>s.Gate).Distinct()) gate.Dispose();
         stop.Dispose();
         log?.Dispose();
         if (log!=null) File.WriteAllText(Path.Combine(directory,"strategy-summary.json"),Json(Status));
