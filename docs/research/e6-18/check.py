@@ -1,0 +1,108 @@
+"""Проверка компактных данных и нормировка. Не требует сырых директорий симуляции."""
+from collections import Counter, defaultdict
+from decimal import Decimal as D
+from pathlib import Path
+import csv
+import json
+from measure import dump
+
+HERE=Path(__file__).resolve().parent
+DATA=HERE/'data'
+LEGACY=HERE.parent/'e6-16/data'
+
+
+def read(name,root=DATA):
+    with (root/(name+'.csv')).open(encoding='utf-8') as stream:
+        return list(csv.DictReader(stream))
+
+
+def key(row):
+    return row['world'],int(row['start']),int(row['end'])
+
+
+def plus(rows,field):
+    return sum(D(r[field]) for r in rows)
+
+
+def grouped(name):
+    result=defaultdict(list)
+    for r in read(name):
+        result[key(r)].append(r)
+    return result
+
+
+def main():
+    if not __debug__:
+        raise RuntimeError('Запустите без -O для проверки инвариантов')
+    plan=json.loads((HERE/'series.json').read_bytes())
+    worlds={r['world']:r for r in read('runs')}
+    windows={key(r):r for r in read('windows')}
+    demo={key(r):r for r in read('demography')}
+    evidence={key(r):r for r in read('availability')}
+    units={r['world']:r for r in read('units')}
+    owners=defaultdict(list)
+    for o in read('owners'):
+        owners[o['world']].append(o)
+    consumers=grouped('consumers')
+    flows=grouped('flows')
+    old={key(r):r for r in read('periods',LEGACY)}
+    cover={key(r):r for r in read('coverage',LEGACY) if r['bread']=='0'}
+    assert len(worlds)==len(read('runs')) and len(windows)==len(read('windows'))
+    assert set(worlds)==set(units)==set(owners)=={k[0] for k in windows}
+    comparable=dict(paid='paid',op='operating',net='after',internal='internal',b2b='b2b',units='b2bUnits',
+        payments='trades',pairs='pairs',business='business',export='export',tech='tech',output='units',
+        work='work',line='line',load='loadPct',travel='travelPct',trips='trips',localNoBread='localUnits')
+    normalized=[]
+    paired=[]
+    for name,r in sorted(worlds.items()):
+        until=int(r['ticks'])
+        args=plan[name].split()
+        assert int(args[args.index('--ticks')+1])==until
+        assert int(r['seed'])==(int(args[args.index('--seed')+1]) if '--seed' in args else 42)
+        assert all(len(r[x])==64 for x in ('hash','commands','events','ledger','scenario','Simulation.Core'))
+        total=windows[name,0,until]
+        assert int(total['owners'])==len(owners[name])
+        for column in ('op','capex','output','resident','municipal','export','tech','b2b'):
+            assert D(total[column])==plus(owners[name],column),(name,column)
+        assert int(total['units'])==int(units[name]['b2b'])
+        parts=[windows[name,t,min(t+10000,until)] for t in range(0,until,10000)]
+        for col in ('paid','internal','op','capex','net','b2b','payments','units','output','work','line','demand',
+                    'local','other','otherLocal','resident','municipal','tech','export','business','households','public'):
+            assert plus(parts,col)==D(total[col]),(name,col)
+        for row in parts:
+            k=key(row)
+            _,start,stop=k
+            m=demo[k]
+            assert D(row['error'])==0 and D(row['line'])>=D(row['work'])
+            assert D(row['op'])-D(row['capex'])==D(row['net'])
+            assert D(row['internal'])==sum(D(row[x]) for x in ('resident','municipal','b2b'))
+            assert D(row['paid'])==D(row['internal'])+D(row['export'])+D(row['tech'])
+            assert D(row['units'])==plus(flows[k],'localB2B')
+            assert D(row['b2b'])==plus(flows[k],'b2b')
+            assert D(row['output'])==plus(flows[k],'produced')==D(evidence[k]['production'])
+            assert D(row['demand'])==plus(consumers[k],'demand') and D(row['local'])==plus(consumers[k],'localUnits')
+            assert D(m['nonfood'])==sum(D(m[x]) for x in ('local','imports','stockout','dear','noMoney','pendingChange'))
+            scale=10000/(stop-start)
+            def rate(field,den):
+                return round(float(row[field])*scale/float(den),3) if float(den) else None
+            normalized.append(dict(world=name,start=start,end=stop,meanPop=m['meanPop'],meanPlants=m['meanPlants'],
+                paidPerResident=rate('paid',m['meanPop']),localPerResident=rate('local',m['meanPop']),
+                operatingPerOwner=rate('op',row['owners']),netPerOwner=rate('net',row['owners']),
+                outputPerPlant=rate('output',m['meanPlants']),internalPerResident=rate('internal',m['meanPop']),
+                b2bPerOwner=rate('units',row['owners']),exportPerOwner=rate('export',row['owners'])))
+            baseline='N'+r['seed']
+            anchor=(baseline,start,stop)
+            if anchor in old and int(row['owners'])==11 and '--fixed' not in args:
+                ref=old[anchor]|cover[anchor]
+                row=row|dict(localNoBread=row['otherLocal'])
+                delta={field:float(D(row[field])-D(ref[alias])) for field,alias in comparable.items()}
+                if name in ('control','long42'):
+                    assert all(value==0 for value in delta.values()),(name,start,delta)
+                paired.append(dict(world=name,control=baseline,start=start,end=stop,**delta))
+    dump(DATA/'rates.csv',normalized)
+    dump(DATA/'delta.csv',paired)
+    print(len(worlds),'миров,',len(normalized),'непересекающихся окон,',len(paired),'сравнений с E6.16')
+
+
+if __name__=='__main__':
+    main()

@@ -12,5 +12,9 @@
   "both100": "--ticks 20000 --policy V19 --economy 22 --seed 100",
   "both101": "--ticks 20000 --policy V19 --economy 22 --seed 101",
   "base713": "--ticks 10000 --seed 713",
-  "base2027": "--ticks 10000 --seed 2027 --owners 3"
+  "base2027": "--ticks 10000 --seed 2027 --owners 3",
+  "site42": "--ticks 20000 --economy 22 --policy V19 --journal strategic",
+  "outlet42": "--ticks 10000 --policy V19 --journal strategic",
+  "arrival42": "--ticks 10000 --policy V19 --journal strategic",
+  "pickup42": "--ticks 10000 --policy V19 --journal strategic"
 }
