@@ -19,7 +19,8 @@ GENERATIONS = tuple(p['id'] for p in POLICIES)
 CURRENT, = (p['id'] for p in POLICIES if p['current'] and p['status'] == 'Актуальная')
 HYBRIDS = tuple(p['id'] for p in POLICIES if 'hybrid' in p['profiles'])
 STRATEGY_GENERATIONS = ('V18', 'V19', 'V20')
-STRATEGY_ECONOMIES = ('real-economy-v1-21', 'real-economy-v1-22','real-economy-v1-23')
+STRATEGY_ECONOMIES = ('real-economy-v1-21', 'real-economy-v1-22', 'real-economy-v1-23',
+                      'real-economy-v1-23-income70', 'real-economy-v1-23-city')
 CLASSIC, = (p['id'] for p in POLICIES if 'reference' in p['profiles'])
 if len(set(GENERATIONS)) != len(POLICIES) or len(set(IDS)) != len(INDUSTRIES):
     raise ValueError('Повтор идентификатора в каталоге лаборатории')

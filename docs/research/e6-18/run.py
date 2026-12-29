@@ -12,7 +12,10 @@ import bench
 
 def plan(a):
     spec = json.loads((HERE.parent/'e6-16/lab.json').read_bytes())
-    spec.update(id='e6-18-'+a.out.name.lower(), title=f'E6.18 · {a.out.name}',
+    name={'21':'1.21','22':'1.22','23':'1.23 · отраслевые циклы','23-income70':'1.23 · бюджет 70%',
+          '23-city':'1.23 · малая смена'}.get(a.economy,a.economy)
+    title=f'E6.18.1 · {a.policy} · {name} · ×{a.speed:g} · seed {a.seed} · {a.ticks} тиков'
+    spec.update(id='e6-18-'+a.out.name.lower(), title=title,
                 seeds=[a.seed], ordinaryNpcCount=a.owners-1, ticks=a.ticks,
                 economy='real-economy-v1-'+a.economy, movementSpeedMultiplier=a.speed,
                 decisionJournal=a.journal, cityTrial=a.city)

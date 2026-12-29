@@ -1,5 +1,7 @@
 'use strict';
 let generations={}, marketStyles={}, generationDefault;
+const strategyEconomies=['real-economy-v1-21','real-economy-v1-22','real-economy-v1-23',
+ 'real-economy-v1-23-income70','real-economy-v1-23-city'];
 const strategyGeneration=id=>['V18','V19','V20'].includes(id);
 const policy=id=>catalog.city.policies.find(p=>p.id===id);
 const policyName=p=>p.number+(p.current&&!catalog.hostStale?' — актуальная':'')+' · '+p.name;

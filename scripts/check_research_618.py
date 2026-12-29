@@ -25,7 +25,8 @@ def plans(folder):
         raise AssertionError('Принят несовместимый план')
 
     control = read(ROOT/'docs/research/e6-16/lab.json')
-    for key in ('real-economy-v1-21', 'real-economy-v1-22', 'real-economy-v1-23'):
+    from research_catalog import STRATEGY_ECONOMIES
+    for key in STRATEGY_ECONOMIES:
         for generation in ('V18','V19','V20'):
             roster = dict.fromkeys(control['generations'], generation)
             plan = control | dict(economy=key, generations=roster)
@@ -34,6 +35,8 @@ def plans(folder):
             assert arm['economy']['id']==key
             supply=arm['economy']['world']['rules']['enterpriseSupply']['continuous']
             assert supply.get('reuseOutput',False)==key.endswith('-22')
+            if key.endswith(('-income70','-city')):
+                assert arm['economy']['world']['rules']['cityDemand']['wagePercent']==70
             reject(plan | dict(economy='real-economy-v1-20'), '1.21, 1.22 или 1.23')
         pair = {k:v for k,v in plan.items() if k not in ('generations','marketStyles')}
         pair['factors'] = [dict(path='npc.generation',values=['V18','V19'])]

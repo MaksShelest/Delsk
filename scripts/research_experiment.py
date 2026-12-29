@@ -362,12 +362,12 @@ def build_plan(body):
         if not historical: plan['startingIndustry'] = body.get('industry', 'woodworking')
         validate_election_policy(plan['electionPolicy'])
         if profile.get('industrialOpening'):
-            from research_catalog import CURRENT
+            from research_catalog import CURRENT, STRATEGY_ECONOMIES
             if factor == 'ordinary.npcCount':
                 plan['ordinaryNpcCount'] = max(values)
             first = 1 if plan['electionPolicy']['human']=='algorithmic' else 2
             generation = CURRENT if profile_id in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12',
-                                                    'real-economy-v1-13','real-economy-v1-14','real-economy-v1-15','real-economy-v1-15-trade','real-economy-v1-15-supply','real-economy-v1-16','real-economy-v1-17','real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21','real-economy-v1-22','real-economy-v1-23') else 'V5'
+                                                    'real-economy-v1-13','real-economy-v1-14','real-economy-v1-15','real-economy-v1-15-trade','real-economy-v1-15-supply','real-economy-v1-16','real-economy-v1-17','real-economy-v1-18','real-economy-v1-19','real-economy-v1-20',*STRATEGY_ECONOMIES) else 'V5'
             plan['generations'] = {str(i): generation for i in range(first,plan['ordinaryNpcCount']+2)}
     else:
         plan['controllers'] = 'scenarios/baseline-controllers.json'

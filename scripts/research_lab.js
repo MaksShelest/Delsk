@@ -1648,7 +1648,7 @@ function refreshCity(){
  const map=catalog.city.maps.find(m=>m.path===$('city-map').value);
  const ticks=Number($('city-ticks').value)||0,recording=$('city-recording').value;
  $('city-npcs').max=map.maxNpcs;
- $('city-trial').hidden=!['real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21','real-economy-v1-22','real-economy-v1-23'].includes(cityBase())||profileInfo($('city-profile').value)?.status==='custom';
+ $('city-trial').hidden=!['real-economy-v1-18','real-economy-v1-19','real-economy-v1-20',...strategyEconomies].includes(cityBase())||profileInfo($('city-profile').value)?.status==='custom';
  $('city-npcs').min=$('city-trial').hidden?3:2;
  if(Number($('city-npcs').value)>map.maxNpcs){
   $('city-npcs').value=map.maxNpcs;notice('На этой карте доступно до '+map.maxNpcs+' NPC. Число участников скорректировано.');
@@ -1676,7 +1676,7 @@ function refreshCity(){
  $('lab-selected').textContent='Выбрано · '+profile.name;
  $('city-motion').hidden=historical||!cityBase().startsWith('real-economy-');
  $('city-motion-summary').textContent='×'+($('city-speed').value||'1.00');
- $('city-consumption-rules').textContent=['real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21','real-economy-v1-22','real-economy-v1-23'].includes(cityBase())
+ $('city-consumption-rules').textContent=['real-economy-v1-18','real-economy-v1-19','real-economy-v1-20',...strategyEconomies].includes(cityBase())
   ?'База P4. На миграцию влияют работа, снабжение, доходы и состояние города. Для сравнения отключите миграцию в основных настройках.'
   :cityBase()==='real-economy-v1-17'
   ?'Уровень здания ускоряет партии. Для роста нужны оплаченные продажи. V12 оценивает окупаемость нового ассортимента и снабжение. V13 дополнительно сравнивает участки, нагрузку владельца, добычу и доставку.'
@@ -1734,7 +1734,7 @@ function refreshCity(){
  ].map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('');
  $('city-risk').textContent=recording==='detailed'?'Кадр на каждый тик увеличивает объём записи.':
   hybrid?'Время зависит от локальной модели и доступности сервера.':'';
- if(proposed.some(strategyGeneration)&&!['real-economy-v1-21','real-economy-v1-22','real-economy-v1-23'].includes(cityBase())){
+ if(proposed.some(strategyGeneration)&&!strategyEconomies.includes(cityBase())){
   $('city-risk').textContent='Для V18–V20 выберите экономику 1.21, 1.22 или 1.23.';
   $('start-city').disabled=$('queue-city').disabled=true;
  }else if(proposed.includes('V17')&&cityBase()!=='real-economy-v1-20'){
@@ -1743,10 +1743,10 @@ function refreshCity(){
  }else if(proposed.includes('V16')&&cityBase()!=='real-economy-v1-19'){
   $('city-risk').textContent='Для V16 выберите экономику 1.19.';
   $('start-city').disabled=$('queue-city').disabled=true;
- }else if(proposed.some(g=>['V15','V15.1'].includes(g))&&!['real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21','real-economy-v1-22','real-economy-v1-23'].includes(cityBase())){
+ }else if(proposed.some(g=>['V15','V15.1'].includes(g))&&!['real-economy-v1-18','real-economy-v1-19','real-economy-v1-20',...strategyEconomies].includes(cityBase())){
   $('city-risk').textContent='Для V15 и V15.1 выберите экономику 1.18–1.23.';
   $('start-city').disabled=$('queue-city').disabled=true;
- }else if(proposed.some(g=>['V11','V12','V13','V14'].includes(g))&&cityBase().startsWith('real-economy-')&&!['real-economy-v1-16','real-economy-v1-17','real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21','real-economy-v1-22','real-economy-v1-23'].includes(cityBase())){
+ }else if(proposed.some(g=>['V11','V12','V13','V14'].includes(g))&&cityBase().startsWith('real-economy-')&&!['real-economy-v1-16','real-economy-v1-17','real-economy-v1-18','real-economy-v1-19','real-economy-v1-20',...strategyEconomies].includes(cityBase())){
   $('city-risk').textContent='Для V11–V14 выберите экономику 1.16–1.23.';
   $('start-city').disabled=$('queue-city').disabled=true;
  }else if(!$('commerce-settings').hidden&&!['10','11','12','13','14','15','15-trade','15-supply','16','17','18','19','20','21','22'].some(n=>cityBase()==='real-economy-v1-'+n)){

@@ -1,7 +1,7 @@
 """E4. Описание доступных полей проекции. Формулы и проверка мира остаются в Runner."""
 import copy
 import re
-from research_catalog import IDS
+from research_catalog import IDS, STRATEGY_ECONOMIES
 
 TEMPLATES = ['Easy', 'Medium', 'Hard', 'Strategic E3', 'reference-v1', 'Medium+LLM', 'custom']
 GROUPS = ['Население и рынок труда', 'Ресурсы и цены', 'Производство и рецепты', 'Здания и развитие',
@@ -304,7 +304,7 @@ def apply_design(plan, combination, economy, controllers, model):
     if not changes:
         return
     catalog = economy_fields(economy)
-    if economy['id'] not in ('real-economy-v1-15','real-economy-v1-15-trade','real-economy-v1-15-supply','real-economy-v1-16','real-economy-v1-17','real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21','real-economy-v1-22','real-economy-v1-23'):
+    if economy['id'] not in ('real-economy-v1-15','real-economy-v1-15-trade','real-economy-v1-15-supply','real-economy-v1-16','real-economy-v1-17','real-economy-v1-18','real-economy-v1-19','real-economy-v1-20',*STRATEGY_ECONOMIES):
         economy['id'] = 'vnext-lab-custom-1'
     for path, value in changes.items():
         if path == 'rules.workshops.cyclePercent' and value not in (100, 125, 150):

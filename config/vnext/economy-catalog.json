@@ -21,6 +21,20 @@
     "descriptionEn": "Longer industry-specific cycles and maintenance every 750 work ticks. Staffing and household budget follow 1.21."
   },
   {
+    "id": "real-economy-v1-23-income70", "key": "real-economy-v1-23-income70", "version": "1.23",
+    "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-23-income70",
+    "name": "Экономика 1.23 · Текущие расходы 70%", "nameEn": "Economy 1.23 · Regular spending 70%",
+    "description": "На повседневные покупки направляется 70% заработка. Производство и обслуживание как в 1.21.",
+    "descriptionEn": "70% of earnings go to everyday purchases. Production and maintenance follow 1.21."
+  },
+  {
+    "id": "real-economy-v1-23-city", "key": "real-economy-v1-23-city", "version": "1.23",
+    "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-23-city",
+    "name": "Экономика 1.23 · Малая смена", "nameEn": "Economy 1.23 · Smaller crews",
+    "description": "Циклы большинства рецептов увеличены примерно на четверть, полная бригада меньше, минимальный штат прежний. На текущие покупки идёт 70% заработка.",
+    "descriptionEn": "Most cycles take about a quarter longer. Full crews are smaller, minimum crews unchanged. 70% of earnings fund regular purchases."
+  },
+  {
     "id": "real-economy-v1-22", "key": "real-economy-v1-22", "version": "1.22",
     "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-22",
     "name": "Экономика 1.22 · Снабжение цехов", "nameEn": "Economy 1.22 · Workshop supply",
