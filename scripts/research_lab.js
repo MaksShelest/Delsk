@@ -1749,7 +1749,7 @@ function refreshCity(){
  }else if(proposed.some(g=>['V11','V12','V13','V14'].includes(g))&&cityBase().startsWith('real-economy-')&&!['real-economy-v1-16','real-economy-v1-17','real-economy-v1-18','real-economy-v1-19','real-economy-v1-20',...strategyEconomies].includes(cityBase())){
   $('city-risk').textContent='Для V11–V14 выберите экономику 1.16–1.23.';
   $('start-city').disabled=$('queue-city').disabled=true;
- }else if(!$('commerce-settings').hidden&&!['10','11','12','13','14','15','15-trade','15-supply','16','17','18','19','20','21','22'].some(n=>cityBase()==='real-economy-v1-'+n)){
+ }else if(!$('commerce-settings').hidden&&!strategyEconomies.includes(cityBase())&&!['10','11','12','13','14','15','15-trade','15-supply','16','17','18','19','20'].some(n=>cityBase()==='real-economy-v1-'+n)){
   $('city-risk').textContent='Для V6–V14 выберите совместимую экономику 1.10–1.23 или смените поколение участников на V1–V5.';
   $('start-city').disabled=$('queue-city').disabled=true;
  }

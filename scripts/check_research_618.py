@@ -99,6 +99,10 @@ def form(folder, chromium):
             assert set(pending['generations'].values())=={'V20'}
             pending['economy']='real-economy-v1-23'
             assert page.evaluate('p=>setCityForm(p)',pending)
+            page.evaluate('window.designLab.open()')
+            page.evaluate('window.designLab.ready')
+            assert not page.locator('#city-risk').text_content(),page.locator('#city-risk').text_content()
+            expect(page.locator('#start-city')).to_be_enabled()
             updated=page.evaluate('buildCityPlan()')
             assert updated['economy']==pending['economy'] and updated['modelData']==pending['modelData']
             expand(updated,folder)

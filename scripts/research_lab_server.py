@@ -55,7 +55,7 @@ def export_details(workspace, query, snap=None, failure=None):
 def default_industries(version, workspace):
     # Запрашиваем только неизменяемый профиль этой сборки. Черновики и
     # пользовательские профили сюда не попадают. Не запускаем Runner из HTTP.
-    from research_catalog import opening_catalog, STRATEGY_ECONOMIES
+    from research_catalog import opening_catalog
     from research_lab import economy_source, read
     from research_lab_presets import new_lab_plan
     try:
@@ -66,6 +66,7 @@ def default_industries(version, workspace):
 
 
 def make_server(lab, port=8765, *, installed=False, client=None):
+    from research_catalog import STRATEGY_ECONOMIES
     from research_lab_launch import components, component_status, version_id, workspace_id
     from research_lab import PROFILE_CATALOG
     from research_lab_presets import CITY_MAPS, city_plan, new_lab_plan, ordered_profiles, previous_guides
