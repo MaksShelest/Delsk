@@ -1,9 +1,9 @@
 name: Core and research slice
 on:
-  # Feature branches are checked by their PR; do not create a second check suite
-  # on the same SHA which the PR run would cancel.
+  # Для продолжения E6.18 после слияния #183 в этой ветке больше нет события PR.
+  # Остальные рабочие ветки проверяет их PR.
   push:
-    branches: ['master', 'feat/economic-cycle-p00-p05']
+    branches: ['master', 'feat/economic-cycle-p00-p05', 'feature/e6-18-economic-research']
     tags: ['**']
   pull_request:
 permissions:

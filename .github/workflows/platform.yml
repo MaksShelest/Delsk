@@ -1,7 +1,7 @@
 name: Godot platform probe
 on:
   push:
-    branches: ['feat/godot-platform-p06']
+    branches: ['feat/godot-platform-p06', 'feature/e6-18-economic-research']
   pull_request:
   workflow_dispatch:
 permissions:
