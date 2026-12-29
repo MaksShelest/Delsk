@@ -5,6 +5,7 @@ using static Agents.Algorithmic.Flow;
 
 namespace Agents.Algorithmic;
 
+internal sealed record AnnouncedPart(long Actor,string Item,long Until);
 internal sealed record ObservationWindow(string Item,long Period,long Short,long Samples,long Bids,long LastId,
     long PublicNeed,long Components);
 internal sealed record LineSample(long Id,long At,long Count,long Recent,long Elapsed);
@@ -17,6 +18,8 @@ internal sealed class ProductionMemory
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public GrowthMemory? Industry {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<AnnouncedPart>? Rivals {get;set;}
     public List<ObservationWindow> Observations { get; init; }=[];
     public List<LineSample> Activity { get; init; }=[];
     public List<LotReview> Lots { get; init; }=[];
@@ -33,7 +36,9 @@ internal sealed class ProductionMemory
     public string? Component { get; set; }
     public long KitUnits { get; set; }
 
-    internal bool Valid() => Repairs?.Valid()!=false && Industry?.Valid()!=false && Observations.Count<=192 && Activity.Count<=64 && Lots.Count<=32 &&
+    internal bool Valid() => (Rivals==null || Rivals.Count<=32 &&
+        Rivals.All(r=>r.Actor>0 && r.Item is "drive" or "prochip" && r.Until>=0)) &&
+        Repairs?.Valid()!=false && Industry?.Valid()!=false && Observations.Count<=192 && Activity.Count<=64 && Lots.Count<=32 &&
         Decisions.Count<=64 && Decisions.All(x=>x.Key.Length<=50 && x.Value>=0) &&
         Observations.All(x=>x.Samples>=x.Short && x.Short>=0 && x.Period>=0 && x.PublicNeed>=0 && x.Components>=0 && x.Bids>=0) &&
         Activity.All(x=>x.Count>=0 && x.At>=0 && x.Elapsed>=0) && KitUnits>=0 && CarrierReview>=0 && ReviewAt>=0;
@@ -68,6 +73,8 @@ internal sealed class ProductionMemory
                 .Where(x=>x.Item=="spare").Sum(x=>x.Used+x.Due);
             (Repairs??=new()).Observe(b.Tick,b.Actor,accrued,market.Demand,b.Base("spare"));
         }
+        if (b.Development && o.Economics?.Industry?.City?.Policy?.Exchange is {} exchange)
+            ObserveIntentions(b.Tick,b.Actor,market.Kit,exchange.Period);
         long period=b.Tick/250;
         Observations.RemoveAll(x=>period-x.Period>=6);
         foreach (var e in o.Enterprises)
@@ -100,6 +107,20 @@ internal sealed class ProductionMemory
                 Bids=prior.Bids+bids,PublicNeed=Math.Max(prior.PublicNeed,publicOrders),Components=Math.Max(prior.Components,need)};
             if (index<0) BusinessMemory.Keep(Observations,next,192);
             else Observations[index]=next;
+        }
+    }
+
+    // Объявление говорит о возможной конкуренции. Оно не подтверждает выпуск.
+    internal void ObserveIntentions(long tick,long actor,PublicKit? kit,long period)
+    {
+        Rivals?.RemoveAll(r=>r.Until<=tick);
+        if (kit is not {Status:"Open",Intentions.IsDefaultOrEmpty:false} || tick>=kit.Expires) return;
+        foreach (var intent in kit.Intentions)
+        {
+            if (intent.Participant==actor || intent.Item is not ("drive" or "prochip")) continue;
+            Rivals??=[];
+            Rivals.RemoveAll(r=>r.Actor==intent.Participant && r.Item==intent.Item);
+            BusinessMemory.Keep(Rivals,new(intent.Participant,intent.Item,kit.Expires+2*period),32);
         }
     }
 

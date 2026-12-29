@@ -66,7 +66,13 @@ internal sealed partial class GrowthMemory
         }
         var outlet=shop?.Position??port.Terminal;
         long walks=legs.Sum(l=>Walk(l.At,l.Quantity,l.Size,b.Bag.Capacity));
-        long sales=Walk(outlet,sold,b.Volume(item),b.Bag.Capacity);
+        // Запчасти можно забирать непосредственно с выхода по открытому опту.
+        // Свою долю везём к собственному потребителю и учитываем эту поездку.
+        bool pickup=b.Development && item=="spare" && b.Settings.TradeEnabled && price>=b.Base(item)*95/100;
+        long sales=pickup ? b.Lines.DistinctBy(x=>x.Id).Where(x=>x.Service?.Parts.Any(p=>p.Item==item)==true)
+            .Select(x=>Walk(x.Input.Position,used,b.Volume(item),b.Bag.Capacity)).DefaultIfEmpty().Max() :
+            Walk(outlet,sold,b.Volume(item),b.Bag.Capacity);
+        if (pickup) inflow=revenue*95/100+used*SupplyPrice(b,item);
         if (walks>=1000000 || sales>=1000000) return null;
         EntryTransport? best=null;
         long bestValue=0;

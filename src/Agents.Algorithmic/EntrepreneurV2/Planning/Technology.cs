@@ -149,7 +149,8 @@ internal sealed partial class GrowthMemory
             long timePrice=b.Development ? b.HaulTime(travel) : b.TimeCost(travel);
             long displaced=Math.Max(timePrice,budget.PerPeriod(budget.CashDeltaMinor)*travel/1000);
             long recurring=gross-tax-operating-displaced;
-            long rival=1+b.Outlook(item).Competitors;
+            long rival=1+Math.Max(b.Outlook(item).Competitors,
+                b.Development ? plan.Rivals?.Count(r=>r.Item==item && r.Until>b.Tick)??0 : 0);
             long profit=recurring*45/100/rival;
             long ready=work+owner+travel+market.Period+wait;
             long cost=capital+(b.Development ? b.HaulTime(owner) : b.TimeCost(owner));
@@ -227,7 +228,11 @@ internal sealed partial class GrowthMemory
     internal long PracticeBatches(Business b, Line l)
     {
         if (Technology is not {} p || p.Plant!=l.Id || Focus is not {Kind:"Product"} f || l.Recipe.Id!=f.Recipe) return 0;
-        if (f.Level==3) return Ceil(p.Quantity-l.Held,l.Recipe.OutputQuantity);
+        if (f.Level==3)
+        {
+            long joined=b.Development && b.Plan!.Component==p.Product ? b.Plan.KitUnits : 0;
+            return Ceil(Math.Max(joined,p.Quantity)-l.Held,l.Recipe.OutputQuantity);
+        }
         var dev=b.O.Development!;
         var sector=dev.Rules.Industries.Single(x=>x.Id==p.Sector);
         var recipe=sector.Products.Single(x=>x.RecipeId==l.Recipe.Id);

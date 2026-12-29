@@ -301,7 +301,7 @@ internal sealed partial class GrowthMemory
                     target.PeriodNet,target.Attended,owner,horizon,capital,working+target.Capital,total,own,target.Demand,target.Revenue);
                 portfolio.Report?.Invoke(new(b.Tick,b.Actor,kind,test.Reason=="Feasible"?"candidate":"declined",
                     test.Reason,0,r.OutputItem,test,true));
-                if(b.Stable && (repair || test.Reason=="OwnerCapacity") &&
+                if(b.Stable && (repair || test.Reason=="OwnerCapacity" || b.Development && test.Reason=="Feasible" && b.Lines.Length>1) &&
                     test.Reason is "Feasible" or "OwnerCapacity" or "ContinueBusiness")
                 {
                     var route=Organise(b,r,level,target,capital,working,owner,horizon,own,test.Spare);
@@ -461,7 +461,8 @@ internal sealed partial class GrowthMemory
     internal void Execute(Business b,Options options)
     {
         if(Focus is not {} p || p.Plant==0 || b.O.Development is not {Projects.Length:0} dev ||
-           b.O.ProductionContent is not {Projects.Length:0} port || b.Plan!.Component!=null) return;
+           b.O.ProductionContent is not {Projects.Length:0} port ||
+           b.Plan!.Component!=null && !(b.Development && Technology?.Plant==p.Plant && b.Plan.Component==p.Item)) return;
         var l=b.Lines.FirstOrDefault(x=>x.Id==p.Plant);
         if(l==null) return;
         var type=b.O.BuildingTypes.First(t=>t.Id==p.Sector);

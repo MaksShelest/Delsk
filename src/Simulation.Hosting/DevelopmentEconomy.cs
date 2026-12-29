@@ -17,6 +17,15 @@ public static class DevelopmentEconomy
         {
             Id = ProfileId, VNext = null, World = world with
             {
+                // Стартовый цех не включает стоимость последующих расширений.
+                BuildingTypes=[..world.BuildingTypes.Select(b=>b.Id!="machinery" ? b : b with
+                {
+                    Levels=[..b.Levels.Select(l=>l.Level!=1 ? l : l with
+                    {
+                        PriceMinor=18000,
+                        Materials=[..l.Materials.Select(m=>m.ItemId=="steel" ? m with {Quantity=5} : m)]
+                    })]
+                })],
                 Rules=world.Rules with {Industry=industry with {City=city with {Policy=policy with {Exchange=exchange}}}}
             }
         });

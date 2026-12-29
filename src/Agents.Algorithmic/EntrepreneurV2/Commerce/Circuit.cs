@@ -36,7 +36,7 @@ internal static class Circuit
         if(b.Cooperative || b.Stable) ReviewStopped(b,options);
         if(dispatch) Resume(b,options);
         foreach (var job in o.OwnLogistics.Where(x=>x.VehicleId>0 && x.Trip==null &&
-            (x.Queue.Length==0 || b.Cooperative && x.Enabled && x.Queue.All(j=>j.Delegated) &&
+            (x.Queue.Length==0 || (b.Cooperative || b.Development) && x.Enabled && x.Queue.All(j=>j.Delegated) &&
                 !market.Routes.Any(r=>r.Vehicle==x.VehicleId) && b.Lines.Any(l=>l.Plant.Id==x.EnterpriseId &&
                     l.Plant.Delegation?.Policy is {Paused:false,Fleet:true} && Series.Pressure(b,l) &&
                     l.Recipe.Ingredients.All(i=>Free(l.Input,i.ItemId)>=i.Quantity)))).Take(b.Depth))
@@ -152,7 +152,7 @@ internal static class Circuit
                         new {Vehicle=job.VehicleId,Units=q,Volume=volume,OwnerTicks=personal,OwnerMinor=b.HaulTime(personal),
                              Direct=sale.Value,Expense=expense,Gain=gain,Price=price},true));
                 }
-                if (!paired && sale.Value.Expense>=b.HaulTime(personal) && !(b.Cooperative && Series.Pressure(b,line))) continue;
+                if (!paired && sale.Value.Expense>=b.HaulTime(personal) && !((b.Cooperative || b.Development) && Series.Pressure(b,line))) continue;
                 if (gain<=expense) continue;
                 var route=new Itinerary("Сбыт "+product,[..stops],recurring,LoadSplit.Demand,ReturnHome:true);
                 options.Add(line,"DispatchDistribution",paired?"Backhaul":retail?"Shelf":"Terminal",product,q,amount,
@@ -237,6 +237,7 @@ internal static class Circuit
                 b.O.Retail!.Routes.Any(r=>r.Vehicle==j.VehicleId) || b.Store(j.CargoInventory).OccupiedVolume>0) continue;
             var line=b.Lines.FirstOrDefault(l=>l.Plant.Id==j.EnterpriseId);
             if(line?.Plant.Delegation?.Policy is not {Paused:false} policy || b.Preparing(line)) continue;
+            if(b.Development && !b.Portfolio!.OwnOrder(line.Id,line.Plant.Delegation.Command)) continue;
             if(b.Stable && j.VehicleId>0 && !policy.Fleet) continue;
             if(j.Queue.IsDefaultOrEmpty)
             {

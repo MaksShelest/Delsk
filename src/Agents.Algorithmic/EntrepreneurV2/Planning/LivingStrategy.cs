@@ -16,7 +16,9 @@ internal static class LivingStrategy
             long stock=Business.Free(l.Output,l.Product);
             long free=LocalTrade.Surplus(b,l.Output,l.Product,stock);
             long batch=l.Recipe.OutputQuantity;
-            if (free<2*batch || !l.Full && b.Outlook(l.Product).Business==0) continue;
+            bool pickup=b.Development && l.Product=="spare" && b.Settings.TradeEnabled;
+            if (pickup) free=Math.Min(free,InventoryPolicy.Evaluate(b,l.Product).Free);
+            if (free<(pickup?1:2*batch) || !pickup && !l.Full && b.Outlook(l.Product).Business==0) continue;
             long floor=Economics.Ask(b,LocalTrade.Cost(b,l),1);
             long price=Math.Max(b.Orders(l.Product).FirstOrDefault()?.UnitPriceMinor??0,b.Base(l.Product)*95/100);
             if (price<=floor) continue;
@@ -74,7 +76,8 @@ internal static class LivingStrategy
             long spare=b.Cash-Investment.WorkingCapital(b)-cost;
             string? mode=b.Stable && b.Industry?.Focus is {Kind:"Product"} focus && focus.Plant==l.Id &&
                 focus.Recipe==l.Recipe.Id ? focus.Transport : null;
-            if (mode=="Owner") continue;
+            if (mode=="Owner" && (!b.Development || l.Stalled<b.CrisisTicks)) continue;
+            if (mode=="Owner") mode=null;
             if (mode!=null && mode is not ("Supply" or "Both") && !truck && b.O.Fleet is {} fleet)
             {
                 if (fleet.Models.FirstOrDefault(x=>x.Id==mode) is {} vehicle && fleet.OwnRequests.IsEmpty &&
