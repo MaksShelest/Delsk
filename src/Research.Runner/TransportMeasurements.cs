@@ -127,14 +127,7 @@ internal sealed class TransportMeasurements
             }
             else if (Open.TryGetValue(e.EntityId,out var cycle))
             {
-                switch (e.Type)
-                {
-                    case "RouteWages": cycle.Wages+=e.AmountMinor; break;
-                    case "RouteLoaded": cycle.Loaded+=e.Quantity; break;
-                    case "RouteUnloaded": cycle.Delivered+=e.Quantity; break;
-                    case "RouteSold": cycle.Sold+=e.Quantity; break;
-                    case "RouteCompleted": cycle.End=tick; cycle.Status="completed"; break;
-                }
+                cycle.Observe(e,tick);
             }
         }
     }
@@ -164,7 +157,7 @@ internal sealed class TransportMeasurements
                 Open[run.Id]=new(run.Id,run.Owner,id,world.Tick) { Partial=true };
             long trip = line?.Trip?.Id ?? 0;
             long route = run?.Id ?? (trip != 0 ? line!.Id.Value : 0);
-            if (run == null && rows.FirstOrDefault(e=>e.Type=="RouteCompleted" &&
+            if (run == null && rows.FirstOrDefault(e=>(e.Type is "RouteCompleted" or "HaulClosed") &&
                 Open.GetValueOrDefault(e.EntityId)?.Vehicle==id) is { } closed) route=closed.EntityId;
             if (route == 0 && prior != null && rows.Any(e => e.EntityId == prior.Route && e.Type == "RouteCompleted" ||
                 e.EntityId == prior.Trip && e.Type == "LogisticsTripCompleted")) route = prior.Route;
@@ -211,27 +204,13 @@ internal sealed class TransportMeasurements
                     case "RouteWages": case "LogisticsWagesPaid": w.Payroll += e.AmountMinor; break;
                 }
             }
-            if (Open.TryGetValue(route,out var cycle) && cycle.End==world.Tick)
+            if (MeasuredCycle.Close(Open,Cycles,route,world.Tick))
             {
-                Cycles.Add(cycle);
                 Completed.Add(id);
-                Open.Remove(route);
                 if (run!=null) Open[run.Id]=new(run.Id,run.Owner,id,world.Tick+1);
             }
             Last[id] = new(cargo.Position,cargo.OccupiedVolume,route,trip,state,movement.Replans)
                 {Stock=engine.EconomyRules.Workshops?.IndustrialPace==5 || engine.EconomyRules.Fleet?.SmallVan==true ? cargo.Stock : null};
         }
     }
-}
-
-internal sealed record MeasuredCycle(long Route,long Actor,long Vehicle,long Start)
-{
-    public long? End { get; set; }
-    public string Status { get; set; }="open";
-    public bool Partial { get; set; }
-    public long Wages { get; set; }
-    public long Loaded { get; set; }
-    public long Delivered { get; set; }
-    public long Sold { get; set; }
-    internal bool HasActivity => Wages!=0 || Loaded!=0 || Delivered!=0 || Sold!=0;
 }
