@@ -36,5 +36,6 @@
   "trade101": "--ticks 20000 --economy 23-income70 --speed 1.2 --seed 101",
   "regular42": "--ticks 10000 --economy 23-adaptive2",
   "supply42": "--ticks 20000 --economy 23-trade-supply --speed 1.2",
-  "review42": "--ticks 30000 --policy V20"
+  "review42": "--ticks 30000 --policy V20",
+  "service42": "--ticks 10000 --economy 23-service --journal strategic"
 }

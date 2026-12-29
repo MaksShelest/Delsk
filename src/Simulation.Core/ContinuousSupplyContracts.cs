@@ -18,6 +18,11 @@ public sealed record ContinuousSupplyRules(int TargetBatches = 0, int ReviewTick
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool AdaptiveMaintenanceV2 { get; init; }
 
+    // У владельца появляется вариант личной покупки при долге по ТО.
+    // Разрешения и ценовой предел снабженца остаются в его поручении.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ServicePricing { get; init; }
+
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool ReuseOutput { get; init; }
 
@@ -25,7 +30,8 @@ public sealed record ContinuousSupplyRules(int TargetBatches = 0, int ReviewTick
     {
         if (TargetBatches<0 || !flexible && TargetBatches>12 || ReviewTicks is < 1 or > 240 || SafetyBatches is < 0 or > 4 ||
             DispatchLoadPercent is < 0 or > 100 || MaintenanceBatch is <0 or >MaximumMaintenanceBatch || MaintenanceBatch>0 && !ForecastOrders ||
-            AdaptiveMaintenance && (!ForecastOrders || MaintenanceBatch>0) || AdaptiveMaintenanceV2 && !AdaptiveMaintenance)
+            AdaptiveMaintenance && (!ForecastOrders || MaintenanceBatch>0) || AdaptiveMaintenanceV2 && !AdaptiveMaintenance ||
+            ServicePricing && !ForecastOrders)
             throw new ArgumentException("Invalid continuous supply rules");
     }
 }

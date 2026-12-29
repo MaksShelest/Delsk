@@ -38,6 +38,8 @@ internal static class Supply
         }
         if (b.Living!=null && l.Plant.Delegation?.Policy is {Maintenance:true,Paused:false,Capital:true})
         {
+            if (o.Economics?.EnterpriseSupply?.Continuous?.ServicePricing==true)
+                ServicePurchase.Review(b,options,l);
             if (!b.Balanced && !b.Stable) return;
         }
         else if (b.Stage>=3) StockControl.Maintain(b,options,l,bay,trip);
