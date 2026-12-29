@@ -4,7 +4,8 @@ public sealed partial class SimulationEngine
 {
     private void RestoreBilling(BillingState? state)
     {
-        _receivable=null;_byPayer=null;
+        InvalidateInvoices();
+        _billingProof = null;
         _roadAccruals.Clear();_roadInvoices.Clear();_roadAutoPay.Clear();_roadClearing=0;
         if(Billing is null){if(state is not null)throw new CheckpointException("UnexpectedBilling");return;}
         if(state is null)throw new CheckpointException("MissingBilling");
@@ -38,6 +39,27 @@ public sealed partial class SimulationEngine
         int speed=Math.Min(body.Speed,SurfaceLimit(new(x,z)));
         return e.Quantity<=(Movement.Version==2?speed*6:(speed*5+1)/2);
     }
+    // Опубликованные проводки и события только дописываются. Сами счета и
+    // доли неизменяемы, при любой правке меняется ссылка на запись.
+    private sealed record BillingProof(RoadInvoice[] Invoices, long Tick, long NextId,
+        long NextPenalty, int Created, int Penalties, int Postings);
+    private BillingProof? _billingProof;
+
+    private bool BillingProofStillValid(int created, int penalties)
+    {
+        if (!_stepping || _phase != 9 || _billingProof is not { } proof ||
+            Tick < proof.Tick || _nextId < proof.NextId || Tick >= proof.NextPenalty ||
+            created != proof.Created || penalties != proof.Penalties ||
+            _economy.Ledger.Count < proof.Postings ||
+            !proof.Invoices.SequenceEqual(_roadInvoices.Values, ReferenceEqualityComparer.Instance))
+            return false;
+        for (int i = proof.Postings; i < _economy.Ledger.Count; i++)
+            if (_economy.Ledger[i].Reason?.StartsWith("Road", StringComparison.Ordinal) == true)
+                return false;
+        _billingProof = proof with { Postings = _economy.Ledger.Count };
+        return true;
+    }
+
     private void ValidateBilling()
     {
         if(Billing is null)return;
@@ -47,8 +69,13 @@ public sealed partial class SimulationEngine
         foreach(var entry in _roadAccruals)Require(_actors.ContainsKey(entry.Key.Payer)&&BillingRecipient(entry.Key.Recipient));
         foreach(long payer in _actors.Keys)Require(_roadAccruals.Where(x=>x.Key.Payer==payer).Sum(x=>x.Value)>=0);
         if (_roadInvoices.Count == 0) return;
-        // Проходим всю историю на каждом тике. Для сверки одного счёта
-        // достаточно одного прохода по долям и одного набора получателей.
+        // Сверку клиринга и начислений выше выполняем безусловно. Для истории
+        // обязательна полная проверка также при загрузке, сохранении и явном аудите.
+        int issued = EventsOfType("BillingInvoiceCreated").Count;
+        int charged = EventsOfType("BillingPenaltyAccrued").Count;
+        if (BillingProofStillValid(issued, charged)) return;
+        _billingProof = null;
+        long nextPenalty = long.MaxValue;
         var recipients=new HashSet<long>();
         foreach(var invoice in _roadInvoices.Values)
         {
@@ -72,6 +99,7 @@ public sealed partial class SimulationEngine
                 Require(SumEntries(revenue,account)==claim.PaidMinor);
             }
             Require(principal==paid||invoice.NextPenaltyTick>Tick);
+            if (principal != paid) nextPenalty = Math.Min(nextPenalty, invoice.NextPenaltyTick);
             var created=EventsOfType("BillingInvoiceCreated",invoice.Id);
             int matches=0;
             for(int i=0;i<created.Count;i++)
@@ -87,6 +115,8 @@ public sealed partial class SimulationEngine
             for(int i=0;i<penalties.Count;i++) accrued=checked(accrued+penalties[i].AmountMinor);
             Require(accrued==invoice.PenaltyMinor);
         }
+
+        _billingProof = new([.._roadInvoices.Values], Tick, _nextId, nextPenalty, issued, charged, _economy.Ledger.Count);
 
         static long SumEntries(IReadOnlyList<LedgerEntry> rows,long? credit=null)
         {
