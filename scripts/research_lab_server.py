@@ -637,8 +637,8 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                                 if p['kind']=='strategy' and p['id'] in allowed]
                     from research_executors import address
                     from collections import Counter
-                    busy=Counter(address(t['url']) for t in lab.pool.snapshot()['active'])
-                    selected=choose(candidates,lab.monitor.sample()['gpus'],busy)
+                    occupied_slots=Counter(address(t['url']) for t in lab.pool.snapshot()['active'])
+                    selected=choose(candidates,lab.monitor.sample()['gpus'],occupied_slots)
                     return self.send(200,dict(id=selected['id']))
                 if self.path=='/api/models':
                     from research_workspace import model_tags

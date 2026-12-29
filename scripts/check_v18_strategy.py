@@ -40,13 +40,14 @@ class FakeChat(BaseHTTPRequestHandler):
             if model == 'slow':
                 time.sleep(.65)
             elif model == self.server.delay:
-                time.sleep(.06)
+                time.sleep(.35 if row['observationVersion']==1202 else .06)
             if model == 'foreign':
                 row['actorId'] += 1
             targets = ('AcceptWholesale','OfferWholesale')
             pick = next((o for o in view['options'] if o['goal'] in targets),view['options'][-1])
             if model.startswith('baseline-'):
                 pick=view['options'][0]
+            self.server.responses.append((model,row['actorId'],row['observationVersion']))
             label='Имитатор подтверждает V18' if pick['id']=='p0' else 'Имитатор выбирает альтернативу'
             answer = json.dumps(dict(row,optionId=pick['id'],reasonSummary=label))
         else:
@@ -60,6 +61,7 @@ class FakeChat(BaseHTTPRequestHandler):
 def simulator(port=0):
     server = ThreadingHTTPServer(('127.0.0.1',port),FakeChat)
     server.calls = []
+    server.responses = []
     server.delay = None
     threading.Thread(target=server.serve_forever,daemon=True).start()
     return server
