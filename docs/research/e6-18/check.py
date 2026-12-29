@@ -37,6 +37,7 @@ def main():
     plan=json.loads((HERE/'series.json').read_bytes())
     worlds={r['world']:r for r in read('runs')}
     windows={key(r):r for r in read('windows')}
+    receipts={key(r):r for r in read('receipts')}
     demo={key(r):r for r in read('demography')}
     evidence={key(r):r for r in read('availability')}
     units={r['world']:r for r in read('units')}
@@ -65,6 +66,8 @@ def main():
         for column in ('op','capex','output','resident','municipal','export','tech','b2b'):
             assert D(total[column])==plus(owners[name],column),(name,column)
         assert int(total['units'])==int(units[name]['b2b'])
+        assert r['profile']=='real-economy-v1-'+(args[args.index('--economy')+1] if '--economy' in args else '21')
+        assert int(total['owners'])==(int(args[args.index('--owners')+1]) if '--owners' in args else 11)
         parts=[windows[name,t,min(t+10000,until)] for t in range(0,until,10000)]
         for col in ('paid','internal','op','capex','net','b2b','payments','units','output','work','line','demand',
                     'local','other','otherLocal','resident','municipal','tech','export','business','households','public'):
@@ -73,6 +76,17 @@ def main():
             k=key(row)
             _,start,stop=k
             m=demo[k]
+            sale=receipts[k]
+            for a,b in [('resident','residents'),('municipal','municipality'),('b2b','b2b'),('export','ordinary'),
+                        ('tech','technology'),('households','residentImports'),('public','municipalImports'),
+                        ('business','ownerImports')]:
+                assert D(row[a])*100==D(sale[b+'Minor']),(k,a)
+            assert sale['final']==row['pop'] and sale['b2b']==row['units']
+            assert int(sale['initial'])+int(sale['arrived'])-int(sale['left'])==int(row['pop'])
+            assert int(sale['regular'])+int(sale['durable'])==int(sale['residents'])
+            assert int(sale['regularImport'])+int(sale['durableImport'])==int(sale['residentImports'])
+            assert int(sale['sold'])==sum(int(sale[x]) for x in ('internal','ordinary','technology'))
+            assert int(sale['internal'])==sum(int(sale[x]) for x in ('residents','municipality','b2b'))
             assert D(row['error'])==0 and D(row['line'])>=D(row['work'])
             assert D(row['op'])-D(row['capex'])==D(row['net'])
             assert D(row['internal'])==sum(D(row[x]) for x in ('resident','municipal','b2b'))

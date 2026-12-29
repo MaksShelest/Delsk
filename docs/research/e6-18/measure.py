@@ -9,6 +9,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'e6-10'))
 import bench
+from receipts import Receipts
 from study import SALES, IMPORT, GRANTS, CAPEX, rows
 from research_business import BusinessAudit
 
@@ -50,12 +51,14 @@ def collect(folder):
     # Платёж и физическая выдача могут быть разнесены во времени. Один раз
     # сопоставляем канал, тик, счёт и сумму с событием торговой операции.
     audit=BusinessAudit()
+    sales=Receipts(state,scenario)
     ledger=defaultdict(Counter)
     changes=defaultdict(Counter)
     period=lambda tick:max(0,tick-1)//10000*10000
     for row in rows(run/'events.jsonl'):
         actor=(row.get('actorId') or {}).get('value')
         audit.event(row,actor)
+        sales.event(row)
         k=row['type']
         if k=='KitCompleted':
             changes[period(row['tick'])]['kits']+=1
@@ -74,7 +77,7 @@ def collect(folder):
             changes[t][IMPORT[reason]]+=amount
         if reason in SALES:
             assert payee and payer!=payee
-            category='tech' if reason=='KitSale' else SALES[reason]
+            category=SALES[reason]
             ledger[t,payee][category]+=amount
         if reason in GRANTS:
             continue
@@ -87,6 +90,7 @@ def collect(folder):
                 ledger[t,payer]['op']-=amount
     assert not audit.unknown, audit.unknown
     result=defaultdict(list)
+    result["receipts"]=sales.finish(folder.name,ticks,diag)
     span=[(t,min(t+10000,ticks)) for t in range(0,ticks,10000)]
     if ticks>10000:
         span.extend((0,t) for t in sorted({20000,30000,50000,70000,ticks}) if t<=ticks)
