@@ -55,7 +55,7 @@
 <div class="form-grid" id="main-policies"><label>Экономическая модель<select id="city-profile"></select></label>
 <label>Интеллект NPC<select id="generation-main"></select></label><label>Карта мира<select id="city-map"></select></label></div>
 <p class="muted" id="generation-summary" aria-live="polite"></p>
-<fieldset id="city-trial" hidden><legend>Город 1.18–1.22 · условия сравнения</legend>
+<fieldset id="city-trial" hidden><legend>Город 1.18–1.23 · условия сравнения</legend>
 <label class="inline"><input id="city-migration" type="checkbox" checked>Миграция по благополучию города. Снимите отметку для фиксированного населения</label>
 <label class="inline"><input id="city-extraShelf" type="checkbox" checked>Дополнительная позиция на каждом уровне лавки</label>
 <label class="inline"><input id="city-flexibleRotation" type="checkbox" checked>Снятие с продажи с хранением остатка и завершением рейса</label>
@@ -146,12 +146,12 @@
 <label>Сравнить<select id="generation-arms"></select></label></div>
 <p class="muted" id="generation-help">Индивидуальный выбор сохраняет настройки поведения. Гибрид и классические политики производства работают с V1.</p>
 <div id="commerce-settings" hidden>
-<label id="v18-bid-label" class="inline" hidden><input type="checkbox" id="v18-bid">Переговоры о самовывозе · V18 и V19 · эксперимент bid-v1</label>
+<label id="v18-bid-label" class="inline" hidden><input type="checkbox" id="v18-bid">Переговоры о самовывозе · V18–V20 · эксперимент bid-v1</label>
 <label class="inline"><input id="commerce-direct" type="checkbox" checked>Прямые переговоры V6–V9 и bid-v1</label>
 <label class="inline"><input id="commerce-preorders" type="checkbox" checked>Предзаказы с доставкой</label>
-<label class="inline" id="announced-retail-setting" hidden><input id="commerce-announced-retail" type="checkbox">V12–V19 · учитывать объявления о крупных покупках при выкладке в лавке</label>
-<label class="inline" id="specialize-setting" hidden><input id="commerce-specialize" type="checkbox">V12–V19 · перед новой стройкой учитывать занятость владельца и сбыт действующих линий</label>
-<label class="inline" id="surplus-setting" hidden><input id="commerce-surplus" type="checkbox">V12–V17 (в V18 и V19 всегда) · приостанавливать выпуск при излишке запасов</label>
+<label class="inline" id="announced-retail-setting" hidden><input id="commerce-announced-retail" type="checkbox">V12–V20 · учитывать объявления о крупных покупках при выкладке в лавке</label>
+<label class="inline" id="specialize-setting" hidden><input id="commerce-specialize" type="checkbox">V12–V20 · перед новой стройкой учитывать занятость владельца и сбыт действующих линий</label>
+<label class="inline" id="surplus-setting" hidden><input id="commerce-surplus" type="checkbox">V12–V17 (в V18–V20 всегда) · приостанавливать выпуск при излишке запасов</label>
 <p class="muted">Участники V6–V9 сохраняют каталог при отключении переговоров. Для договоров поставки включите оба параметра.</p>
 <div id="forecast-settings" hidden>
 <label>Горизонт V9, периодов<input id="forecast-horizon" type="number" min="1" max="8" value="3"></label>
@@ -175,8 +175,8 @@
 <div id="balance-editor"></div>
 </details>
 <details class="design-group" id="group-model"><summary>Нейросети и подключения<span id="sum-model"></span></summary>
-<div class="form-grid"><label>Способ управления NPC<select id="city-management"><option value="algorithmic">Алгоритмический</option><option value="hybrid">Гибридный V1</option><option value="strategy">V18 и V19 · локальные модели</option></select></label></div><div id="v18-panel" hidden>
-<h3>Локальные модели · V18 и V19</h3>
+<div class="form-grid"><label>Способ управления NPC<select id="city-management"><option value="algorithmic">Алгоритмический</option><option value="hybrid">Гибридный V1</option><option value="strategy">V18–V20 · локальные модели</option></select></label></div><div id="v18-panel" hidden>
+<h3>Локальные модели · V18–V20</h3>
 <p>Начните с контроля или короткой проверки на 1 000 тиков. В готовых планах 11 предпринимателей V18, экономика 1.21, Long Tract v3 и seed 42. Применение сбросит настройки мира. Для опыта с V19 смените поколение после применения плана.</p>
 <div class="toolbar"><select id="v18-preset" aria-label="Готовые планы V18">
 <option value="pure">Чистый V18</option><option value="one">1 с моделью</option><option value="two">2 с одной моделью</option>
@@ -217,7 +217,7 @@
 </div>
 <p>В строгом режиме мир ждёт весь пакет. Стратег выбирает один из вариантов своего поколения, совет проходит дополнительную оценку выгоды. Асинхронные советы зависят от задержки.</p>
 <label class="inline"><input type="checkbox" id="v18-pair">Добавить контроль с тем же seed и составом</label>
-<fieldset><legend id="v18-count">Участники V18 и V19</legend><div class="form-grid" id="v18-roster"></div></fieldset>
+<fieldset><legend id="v18-count">Участники V18–V20</legend><div class="form-grid" id="v18-roster"></div></fieldset>
 </div>
 <div id="city-model-settings" hidden><h3>Нейросети и подключения</h3><p>Контролируемое исследование ожидает ответ модели в точке решения. В обычной новой игре NPC продолжают работу во время запроса.</p><div class="form-grid">
 <label>Сохранённое подключение Ollama<select id="city-model-profile"><option value="">Своё подключение</option></select></label>

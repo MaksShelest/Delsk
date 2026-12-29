@@ -39,7 +39,7 @@ def play(a):
     profile = folder/'profiles'
     cmd = ['dotnet', dll, '--script', 'baseline']
     if a.load is None:
-        subprocess.run(['dotnet', dll, '--export-i6c8-profiles', 'config/vnext/economy.i4-mobile-equipment.json', profile],check=True)
+        subprocess.run(['dotnet', dll, '--export-i6c8-profiles', 'config/vnext/economy.i4-mobile-equipment.json', profile, *([a.profile] if getattr(a,'one_profile',False) else [])],check=True)
         shutil.copy('config/vnext/balance.b1.json',profile)
         controllers = json.loads(Path('scenarios/baseline-controllers.json').read_bytes())
         actors = list(map(str,range(1,a.owners+1)))
@@ -56,7 +56,7 @@ def play(a):
         save(folder/'controllers.json',controllers)
         save(folder/'game.json',dict(seed=a.seed, npcCount=a.owners-1, difficulty='Medium', specializationMode='economic',
               maximumSupportPercent=120, commerceVersion=1, movementSpeedMultiplier=getattr(a,'speed',1)))
-        if getattr(a,'profile','') in ('real-v1-18','real-v1-19','real-v1-20','real-v1-21','real-v1-22'):
+        if getattr(a,'profile','').startswith('real-v1-23') or getattr(a,'profile','') in ('real-v1-18','real-v1-19','real-v1-20','real-v1-21','real-v1-22'):
             save(folder/'game.json',dict(json.loads((folder/'game.json').read_bytes()),cityTrial=a.city))
         if a.owners==3:
             save(folder/'game.json',dict(json.loads((folder/'game.json').read_bytes()),researchPopulation=200))

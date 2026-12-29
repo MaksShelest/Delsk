@@ -49,9 +49,19 @@ internal sealed class V18Strategy
         System.Text.RegularExpressions.Regex.IsMatch(value,
             @"(?i)authorization|bearer\s+|api[-_ ]?key|password|secret|\bsk-[a-zA-Z0-9_-]{12,}|://[^/\s]+@");
     internal string Timing=>"V18-"+settings.Timing+"-1";
-    private static bool Stock(Seat seat) => seat.Controller.Memory.Portfolio?.StockReview==true;
-    private string Policy => seats.All(Stock) ? EntrepreneurController.StockKind :
-        seats.Any(Stock) ? "mixed-v18-v19" : EntrepreneurController.DevelopmentKind;
+    private static string Generation(Seat seat) => seat.Controller.Memory.Portfolio switch
+    {
+        {CapacityReview:true} => "V20",
+        {StockReview:true} => "V19",
+        _ => "V18"
+    };
+    private string Policy => seats.Select(Generation).Distinct().Order(StringComparer.Ordinal).ToArray() switch
+    {
+        ["V20"] => EntrepreneurController.CapacityKind,
+        ["V19"] => EntrepreneurController.StockKind,
+        ["V18"] => EntrepreneurController.DevelopmentKind,
+        var mixed => "mixed-"+string.Join("-",mixed).ToLowerInvariant()
+    };
     internal object Metadata=>new {Provider="openai",Policy,
         PromptVersion=settings.Version,Configuration=settings,ModelDigest=(string?)null};
     internal object Decisions=>new { Requests=seats.Sum(s=>s.Sent),Resolved=seats.Sum(s=>s.Success+s.Errors),
@@ -86,7 +96,7 @@ internal sealed class V18Strategy
             }
             if (c is not EntrepreneurController {Memory.Portfolio.Development:true} e ||
                 (restoring ? e.Clock?.Configuration!=identity : e.Clock!=null))
-                throw new ArgumentException("Состав V18/V19 или профиль не совпадает с сохранением");
+                throw new ArgumentException("Состав V18/V19/V20 или профиль не совпадает с сохранением");
             if (binding is not {Role:"strategy" or "consultant",Profile.Length:>0 and <=64,
                     Api:{ Lifecycle:null, Model.Length:>0 },ContextBytes:>=1024 and <=65536,TimeoutMilliseconds:>=100 and <=120000,
                     Parallelism:>=1 and <=8} || binding.Profile.Any(char.IsControl) ||
@@ -102,7 +112,7 @@ internal sealed class V18Strategy
             e.Clock??=new(identity);
             seats.Add(new(e,binding,provider,gate.Gate));
         });
-        if (seats.Count!=cfg.Actors.Count) throw new ArgumentException("Назначение за пределами состава V18/V19");
+        if (seats.Count!=cfg.Actors.Count) throw new ArgumentException("Назначение за пределами состава V18/V19/V20");
         directory=options.GetValueOrDefault("--output","artifacts/cycle");
         if (options.ContainsKey("--validate-only")) return;
         Directory.CreateDirectory(directory);
@@ -161,7 +171,7 @@ internal sealed class V18Strategy
             "Return only JSON with exactly decisionId, actorId, observationVersion, sessionEpoch (copy these), "+
             "optionId (one listed id), reasonSummary (brief economic justification, max 256 chars).\n";
         // Строка V18 и формат выбора остаются побайтово прежними.
-        string prompt=(Stock(s) ? instruction.Replace("V18","V19",StringComparison.Ordinal) : instruction)+Json(context);
+        string prompt=instruction.Replace("V18",Generation(s),StringComparison.Ordinal)+Json(context);
         s.Controller.Clock=clock with {Previous=signature,Next=Tick+settings.IntervalTicks,WaitingSince=Tick};
         return new(id,s.Id,Tick,game.SessionEpoch,Tick,Tick,Tick+settings.TtlTicks,game.SessionId,
             menu[0].Plan.Goal,options,prompt,Digest(prompt));
@@ -284,7 +294,7 @@ internal sealed class V18Strategy
             if (s.Binding.Role=="consultant" && index>0 && menu[index].Score<menu[0].Score &&
                 (proposed.Benefit-proposed.Cost<=baseline.Benefit-baseline.Cost ||
                  proposed.Cost>b.Cash-b.Reserve || proposed.RiskPercent>baseline.RiskPercent))
-            { Fallback(s,r,Stock(s) ? "V19PrefersHigherUtility" : "V18PrefersHigherUtility");return 0; }
+            { Fallback(s,r,Generation(s)+"PrefersHigherUtility");return 0; }
             s.Controller.Clock=s.Controller.Clock! with {WaitingSince=null};
             s.Chosen++;
             s.Selected=r.DecisionId;

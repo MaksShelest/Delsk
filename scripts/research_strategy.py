@@ -1,4 +1,4 @@
-"""Проверки локальных профилей V18 и V19. Планы фиксируют разрешённые параметры без ключей."""
+"""Проверки локальных профилей V18–V20. Планы фиксируют разрешённые параметры без ключей."""
 import json
 import math
 import re
@@ -49,7 +49,7 @@ def validate_strategy(plan):
     data = plan.get('modelData')
     if not isinstance(data,dict) or 'strategy' not in data:
         if plan.get('strategyPair') is not None:
-            raise ValueError('Парный контроль требует стратегию V18 или V19')
+            raise ValueError('Парный контроль требует стратегию V18, V19 или V20')
         return False
     cfg = data['strategy']
     if (set(data)!={'strategy'} or not isinstance(cfg,dict)
@@ -71,7 +71,7 @@ def validate_strategy(plan):
                 or cfg['timing']=='async' and binding['role']!='consultant'
                 or not isinstance(binding.get('profile'),str) or not 1<=len(binding['profile'])<=64
                 or not binding['profile'].isprintable() or CREDENTIAL.search(binding['profile']) or 'devices' in binding):
-            raise ValueError('Для каждого нейросетевого участника выберите V18 или V19 и совместимую роль')
+            raise ValueError('Для каждого нейросетевого участника выберите V18, V19 или V20 и совместимую роль')
         validate_profile({k:v for k,v in binding.items() if k not in ('role','profile')})
         port = address(binding['api']['endpoint'])[1]
         if ports.setdefault(port,binding['parallelism']) != binding['parallelism']:

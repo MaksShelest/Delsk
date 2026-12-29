@@ -42,6 +42,7 @@ internal sealed class I6C8DEconomyStudy(ScenarioDefinition scenario, StartingDir
             ["real-v1-14"]=()=>RealEconomyV114.Create(candidate),
             ["real-v1-15"]=()=>RealEconomyV115.Create(candidate),
             ["real-v1-15-trade"]=()=>TradeEconomy.Create(candidate),
+            ["real-v1-23"]=()=>CapacityEconomy.Create(candidate),
             ["real-v1-22"]=()=>SupplyBufferEconomy.Create(candidate),
             ["real-v1-21"]=()=>DevelopmentEconomy.Create(candidate),
             ["real-v1-20"]=()=>StableCityEconomy.Create(candidate),
@@ -60,6 +61,9 @@ internal sealed class I6C8DEconomyStudy(ScenarioDefinition scenario, StartingDir
         };
         foreach(string variant in VNextLabEconomyProfile.RebalancingVariants)
             catalog.Add(variant,()=>VNextLabEconomyProfile.Rebalance(candidate,variant));
+        if (only!=null && only.StartsWith("real-v1-23-",StringComparison.Ordinal) &&
+            CapacityEconomy.Contains("real-economy-v1-"+only[8..]))
+            catalog.Add(only,()=>CapacityEconomy.Create(candidate,only[8..]));
         if(only!=null && !catalog.ContainsKey(only))throw new ArgumentException("Unknown economy profile");
         foreach(var (name,create) in catalog)
         {

@@ -34,8 +34,8 @@ def main():
     p.add_argument('--interval',type=int,default=0)
     p.add_argument('--load',type=Path)
     p.add_argument('--dll',type=Path,default=Path('src/Research.Runner/bin/Release/net10.0/Research.Runner.dll'))
-    p.add_argument('--policy',choices=['V18','V19'],default='V18')
-    p.add_argument('--economy',choices=['21','22'],default='21')
+    p.add_argument('--policy',choices=['V18','V19','V20'],default='V18')
+    p.add_argument('--economy',default='21')
     p.add_argument('--speed',type=float,default=1)
     p.add_argument('--host-profile',choices=['true','false'],default='false')
     p.add_argument('--fixed',action='store_true')
@@ -43,6 +43,9 @@ def main():
     p.add_argument('--plan',type=Path,help='Только создать план лаборатории')
     p.add_argument('--revision',default=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip())
     a=p.parse_args()
+    if a.economy not in ('21','22') and not a.economy.startswith('23'):
+        p.error('Нужен профиль исследования 1.21–1.23')
+    a.one_profile=True
     a.profile='real-v1-'+a.economy
     a.city=dict(migration=not a.fixed, extraShelf=True, flexibleRotation=True, startingCart=True)
     a.mode, a.legacy, a.stage = 'fast',False,None

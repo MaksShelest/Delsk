@@ -25,7 +25,7 @@ class DiaryTests(unittest.TestCase):
         for action, reason, text in [('OfferWholesale','PreviousStock','остаток'),('HaulOutput','NoOrderAtArrival','прибытию')]:
             self.sample['data'].update(action=action,reason=reason)
             self.assertIn(text,describe(self.sample)['text'])
-        for version in ('V18','V19'):
+        for version in ('V18','V19','V20'):
             self.sample['data']=dict(category='strategy',action='Fallback',status='observed',reason='local',
                 details=dict(details=dict(decisionId='one',reason=version+'PrefersHigherUtility')))
             text=describe(self.sample)['text']

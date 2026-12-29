@@ -50,7 +50,7 @@ public static class GrowingCityEconomy
 
     internal static EconomyProfile Trial(EconomyProfile basis, CityTrial trial)
     {
-        if (basis.Id is not (ProfileId or BalancedCityEconomy.ProfileId or StableCityEconomy.ProfileId or DevelopmentEconomy.ProfileId or SupplyBufferEconomy.ProfileId)) throw new ArgumentException("Для вариантов города нужна экономика 1.18–1.22");
+        if (!CapacityEconomy.Contains(basis.Id) && basis.Id is not (ProfileId or BalancedCityEconomy.ProfileId or StableCityEconomy.ProfileId or DevelopmentEconomy.ProfileId or SupplyBufferEconomy.ProfileId)) throw new ArgumentException("Для вариантов города нужна экономика 1.18–1.23");
         var variant = Configure(basis,trial);
         return variant with { VNext = basis.VNext! with
         {

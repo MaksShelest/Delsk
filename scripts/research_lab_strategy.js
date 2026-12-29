@@ -101,8 +101,8 @@ window.v18lab=(()=>{
   }).join('');
   const box=$('v18-roster');
   if(box.dataset.rows!==rows){box.innerHTML=rows;box.dataset.rows=rows;}
-  $('v18-count').textContent='С моделью '+selected().length+' из '+eligible.length+' участников V18 и V19';
-  if(!eligible.length)box.textContent='Примените готовый план или выберите V18 или V19 и экономику 1.21 или 1.22.';
+  $('v18-count').textContent='С моделью '+selected().length+' из '+eligible.length+' участников V18–V20';
+  if(!eligible.length)box.textContent='Примените готовый план или выберите V18, V19 или V20 и экономику 1.21, 1.22 или 1.23.';
   listProfiles();renderDevices();
  }
  function selected(){
@@ -125,7 +125,7 @@ window.v18lab=(()=>{
    const {devices,...params}=p.value;
    actors[id]={...params,profile:p.name,role:timing==='async'?'consultant':row.role};
   }
-  if(!Object.keys(actors).length)throw Error('Назначьте модель хотя бы одному участнику V18 или V19 либо выберите чистый контроль.');
+  if(!Object.keys(actors).length)throw Error('Назначьте модель хотя бы одному участнику V18, V19 или V20 либо выберите чистый контроль.');
   plan.mode='hybrid';plan.modelProvider='openai';
   plan.modelData={strategy:{version:'v18-choice-1',timing,onError:$('v18-error').value,
    intervalTicks:integer($('v18-interval').value,1,100000,'Интервал'),

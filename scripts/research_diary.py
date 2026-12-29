@@ -103,7 +103,8 @@ ACTIONS.update(OwnerTime='Занятость владельца', Assets='Сос
 REASONS.update(PreviousStock='Свободный остаток после смены рецепта можно предложить оптом',
                NoOrderAtArrival='К расчётному прибытию нет подходящего заказа на вывоз',
                V18PrefersHigherUtility='V18 выше оценивает собственный вариант',
-               V19PrefersHigherUtility='V19 выше оценивает собственный вариант')
+               V19PrefersHigherUtility='V19 выше оценивает собственный вариант',
+               V20PrefersHigherUtility='V20 выше оценивает собственный вариант')
 REASONS.update(OwnerCapacity='Недостаточно времени владельца', Commitments='Остались обязательства',
                ExtractionRate='Добыча отстаёт от потребности', MineFull='Нет места для следующей партии',
                MissingRoute='Сырьё ожидает вывоза', SlowRoute='Вывоз отстаёт', HaulCapacity='Высокая загрузка транспорта',

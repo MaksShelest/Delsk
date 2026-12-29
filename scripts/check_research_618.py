@@ -1,4 +1,4 @@
-"""E6.18. Совместимость двух профилей, поколений и протокола лаборатории."""
+"""E6.18. Совместимость профилей, поколений и протокола лаборатории."""
 import argparse
 from copy import deepcopy
 from pathlib import Path
@@ -10,7 +10,7 @@ from research_lab import CURRENT_ECONOMY, LAB_PROFILE, ORDINARY_PROFILES, PROFIL
 
 def plans(folder):
     assert CURRENT_ECONOMY == 'real-economy-v1-8' and LAB_PROFILE['id'] == 'real-economy-v1-14' and CURRENT == 'V9'
-    assert {'V18','V19'} <= set(HYBRIDS)
+    assert {'V18','V19','V20'} <= set(HYBRIDS)
     stock = next(p for p in POLICIES if p['id']=='V19')
     assert stock['control']=='V18' and stock['technical']=='entrepreneur-v19-stock'
     profile = next(p for p in PROFILE_CATALOG if p['id']=='real-economy-v1-22')
@@ -25,8 +25,8 @@ def plans(folder):
         raise AssertionError('Принят несовместимый план')
 
     control = read(ROOT/'docs/research/e6-16/lab.json')
-    for key in ('real-economy-v1-21', 'real-economy-v1-22'):
-        for generation in ('V18','V19'):
+    for key in ('real-economy-v1-21', 'real-economy-v1-22', 'real-economy-v1-23'):
+        for generation in ('V18','V19','V20'):
             roster = dict.fromkeys(control['generations'], generation)
             plan = control | dict(economy=key, generations=roster)
             _, _, (arm,) = expand(plan, folder)
@@ -34,7 +34,7 @@ def plans(folder):
             assert arm['economy']['id']==key
             supply=arm['economy']['world']['rules']['enterpriseSupply']['continuous']
             assert supply.get('reuseOutput',False)==key.endswith('-22')
-            reject(plan | dict(economy='real-economy-v1-20'), '1.21 или 1.22')
+            reject(plan | dict(economy='real-economy-v1-20'), '1.21, 1.22 или 1.23')
         pair = {k:v for k,v in plan.items() if k not in ('generations','marketStyles')}
         pair['factors'] = [dict(path='npc.generation',values=['V18','V19'])]
         _, _, arms = expand(pair, folder)
@@ -91,6 +91,14 @@ def form(folder, chromium):
             assert restored['modelData']['strategy']['actors']['4']['role']=='consultant'
             assert restored['commerce']['pickupPolicy']=='bid-v1'
             expand(restored, folder)
+            page.locator('#all-capacity').evaluate('button=>button.click()')
+            pending=page.evaluate('buildCityPlan()')
+            assert set(pending['generations'].values())=={'V20'}
+            pending['economy']='real-economy-v1-23'
+            assert page.evaluate('p=>setCityForm(p)',pending)
+            updated=page.evaluate('buildCityPlan()')
+            assert updated['economy']==pending['economy'] and updated['modelData']==pending['modelData']
+            expand(updated,folder)
             page.select_option('#city-management','algorithmic')
             page.evaluate("""() => {
                 document.getElementById('generation-arms').value='stock';
@@ -100,7 +108,7 @@ def form(folder, chromium):
             assert pair['factors']==[dict(path='npc.generation',values=['V18','V19'])]
             expand(pair,folder)
             assert not errors,errors
-            print('Форма Chromium, пресет V18, переключение на V19, импорт и две пары проверены')
+            print('Форма Chromium, пресет V18, переключение на V19 и V20, импорт и две пары проверены')
         browser.close()
 
 

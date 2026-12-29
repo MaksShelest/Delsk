@@ -14,6 +14,13 @@
     "descriptionEn": "Inventory turnover, procurement and industrial development."
   },
   {
+    "id": "real-economy-v1-23", "key": "real-economy-v1-23", "version": "1.23",
+    "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-23",
+    "name": "Экономика 1.23 · Длительность циклов", "nameEn": "Economy 1.23 · Production cycles",
+    "description": "Увеличенные циклы по отраслям и обслуживание через 750 рабочих тиков. Штат и потребительский бюджет как в 1.21.",
+    "descriptionEn": "Longer industry-specific cycles and maintenance every 750 work ticks. Staffing and household budget follow 1.21."
+  },
+  {
     "id": "real-economy-v1-22", "key": "real-economy-v1-22", "version": "1.22",
     "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-22",
     "name": "Экономика 1.22 · Снабжение цехов", "nameEn": "Economy 1.22 · Workshop supply",

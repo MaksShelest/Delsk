@@ -24,5 +24,9 @@
   "even42": "--ticks 10000 --economy 23-even",
   "combo42": "--ticks 10000 --economy 23-consumption --speed 1.2",
   "adaptive42": "--ticks 10000 --economy 23-adaptive",
-  "extended42": "--ticks 30000 --policy V19"
+  "extended42": "--ticks 30000 --policy V19",
+  "invest42": "--ticks 10000 --policy V20 --journal strategic",
+  "speed30": "--ticks 30000 --speed 1.2",
+  "price42": "--ticks 10000 --economy 23-buffer",
+  "base3109": "--ticks 10000 --seed 3109"
 }

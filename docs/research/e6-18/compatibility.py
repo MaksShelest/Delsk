@@ -1,4 +1,5 @@
 """Живой Runner и контролируемые ответы локального HTTP-имитатора E6.17."""
+import argparse
 import json
 from pathlib import Path
 import subprocess
@@ -9,7 +10,7 @@ sys.path.insert(0,str(HERE.parents[2]/'scripts'))
 from check_v18_local import Lab, RUNNER, command, profile, read, simulator, trial
 
 
-def verify(work,api):
+def verify(work,api,policy,economy):
     def invoke(cmd):
         subprocess.run(list(map(str,cmd)),check=True)
     def binding(model):
@@ -20,8 +21,8 @@ def verify(work,api):
         return result['stateHash']
 
     plan=trial([binding('sim-a'),binding('sim-b')],345)
-    plan['economy']='real-economy-v1-22'
-    plan['generations']=dict.fromkeys(plan['generations'],'V19')
+    plan['economy']='real-economy-v1-'+economy
+    plan['generations']=dict.fromkeys(plan['generations'],policy)
     plan['generations']['4']='V18'
     lab=Lab(work)
     base=work/lab.enqueue(plan)
@@ -54,7 +55,12 @@ def verify(work,api):
 
 
 if __name__=='__main__':
-    folder=Path(sys.argv[1]).resolve()
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('folder',type=Path)
+    parser.add_argument('--policy',choices=['V18','V19','V20'],default='V19')
+    parser.add_argument('--economy',default='22')
+    args=parser.parse_args()
+    folder=args.folder.resolve()
     folder.mkdir(parents=True)
     with simulator() as server:
-        verify(folder,server)
+        verify(folder,server,args.policy,args.economy)

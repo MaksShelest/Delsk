@@ -1,6 +1,6 @@
 'use strict';
 let generations={}, marketStyles={}, generationDefault;
-const strategyGeneration=id=>['V18','V19'].includes(id);
+const strategyGeneration=id=>['V18','V19','V20'].includes(id);
 const policy=id=>catalog.city.policies.find(p=>p.id===id);
 const policyName=p=>p.number+(p.current&&!catalog.hostStale?' — актуальная':'')+' · '+p.name;
 const generationOptions=version=>catalog.city.policies.map(p=>
@@ -32,7 +32,7 @@ function generationRoster(npcs){
   if(!bound)selections[id]=version;
   rows.push('<label>'+(id===1?'Персонаж №1':'NPC '+id)+(bound?'<span>Гибридный V1 · с языковой моделью</span>':
    '<select data-generation="'+id+'">'+generationOptions(version)+'</select>')+'</label>');
-  if(['V5','V6','V7','V8','V9','V9E','V10','V11','V12','V13','V14','V15','V15.1','V16','V17','V18','V19'].includes(version))rows.push('<label>Торговля №'+id+'<select data-market="'+id+'">'+
+  if(['V5','V6','V7','V8','V9','V9E','V10','V11','V12','V13','V14','V15','V15.1','V16','V17','V18','V19','V20'].includes(version))rows.push('<label>Торговля №'+id+'<select data-market="'+id+'">'+
    Object.entries({standard:'Стандартная',off:'Без пробных партий',conservative:'Осторожная',active:'Активная'}).map(([v,t])=>
     '<option value="'+v+'" '+(marketStyles[id]===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>');
  }

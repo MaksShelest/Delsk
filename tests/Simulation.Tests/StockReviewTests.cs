@@ -20,6 +20,24 @@ public sealed partial class CityDevelopmentTests
         Assert.Throws<CheckpointException>(()=>AlgorithmPolicies.Restore(old with {Kind=saved.Kind}));
     }
 
+    [Fact]
+    public void CapacityReviewDoesNotLoadAsStockOrDevelopment()
+    {
+        var controller=new EntrepreneurController(Settings,"V20");
+        var saved=controller.Capture();
+        Assert.Equal(EntrepreneurController.CapacityKind,saved.Kind);
+        Assert.True(controller.Memory.Portfolio!.CapacityReview);
+        Assert.False(controller.Memory.Portfolio.StockReview);
+        Assert.Equal(saved.StateJson,AlgorithmPolicies.Restore(saved).Capture().StateJson);
+        foreach (var generation in new[]{"V18","V19"})
+        {
+            var old=new EntrepreneurController(Settings,generation).Capture();
+            Assert.DoesNotContain("capacityReview",old.StateJson);
+            Assert.Throws<CheckpointException>(()=>AlgorithmPolicies.Restore(saved with {Kind=old.Kind}));
+            Assert.Throws<CheckpointException>(()=>AlgorithmPolicies.Restore(old with {Kind=saved.Kind}));
+        }
+    }
+
     [Theory]
     [InlineData("V18",5,0)]
     [InlineData("V19",0,0)]
