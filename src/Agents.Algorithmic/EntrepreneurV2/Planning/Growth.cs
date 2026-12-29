@@ -431,8 +431,8 @@ internal sealed partial class GrowthMemory
     // учитываются раздельно. Снижение порога возобновления предотвращает частые переключения.
     internal static bool Surplus(Business b, Line l)
     {
-        if(b.Industry==null || (b.Memory.Trade?.LimitSurplus!=true && !(b.Cooperative && Series.Pressure(b,l))) ||
-           b.Plan?.Component==l.Product ||
+        if(b.Industry==null || (!b.Development && b.Memory.Trade?.LimitSurplus!=true && !(b.Cooperative && Series.Pressure(b,l))) ||
+           b.Plan?.Component==l.Product || b.Development && b.Industry.PracticeBatches(b,l)>0 ||
            b.Preparing(l) || b.O.ProvincialProgram is {Status:"Open"}) return false;
         long batch=l.Recipe.OutputQuantity;
         if(l.Held<batch*2) return false;
@@ -443,7 +443,7 @@ internal sealed partial class GrowthMemory
         long own=b.Lines.Where(x=>x.Workshop.Enabled && x.Recipe.Uses(l.Product)).Sum(x=>
             x.Recipe.Ingredients.Single(i=>i.ItemId==l.Product).Quantity*3);
         long target=Math.Max(paid,local+capital)+own;
-        if(b.Cooperative && b.O.OwnDeliveryContracts.Any(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null &&
+        if((b.Cooperative || b.Development) && b.O.OwnDeliveryContracts.Any(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null &&
             d.ItemId==l.Product && d.UnprovidedQuantity>l.Held)) return false;
         return l.Held>=target+(l.Workshop.Enabled ? 4 : 2)*batch;
     }

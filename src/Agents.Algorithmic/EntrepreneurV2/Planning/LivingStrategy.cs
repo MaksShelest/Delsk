@@ -28,6 +28,11 @@ internal static class LivingStrategy
         foreach (var l in b.Lines.DistinctBy(x=>x.Id))
         {
             var goal=Series.Instruction(b,l);
+            if (b.Development && l.Plant.Delegation is {} assignment)
+            {
+                if (!b.Portfolio!.OwnOrder(l.Id,assignment.Command)) continue;
+                if (Restore(b,l,rules,options,assignment.Policy,goal)) continue;
+            }
             if (goal!=null && l.Plant.Delegation?.Policy is {Planned:true,Supply:true,Paused:false} current &&
                 !b.Preparing(l) && !Series.Pressure(b,l) &&
                 (current.Target==null || current.Target.Until<=b.Tick || current.Target.Recipe!=goal.Recipe) &&
@@ -79,7 +84,7 @@ internal static class LivingStrategy
                         b.Industry!.Focus!.Increment*b.Industry.Focus.Horizon/1000,b.Industry.Focus.Horizon,20));
                 continue;
             }
-            bool terminal=(b.Balanced || mode!=null) && !mine && l.Recipe.Ingredients.All(i=>b.O.ProductionContent!.Imports
+            bool terminal=(b.Balanced || mode!=null || b.Development && (l.Paid>0 || l.Stalled>=b.CrisisTicks)) && !mine && l.Recipe.Ingredients.All(i=>b.O.ProductionContent!.Imports
                 .Any(x=>x.ItemId==i.ItemId && x.Remaining>=i.Quantity));
             if (spare<=0 || !mine && !shop && !truck && !terminal) continue;
             long saleable=Math.Max(l.Buyers,l.Paid)/l.Recipe.OutputQuantity;
@@ -174,10 +179,32 @@ internal static class LivingStrategy
             key:"sector:"+plan.Sector+":"+next.Reason,weight:b.Settings.ExpansionWeight);
     }
 
+    private static bool Restore(Business b,Line l,LivingRules rules,Options options,EnterpriseMandate policy,ProductionTarget? goal)
+    {
+        if (!rules.DelegatePurchases || policy is not {Planned:true,Supply:true,Paused:false} ||
+            b.Preparing(l) || !l.Workshop.Enabled || l.Blocker!="NoInputs" || l.Stalled<b.CrisisTicks ||
+            l.Held>=Math.Max(l.Buyers,l.Recipe.OutputQuantity*2) || b.O.ProvincialProgram is {Status:"Open"}) return false;
+        long cost=l.Recipe.Ingredients.Sum(i=>i.Quantity*GrowthMemory.SupplyPrice(b,i.ItemId));
+        long available=Math.Min(rules.PurchasingMinor,(b.Cash-Investment.WorkingCapital(b))/2);
+        if (available<=cost || l.Margin<=cost) return false;
+        long ceiling=Ceiling(b,l,rules);
+        bool import=l.Recipe.Ingredients.Any(i=>Business.Free(l.Input,i.ItemId)<i.Quantity &&
+            !b.O.Equipment.Any(m=>m.Deployed==true && i.ItemId==m.ResourceItem && Business.Free(b.Store(m.StorageId),i.ItemId)>=i.Quantity) &&
+            b.O.ProductionContent!.Imports.Any(x=>x.ItemId==i.ItemId && x.Remaining>=i.Quantity));
+        long budget=policy.BudgetMinor;
+        if (budget<available/2 || budget<cost) budget=available;
+        if ((policy.Capital || !import) && policy.BudgetMinor==budget && policy.CeilingMinor>=ceiling) return false;
+        var renewed=policy with {Capital=policy.Capital || import,BudgetMinor=budget,
+            CeilingMinor=Math.Max(policy.CeilingMinor,ceiling),Target=goal,Stock=goal==null?StockMode.Standard:StockMode.Series};
+        options.Add(l,"SupplySeries","RestoreInputs",l.Product,cost,available,l.Margin-cost,0,1,0,
+            [new(ActionKind.SetSupplyPolicy,Enterprise:l.Plant.Id,Mandate:renewed)]);
+        return true;
+    }
+
     private static long Ceiling(Business b,Line l,LivingRules rules)
     {
         long ceiling=l.Recipe.Ingredients.Select(i=>b.Base(i.ItemId)).Append(b.Base("plank")).Max()*2;
-        if (b.Balanced)
+        if (b.Balanced || b.Development)
             ceiling=Math.Max(ceiling,l.Recipe.Ingredients.Select(i=>b.O.ProductionContent!.Rules.Imports
                 .FirstOrDefault(x=>x.ItemId==i.ItemId)?.UnitPriceMinor??0).DefaultIfEmpty().Max()*rules.BufferPercent/100);
         return ceiling;

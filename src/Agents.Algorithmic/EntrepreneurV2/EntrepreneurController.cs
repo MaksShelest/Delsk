@@ -186,6 +186,13 @@ public sealed class EntrepreneurController : IController
             return true;
         }
         var plan = state.Active!;
+        if (result.Status==ResultStatus.Accepted && Memory.Portfolio is {Development:true} portfolio &&
+            plan.Steps[state.Step] is {Kind:ActionKind.SetSupplyPolicy,Mandate:not null} order)
+        {
+            var bookIds=portfolio.Mandates??=[];
+            if (bookIds.Count<64 || bookIds.ContainsKey(order.Enterprise.Value))
+                bookIds[order.Enterprise.Value]=id;
+        }
         Memory.Market?.Feedback(o,plan,state.Step,result.Status!=ResultStatus.Rejected);
         if (result.Status == ResultStatus.Rejected)
         {

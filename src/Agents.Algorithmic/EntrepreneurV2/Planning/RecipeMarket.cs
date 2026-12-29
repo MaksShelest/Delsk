@@ -129,6 +129,18 @@ internal static class RecipeMarket
         RecipePlan? precursor=null)
     {
         if (b.Room(l.Output,recipe.OutputItem)<recipe.OutputQuantity) return null;
+        if (b.Development && force==null)
+        {
+            // Один и тот же открытый заказ можно закрыть готовым остатком.
+            string product=recipe.OutputItem;
+            long held=b.ProductionStock(product);
+            if (held>=2*recipe.OutputQuantity && !b.Lines.Any(x=>x.Recipe.Uses(product)) &&
+                held>=b.Memory.Paid(product,b.Tick).Units+b.Orders(product).Sum(o=>
+                    Math.Max(0,o.RemainingQuantity-o.RequestedQuantity))+
+                b.O.Retail!.Demand.Where(d=>d.Buyer!=b.Actor && d.Item==product).Sum(d=>d.Funded) &&
+                !b.O.OwnDeliveryContracts.Any(d=>d.ItemId==product && d.Supplier.Value==b.Actor && d.ClosedTick==null))
+                return null;
+        }
         long cash=0,foregone=0,time=0;
         string source="";
         bool change=recipe.Id!=l.Recipe.Id;
