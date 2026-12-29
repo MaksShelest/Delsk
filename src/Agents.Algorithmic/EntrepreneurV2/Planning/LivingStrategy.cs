@@ -84,7 +84,7 @@ internal static class LivingStrategy
                         b.Industry!.Focus!.Increment*b.Industry.Focus.Horizon/1000,b.Industry.Focus.Horizon,20));
                 continue;
             }
-            bool terminal=(b.Balanced || mode!=null || b.Development && (l.Paid>0 || l.Stalled>=b.CrisisTicks)) && !mine && l.Recipe.Ingredients.All(i=>b.O.ProductionContent!.Imports
+            bool terminal=(b.Balanced || mode!=null || b.Development && b.Lines.Length>1 && l.Stalled>=b.CrisisTicks) && !mine && l.Recipe.Ingredients.All(i=>b.O.ProductionContent!.Imports
                 .Any(x=>x.ItemId==i.ItemId && x.Remaining>=i.Quantity));
             if (spare<=0 || !mine && !shop && !truck && !terminal) continue;
             long saleable=Math.Max(l.Buyers,l.Paid)/l.Recipe.OutputQuantity;
@@ -204,7 +204,7 @@ internal static class LivingStrategy
     private static long Ceiling(Business b,Line l,LivingRules rules)
     {
         long ceiling=l.Recipe.Ingredients.Select(i=>b.Base(i.ItemId)).Append(b.Base("plank")).Max()*2;
-        if (b.Balanced || b.Development)
+        if (b.Balanced || b.Development && (l.Stalled>=b.CrisisTicks || b.Industry?.Technology?.Plant==l.Id))
             ceiling=Math.Max(ceiling,l.Recipe.Ingredients.Select(i=>b.O.ProductionContent!.Rules.Imports
                 .FirstOrDefault(x=>x.ItemId==i.ItemId)?.UnitPriceMinor??0).DefaultIfEmpty().Max()*rules.BufferPercent/100);
         return ceiling;

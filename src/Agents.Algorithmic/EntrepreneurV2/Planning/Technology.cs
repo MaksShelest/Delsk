@@ -143,17 +143,21 @@ internal sealed partial class GrowthMemory
             long reserve=working+operating;
             long tax=Economics.Tax(b,gross);
             long free=budget.PerPeriod(budget.Available);
-            long displaced=Math.Max(b.TimeCost(travel),budget.PerPeriod(budget.CashDeltaMinor)*travel/1000);
+            // Поручения и обслуживание не вытесняем. Поездку для свободной продажи
+            // можно заменить более выгодным заказом с потерей её вклада.
+            long flexible=b.Development ? budget.PerPeriod(budget.Harvest+budget.SupplyTravel+budget.Sales) : 0;
+            long timePrice=b.Development ? b.HaulTime(travel) : b.TimeCost(travel);
+            long displaced=Math.Max(timePrice,budget.PerPeriod(budget.CashDeltaMinor)*travel/1000);
             long recurring=gross-tax-operating-displaced;
             long rival=1+b.Outlook(item).Competitors;
             long profit=recurring*45/100/rival;
             long ready=work+owner+travel+market.Period+wait;
-            long cost=capital+b.TimeCost(owner);
+            long cost=capital+(b.Development ? b.HaulTime(owner) : b.TimeCost(owner));
             long payback=profit>0?ready+Ceil(cost*market.Period,profit):long.MaxValue;
             long value=profit*Math.Max(0,horizon-ready)/market.Period-cost;
             long score=value/(1+payback/1000);
             string reason=lots<=0?"NoComponentBid":!covered?"Inputs":b.Cash<capital+reserve?"CapitalReserve":
-                b.O.Unemployed<labour?"Hiring":free<travel+Ceil(owner*1000,horizon)?"OwnerCapacity":
+                b.O.Unemployed<labour?"Hiring":free+flexible<travel+Ceil(owner*1000,horizon)?"OwnerCapacity":
                 b.Lines.Any(x=>x.Workshop.Enabled && x.Paid==0 && x.Stalled>b.CrisisTicks)?"RecoverExisting":
                 payback>=horizon || value<=0?"Payback":score<=alternative?"ExistingInvestment":"Feasible";
             var candidate=new TechnologyPlan(sector,item,b.Tick,capital,reserve,price,lots,operating,ready,

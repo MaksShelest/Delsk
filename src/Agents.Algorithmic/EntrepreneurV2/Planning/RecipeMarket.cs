@@ -134,7 +134,7 @@ internal static class RecipeMarket
             // Один и тот же открытый заказ можно закрыть готовым остатком.
             string product=recipe.OutputItem;
             long held=b.ProductionStock(product);
-            if (held>=2*recipe.OutputQuantity && !b.Lines.Any(x=>x.Recipe.Uses(product)) &&
+            if (held>=Math.Max(2*recipe.OutputQuantity,b.O.LogisticsRules.CargoCapacity/b.Volume(product)) && !b.Lines.Any(x=>x.Recipe.Uses(product)) &&
                 held>=b.Memory.Paid(product,b.Tick).Units+b.Orders(product).Sum(o=>
                     Math.Max(0,o.RemainingQuantity-o.RequestedQuantity))+
                 b.O.Retail!.Demand.Where(d=>d.Buyer!=b.Actor && d.Item==product).Sum(d=>d.Funded) &&

@@ -27,6 +27,10 @@ public sealed record ExchangeRules(ImmutableArray<ExportLine> Lines, ImmutableAr
     int Period = 1000, long BudgetMinor = 440000, int PopulationWeight = 50, int ReferenceOwners = 10,
     bool Kits = true, int AcceptanceTicks = 200)
 {
+    // Альтернативный спрос после закрытия окна совмещения.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SeparateComponents {get;init;}
+
     public long KitPrice() => Parts.Sum(p => checked(p.Price*p.Quantity));
     // Множитель один и для денег, и для глубины рынка. Развитием города объём не подгоняется.
     public long Scale(long amount, long residents, int owners, int reference) =>

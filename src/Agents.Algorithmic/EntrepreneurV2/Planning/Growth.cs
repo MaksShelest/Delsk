@@ -132,7 +132,7 @@ internal sealed partial class GrowthMemory
         bool changed=levels!=LastLevel;
         LastLevel=levels;
         if(dev.Projects.Length!=0 || port.Projects.Length!=0) return;
-        if (b.Balanced && ContinueTechnology(b,rules)) return;
+        if ((b.Balanced || b.Development) && ContinueTechnology(b,rules)) return;
         // После завершения строительства Core устанавливает базовый рецепт.
         // Закрепляем цель за фактически введённым корпусом до пробного выпуска.
         if (changed && b.Portfolio?.Stage=="G" && Focus is {Plant:0} project &&
@@ -411,7 +411,7 @@ internal sealed partial class GrowthMemory
         if (b.Stable && Focus is {Plant:0} entry)
             b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"EntryReview","selected",entry.Transport??entry.Kind,
                 0,entry.Item,entry,true));
-        if (b.Balanced && b.Settings.ExpansionWeight>0)
+        if ((b.Balanced || b.Development) && b.Settings.ExpansionWeight>0)
             CompareTechnology(b,working,horizon,best);
         if(Focus is not {} chosen) {plan.Note("Continue");return;}
         b.Memory.GrowthObserver?.Invoke(new(b.Tick,b.Actor,chosen.Plant,chosen.Sector,chosen.Kind,chosen.Recipe,
@@ -443,6 +443,12 @@ internal sealed partial class GrowthMemory
         long own=b.Lines.Where(x=>x.Workshop.Enabled && x.Recipe.Uses(l.Product)).Sum(x=>
             x.Recipe.Ingredients.Single(i=>i.ItemId==l.Product).Quantity*3);
         long target=Math.Max(paid,local+capital)+own;
+        if (b.Development)
+        {
+            // Сохраняем запас до следующего планового посещения и одну отправку.
+            long load=b.O.LogisticsRules.CargoCapacity/b.Volume(l.Product);
+            target=Math.Max(target,Math.Max(load,l.Paid)+own);
+        }
         if((b.Cooperative || b.Development) && b.O.OwnDeliveryContracts.Any(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null &&
             d.ItemId==l.Product && d.UnprovidedQuantity>l.Held)) return false;
         return l.Held>=target+(l.Workshop.Enabled ? 4 : 2)*batch;

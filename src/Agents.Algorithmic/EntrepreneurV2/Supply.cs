@@ -114,7 +114,7 @@ internal static class Supply
         if (load<=0) { options.Exclude("Restock","CarrierFull",l); return; }
         long Trip(Cell source) => b.Travel(here,source)+b.Travel(source,dest.Position);
         bool projectMaterial=why is "WorkshopMaterials" or "ExpansionMaterials" or "ShopMaterials" ||
-            b.Balanced && why=="TrialMaterial";
+            (b.Balanced || b.Development) && why=="TrialMaterial";
         bool inStock=false;
         long bestOwn=long.MaxValue;
         // Выдача оплачена. Свободный запас на складе можно продать или
