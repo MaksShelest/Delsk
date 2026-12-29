@@ -47,7 +47,8 @@ class FakeChat(BaseHTTPRequestHandler):
             pick = next((o for o in view['options'] if o['goal'] in targets),view['options'][-1])
             if model.startswith('baseline-'):
                 pick=view['options'][0]
-            answer = json.dumps(dict(row,optionId=pick['id'],reasonSummary='Имитатор выбирает альтернативу'))
+            label='Имитатор подтверждает V18' if pick['id']=='p0' else 'Имитатор выбирает альтернативу'
+            answer = json.dumps(dict(row,optionId=pick['id'],reasonSummary=label))
         else:
             answer = '{"ok":true}'
         if model == 'invalid':

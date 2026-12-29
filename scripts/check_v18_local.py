@@ -71,7 +71,7 @@ def audit(folder,api):
     assert all(j['status']=='succeeded' for j in jobs),[(j['status'],j.get('error')) for j in jobs]
     assert live['metrics']['modelRequests']==live['metrics']['modelApplied']==2
     assert ordinary['metrics']['modelRequests']==0
-    pair=lab.compare([key])['pairs'][0]
+    pair=lab.compare([key])['pairedRightMinusLeft'][0]
     assert pair['pairs']==1 and pair['declaredContrasts']['mode']==['algorithmic','hybrid']
     snap=capture(lab,key,live['id'],1)
     target=folder/'export.zip'
