@@ -99,6 +99,31 @@ public class DemolitionC2Tests
     [Fact]public void PreparedShopCannotCreateNewDefaultSourcePromises()
     {var s=new GameSession(new(StorageC1Tests.Definition()));var shop=s.Engine.Observe(new(1)).OwnBuildings.Single(b=>b.Kind==BuildingKind.Shop);StorageC1Tests.Harvest(s,"plank",1);StorageC1Tests.Put(s,shop.InputId,"plank",1);Step(s,new(ActionKind.PrepareDemolition,Building:shop.Id));Step(s,new(ActionKind.CreateSellOffer,Building:shop.Id,ItemId:"plank",Quantity:1,UnitPriceMinor:10),accepted:false);Assert.Empty(s.Engine.Inspect().MarketOffers);}
 
+    [Fact]
+    public void RestoredIndexRejectsRecoveryWithoutADemolitionReceipt()
+    {
+        var world = new SimulationEngine(Definition());
+        world.Step();
+        var checkpoint = world.CaptureWorld();
+        var restored = SimulationEngine.RestoreCheckpoint(checkpoint);
+        restored.ValidateInvariants();
+        Assert.Equal(world.ComputeStateHash(), restored.ComputeStateHash());
+
+        // Сохраняем порядок, номера событий и границу завершённого тика.
+        // Подложный возврат материалов должен быть обнаружен до сверки хеша.
+        var last = checkpoint.Events[^1];
+        Assert.Equal("TickCommitted", last.Type);
+        var recovery = new SimulationEvent(last.Sequence, last.Tick, last.Phase,
+            "DemolitionMaterialRecovered", new(1), ItemId:"wood", Quantity:1);
+        var forged = checkpoint with
+        {
+            EventSequence = checkpoint.EventSequence+1,
+            Events = [..checkpoint.Events[..^1], recovery, last with {Sequence=last.Sequence+1}]
+        };
+        var error = Assert.Throws<CheckpointException>(()=>SimulationEngine.RestoreCheckpoint(forged));
+        Assert.Equal("InvalidConstructionRecovery", error.ReasonCode);
+    }
+
     [Fact]public void RetiredBuildingStateIsValidatedAndPartOfTheCanonicalHash()
     {var s=Built();long id=Factory(s);Demolish(s,id);var root=JsonNode.Parse(s.Engine.CreateCheckpointJson())!;root["buildings"]!.AsArray().Single(b=>b!["id"]!["value"]!.GetValue<long>()==id)!["level"]=1;Assert.Throws<CheckpointException>(()=>SimulationEngine.FromCheckpointJson(root.ToJsonString(SimulationJson.Options)));}
 

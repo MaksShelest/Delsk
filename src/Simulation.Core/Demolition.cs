@@ -152,11 +152,14 @@ public sealed partial class SimulationEngine
     }
     private void ValidateDemolition()
     {
-        // Legacy ticks have no demolition journal to reconcile. Avoid an events×items
-        // scan every tick; still reject impossible recovery when restoring a snapshot.
+        // Вне Step проверяем и отсутствие возвратов в журнале. Индекс
+        // достраивается перед проверкой и сбрасывается при загрузке мира.
+        // Каждый бюллетень использует его без обхода всей истории города.
         if(_preparingDemolition.Count+_demolitionReceipts.Count==0)
         {
-            if(_flows.Values.Any(f=>f.ConstructionRecovered!=0)||!_stepping&&_events.Any(e=>e.Type=="DemolitionMaterialRecovered"))throw new CheckpointException("InvalidConstructionRecovery");
+            if (_flows.Values.Any(f=>f.ConstructionRecovered!=0) ||
+                !_stepping && EventsOfType("DemolitionMaterialRecovered").Count!=0)
+                throw new CheckpointException("InvalidConstructionRecovery");
             return;
         }
 
