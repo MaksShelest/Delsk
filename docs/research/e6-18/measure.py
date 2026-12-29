@@ -14,10 +14,12 @@ from research_business import BusinessAudit
 
 
 def dump(path, values):
-    with path.open('w',encoding='utf-8',newline='') as stream:
+    tmp=path.with_suffix('.tmp')
+    with tmp.open('w',encoding='utf-8',newline='') as stream:
         writer=csv.DictWriter(stream,fieldnames=values[0].keys(),lineterminator='\n')
         writer.writeheader()
         writer.writerows(values)
+    tmp.replace(path)
 
 
 def percent(x,y):
@@ -127,8 +129,8 @@ def collect(folder):
                 buildings=[b for b in state['buildings'] if b['ownerId']['value']==actor]
                 result['owners'].append(dict(world=folder.name,end=end,actor=actor,
                     sites=' '.join(b['typeId']+'-'+str(b['level']) for b in buildings),
-                    **{k:own[k]/100 for k in ('op','capex','resident','municipal','export','tech','b2b','importsMinor')},
-                    output=own['outputUnits'],load=percent(own['advancedTicks'],own['lineTicks']),
+                    **{k:own[k]/100 for k in ('op','capex','resident','municipal','export','tech','b2b')},
+                    imports=own['importsMinor']/100,output=own['outputUnits'],load=percent(own['advancedTicks'],own['lineTicks']),
                     road=percent(own['ownerTravelTicks'],n),idle=own['ownerIdleTicks'],capital=actual['comparableCapital']/100))
         for t in select:
             total.update(changes[t])
