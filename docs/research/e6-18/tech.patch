@@ -1,0 +1,152 @@
+diff --git a/src/Agents.Algorithmic/DevelopmentGoals.cs b/src/Agents.Algorithmic/DevelopmentGoals.cs
+index acf3c89f..6d671286 100644
+--- a/src/Agents.Algorithmic/DevelopmentGoals.cs
++++ b/src/Agents.Algorithmic/DevelopmentGoals.cs
+@@ -158,10 +158 @@ public sealed partial class AlgorithmicController
+-            var sites = o.Plots.Where(p=>p.BuildingId is null&&p.ExpansionFor is null&&!p.IsCorridor&&!p.IsShopSite&&p.ShopParticipantId is null&&(p.OwnerId is null||p.OwnerId==Actor)&&(p.ReservedBy is null||p.ReservedBy==Actor)&&
+-                (d.BuildAnchors.IsEmpty||d.BuildAnchors.Contains(p.Position)));
+-            bool Contour(PlotView candidate)
+-            {
+-                var facing=FacingOf(d,candidate.Position);
+-                return type.Levels.MaxBy(l=>l.Level)!.Footprint
+-                    .Select(c=>IndustrialParcels.Place(candidate.Position,facing.X,facing.Z,c.X,c.Z))
+-                    .All(c=>o.Plots.Any(p=>p.Position==c && p.BuildingId is null && p.ExpansionFor is null &&
+-                        (p.OwnerId is null || p.OwnerId==Actor) && (p.ReservedBy is null || p.ReservedBy==Actor)));
+-            }
++            var sites = ProductionAnchors(o);
+@@ -170,3 +160,0 @@ public sealed partial class AlgorithmicController
+-                long subsidy=o.ProvincialProgram is {Status:"Open"} opening && opening.IndustryId==type.Id
+-                    ? opening.ParcelRemaining+opening.ConstructionRemaining : 0;
+-                var legal=sites.Where(p=>Contour(p) && (p.OwnerId!=null || !provincial || FreeProvincialParcel(o,p.Id))).ToArray();
+@@ -175 +163 @@ public sealed partial class AlgorithmicController
+-                sites=planning.Rank(business,type,planned,legal,subsidy);
++                sites=RankProductionSites(business,planning,type,planned);
+@@ -182 +170 @@ public sealed partial class AlgorithmicController
+-                if(!Contour(plot))continue;
++                if(!ProductionContour(o,type,plot))continue;
+@@ -203,0 +192,27 @@ public sealed partial class AlgorithmicController
++    private static IEnumerable<PlotView> ProductionAnchors(ControllerObservation o) =>
++        o.Plots.Where(p=>p.BuildingId is null && p.ExpansionFor is null && !p.IsCorridor && !p.IsShopSite &&
++            p.ShopParticipantId is null && (p.OwnerId is null || p.OwnerId==o.Participant.Id) &&
++            (p.ReservedBy is null || p.ReservedBy==o.Participant.Id) &&
++            (o.Development!.BuildAnchors.IsEmpty || o.Development.BuildAnchors.Contains(p.Position)));
++
++    private static bool ProductionContour(ControllerObservation o,ControllerBuildingType type,PlotView candidate)
++    {
++        var facing=FacingOf(o.Development!,candidate.Position);
++        return type.Levels.MaxBy(l=>l.Level)!.Footprint
++            .Select(c=>IndustrialParcels.Place(candidate.Position,facing.X,facing.Z,c.X,c.Z))
++            .All(c=>o.Plots.Any(p=>p.Position==c && p.BuildingId is null && p.ExpansionFor is null &&
++                (p.OwnerId is null || p.OwnerId==o.Participant.Id) && (p.ReservedBy is null || p.ReservedBy==o.Participant.Id)));
++    }
++
++    internal static IEnumerable<PlotView> RankProductionSites(Business business,PortfolioMemory planning,
++        ControllerBuildingType type,RecipeDefinition recipe,long? projectedCycles=null)
++    {
++        var o=business.O;
++        bool provincial=NeedsProvincialParcel(o);
++        long subsidy=o.ProvincialProgram is {Status:"Open"} opening && opening.IndustryId==type.Id
++            ? opening.ParcelRemaining+opening.ConstructionRemaining : 0;
++        var legal=ProductionAnchors(o).Where(p=>ProductionContour(o,type,p) &&
++            (p.OwnerId!=null || !provincial || FreeProvincialParcel(o,p.Id))).ToArray();
++        return planning.Rank(business,type,recipe,legal,subsidy,projectedCycles);
++    }
++
+diff --git a/src/Agents.Algorithmic/EntrepreneurV2/Planning/Location.cs b/src/Agents.Algorithmic/EntrepreneurV2/Planning/Location.cs
+index 9e5c18b1..1492ef82 100644
+--- a/src/Agents.Algorithmic/EntrepreneurV2/Planning/Location.cs
++++ b/src/Agents.Algorithmic/EntrepreneurV2/Planning/Location.cs
+@@ -36 +36 @@ internal sealed partial class PortfolioMemory
+-        PlotView[] legal,long support)
++        PlotView[] legal,long support,long? projectedCycles=null)
+@@ -78 +78 @@ internal sealed partial class PortfolioMemory
+-            b.Industry?.Focus is {Plant:0} focus ? focus.Batches*5 : o.Economics?.EnterpriseSupply?.StartBatches??1));
++            projectedCycles ?? (b.Industry?.Focus is {Plant:0} focus ? focus.Batches*5 : o.Economics?.EnterpriseSupply?.StartBatches??1)));
+diff --git a/src/Agents.Algorithmic/EntrepreneurV2/Planning/Technology.cs b/src/Agents.Algorithmic/EntrepreneurV2/Planning/Technology.cs
+index 2fc0d5f2..c3ce1eb6 100644
+--- a/src/Agents.Algorithmic/EntrepreneurV2/Planning/Technology.cs
++++ b/src/Agents.Algorithmic/EntrepreneurV2/Planning/Technology.cs
+@@ -32,0 +33,8 @@ internal sealed partial class GrowthMemory
++    internal static PlotView? TrialSite(Business b,ControllerBuildingType type)
++    {
++        // SetStage начинает с одной партии первого рецепта. Rank рассматривает
++        // пять таких партий. Пробный выбор не фиксирует участок в памяти.
++        var first=b.O.Map.Recipes.First(r=>r.Id==Stage(type.Id,1));
++        return AlgorithmicController.RankProductionSites(b,new PortfolioMemory(),type,first,5).FirstOrDefault();
++    }
++
+@@ -65 +73,2 @@ internal sealed partial class GrowthMemory
+-            long leg=b.Travel(b.Lines[0].Input.Position,port.Terminal);
++            List<TechnologyTrip>? trips=b.Portfolio.StockReview ? [] : null;
++            long leg=trips==null ? b.Travel(b.Lines[0].Input.Position,port.Terminal) : 0;
+@@ -109 +118,3 @@ internal sealed partial class GrowthMemory
+-                    long t=2*Ceil(q,space)*leg+2*Handling(b,q*b.Volume(m.ItemId));
++                    long loads=Ceil(q,space);
++                    trips?.Add(new(m.ItemId,suppliers[m.ItemId]==0 ? port.Terminal : local!.Position,loads,launch));
++                    long t=2*loads*leg+2*Handling(b,q*b.Volume(m.ItemId));
+@@ -143 +154,3 @@ internal sealed partial class GrowthMemory
+-                    travel+=2*Ceil(n,b.Bag.Capacity/b.Volume(item))*leg+2*Handling(b,n*b.Volume(item));
++                    long loads=Ceil(n,b.Bag.Capacity/b.Volume(item));
++                    trips?.Add(new(item,port.Terminal,loads,false));
++                    travel+=2*loads*leg+2*Handling(b,n*b.Volume(item));
+@@ -148,0 +162,18 @@ internal sealed partial class GrowthMemory
++            long rival=1+Math.Max(b.Outlook(item).Competitors,
++                b.Development ? plan.Rivals?.Count(r=>r.Item==item && r.Until>b.Tick)??0 : 0);
++            PlotView? site=null;
++            string? siteProblem=null;
++            // До поиска участка отсеиваем случаи, когда даже бесплатный мгновенный подвоз
++            // не даст окупаемости, а также заведомую нехватку средств, товаров или работников.
++            if (trips!=null && lots>0 && covered && b.Cash>=capital+reserve && b.O.Unemployed>=labour &&
++                (gross-tax-operating)*45/100/rival*Math.Max(0,horizon-work-owner-travel-market.Period-wait)/market.Period>capital)
++            {
++                site=TrialSite(b,type);
++                if (site==null) siteProblem="SiteUnavailable";
++                else if (TechnologyTrip.Times(site.Position,trips,b.Travel) is {} times)
++                {
++                    owner+=times.Setup;
++                    travel+=times.Recurring;
++                }
++                else siteProblem="FundsOrAccess";
++            }
+@@ -156,2 +186,0 @@ internal sealed partial class GrowthMemory
+-            long rival=1+Math.Max(b.Outlook(item).Competitors,
+-                b.Development ? plan.Rivals?.Count(r=>r.Item==item && r.Until>b.Tick)??0 : 0);
+@@ -165 +194 @@ internal sealed partial class GrowthMemory
+-                b.O.Unemployed<labour?"Hiring":free+flexible<travel+Ceil(owner*1000,horizon)?"OwnerCapacity":
++                b.O.Unemployed<labour?"Hiring":siteProblem!=null?siteProblem:free+flexible<travel+Ceil(owner*1000,horizon)?"OwnerCapacity":
+@@ -170,3 +199,11 @@ internal sealed partial class GrowthMemory
+-            b.Portfolio.Report?.Invoke(new(b.Tick,b.Actor,"TechnologyReview",reason=="Feasible"?"candidate":"declined",
+-                reason,0,item,new {candidate,suppliers,labour,travel,wait,free,seen,tax,displaced,rival,KitPrice=part.Price,
+-                    KitUnits=part.Quantity,Standalone=gross,CapitalAvailable=b.Cash},true));
++            if (b.Portfolio.Report is {} report)
++            {
++                object detail=trips==null
++                    ? new {candidate,suppliers,labour,travel,wait,free,seen,tax,displaced,rival,KitPrice=part.Price,
++                        KitUnits=part.Quantity,Standalone=gross,CapitalAvailable=b.Cash}
++                    : new {candidate,suppliers,labour,travel,wait,free,seen,tax,displaced,rival,KitPrice=part.Price,
++                        KitUnits=part.Quantity,Standalone=gross,CapitalAvailable=b.Cash,Site=site?.Id.Value,
++                        Anchor=site?.Position,Quoted=site!=null && siteProblem==null,Trips=trips};
++                report(new(b.Tick,b.Actor,"TechnologyReview",reason=="Feasible"?"candidate":"declined",
++                    reason,0,item,detail,true));
++            }
+@@ -246,0 +284,20 @@ internal sealed partial class GrowthMemory
++
++
++// Погрузка и разгрузка остаются в смете покупок. Считаем только движение.
++internal sealed record TechnologyTrip(string Item,Cell Destination,long Loads,bool Launch)
++{
++    internal static (long Setup,long Recurring)? Times(Cell site,IEnumerable<TechnologyTrip> trips,
++        Func<Cell,Cell,long> travel)
++    {
++        long setup=0, recurring=0;
++        foreach (var trip in trips)
++        {
++            long there=travel(site,trip.Destination), back=travel(trip.Destination,site);
++            if (there>=1000000 || back>=1000000) return null;
++            long ticks=trip.Loads*(there+back);
++            if (trip.Launch) setup+=ticks;
++            else recurring+=ticks;
++        }
++        return (setup,recurring);
++    }
++}

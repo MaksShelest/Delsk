@@ -1,0 +1,79 @@
+diff --git a/src/Agents.Algorithmic/EntrepreneurV2/Commerce/PickupRoutes.cs b/src/Agents.Algorithmic/EntrepreneurV2/Commerce/PickupRoutes.cs
+index 1ca546a5..47c4365b 100644
+--- a/src/Agents.Algorithmic/EntrepreneurV2/Commerce/PickupRoutes.cs
++++ b/src/Agents.Algorithmic/EntrepreneurV2/Commerce/PickupRoutes.cs
+@@ -140,0 +141,5 @@ internal static class PickupRoutes
++        if (b.Portfolio?.StockReview==true && DelegatedPickup(b,source,item,q,personalTicks))
++        {
++            options.Exclude("CollectPaid","DelegatedPickup",l);
++            return true;
++        }
+@@ -169,0 +175,68 @@ internal static class PickupRoutes
++    // У склада выдачи покупатель может разминуться со своим носильщиком.
++    // Даём делегату короткое время на первую проверку и резерв. После двух
++    // проверок с момента покупки владелец снова сравнивает все варианты.
++    private static bool DelegatedPickup(Business b,ControllerInventory source,string item,long quantity,long personal)
++    {
++        var o=b.O;
++        if (b.Living is not {} rules || source.Position==o.Participant.Position || quantity<=0) return false;
++        var receipt=o.Retail!.Waiting.FirstOrDefault(r=>r.Buyer==b.Actor && r.Remaining>0 &&
++            r.Inventory==source.Id.Value && r.Item==item);
++        if (receipt==null || b.Tick-receipt.Tick>=2*rules.ReviewTicks) return false;
++        long volume=quantity*b.Volume(item);
++        foreach (var job in o.OwnLogistics)
++        {
++            if (!job.InboundEnabled || job.ReasonCode is "NoMoney" or "NoPath" or "NoDestinationSpace") continue;
++            var line=b.Lines.FirstOrDefault(l=>l.Plant.Id==job.EnterpriseId && l.Workshop.Enabled);
++            if (line?.Plant.Delegation?.Policy is not { Paused:false } policy || b.Preparing(line) ||
++                b.Room(line.Input,item)<quantity) continue;
++            bool queued=job.Queue.Any(j=>j.Enabled && j.Delegated && j.Source==source.Id &&
++                j.Destination==line.Input.Id && j.ItemId==item);
++            if (!queued)
++            {
++                if (b.Tick-receipt.Tick>=rules.ReviewTicks) continue;
++                bool needed=policy.Supply && b.Lines.Any(l=>l.Id==line.Id && l.Workshop.Enabled &&
++                    l.Recipe.Ingredients.Any(i=>i.ItemId==item && Free(l.Input,item)<i.Quantity)) ||
++                    policy.Maintenance && line.Service?.Parts.Any(p=>p.Item==item && p.Stock<=p.Due)==true;
++                if (!needed) continue;
++            }
++            long wait=queued ? 1 : rules.ReviewTicks-b.Tick%rules.ReviewTicks;
++            if (job.Trip is {} current)
++            {
++                if (current.EndTick<=b.Tick || current.EndTick>b.Tick+rules.ReviewTicks) continue;
++                wait=Math.Max(wait,current.EndTick-b.Tick+1);
++            }
++            var crew=o.EmploymentGroups.FirstOrDefault(g=>g.Id==job.GroupId);
++            int minimum=job.VehicleId!=0 ? 1 : job.Level==2 && o.LogisticsRules.Upgrade is {} upgrade ?
++                upgrade.MinimumCrew : o.LogisticsRules.MinimumCrew;
++            if (crew==null || crew.WageMinor<=0 || crew.Headcount+o.Unemployed<minimum) continue;
++            if (crew.Headcount<minimum) wait+=b.Settings.DecisionIntervalTicks;
++            var cargo=b.Store(job.CargoInventory);
++            if (cargo.Capacity<volume || job.Trip==null && cargo.OccupiedVolume!=0) continue;
++            var home=line.Output.Position;
++            long go,back;
++            if (job.VehicleId!=0)
++            {
++                if (!policy.Fleet || o.Retail.Routes.Any(r=>r.Vehicle==job.VehicleId) ||
++                    o.Fleet!.Vehicles.FirstOrDefault(v=>v.Vehicle.Id==job.VehicleId && v.Vehicle.Driver==0 &&
++                        v.Vehicle.Installation==null && v.State!="ServiceReserved") is not {} truck ||
++                    MovementTiming.TryFreightTicks(o,job.Trip==null?truck.Position:home,source.Position,truck.Model,job.VehicleId) is not {} outward ||
++                    MovementTiming.TryFreightTicks(o,source.Position,home,truck.Model,job.VehicleId) is not {} inward) continue;
++                go=outward;
++                back=inward;
++            }
++            else
++            {
++                go=b.Travel(home,source.Position);
++                back=b.Travel(source.Position,home);
++            }
++            long travel=go+back+2*Handling(b,volume);
++            if (wait+travel>personal+b.Settings.DecisionIntervalTicks ||
++                Economics.TransportPay(b,crew.WageMinor,crew.Capacity,travel)>b.Cash-policy.ReserveMinor) continue;
++            b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"PaidPickup","declined","DelegatedPickup",line.Id,item,
++                new {Source=source.Id.Value,Destination=line.Input.Id.Value,Queued=queued,
++                    Carrier=job.Id.Value,Wait=wait,Travel=travel,OwnerTicks=personal},true));
++            return true;
++        }
++        return false;
++    }
++

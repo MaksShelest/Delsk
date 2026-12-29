@@ -16,5 +16,13 @@
   "site42": "--ticks 20000 --economy 22 --policy V19 --journal strategic",
   "outlet42": "--ticks 10000 --policy V19 --journal strategic",
   "arrival42": "--ticks 10000 --policy V19 --journal strategic",
-  "pickup42": "--ticks 10000 --policy V19 --journal strategic"
+  "pickup42": "--ticks 10000 --policy V19 --journal strategic",
+  "pace42": "--ticks 10000 --economy 23 --journal strategic",
+  "money42": "--ticks 10000 --economy 23-income70",
+  "shift42": "--ticks 10000 --economy 23-shift",
+  "money7542": "--ticks 10000 --economy 23-income75",
+  "even42": "--ticks 10000 --economy 23-even",
+  "combo42": "--ticks 10000 --economy 23-consumption --speed 1.2",
+  "adaptive42": "--ticks 10000 --economy 23-adaptive",
+  "extended42": "--ticks 30000 --policy V19"
 }
