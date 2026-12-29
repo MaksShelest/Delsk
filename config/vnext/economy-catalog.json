@@ -14,6 +14,13 @@
     "descriptionEn": "Inventory turnover, procurement and industrial development."
   },
   {
+    "id": "real-economy-v1-22", "key": "real-economy-v1-22", "version": "1.22",
+    "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-22",
+    "name": "Экономика 1.22 · Снабжение цехов", "nameEn": "Economy 1.22 · Workshop supply",
+    "description": "Снабженцы могут переносить свободные остатки со склада готовой продукции своего цеха на вход нового рецепта.",
+    "descriptionEn": "Porters can move uncommitted goods from a workshop’s own output stock to the inputs for a new recipe."
+  },
+  {
     "id": "real-economy-v1-19", "key": "real-economy-v1-19", "version": "1.19", "choice": 13,
     "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-19",
     "name": "Экономика 1.19 · Производство и снабжение", "nameEn": "Economy 1.19 · Production and supply",

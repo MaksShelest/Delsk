@@ -14,13 +14,23 @@ from research_sectors import Sectors
 
 
 class IndustrialOpeningTests(unittest.TestCase):
+    def test_hybrid_label_is_bound_to_attempt_and_actor(self):
+        from research_catalog import strategy_roles
+        applied=dict(configuration=dict(version='v18-choice-1',actors={'1':dict(role='strategy'),'4':dict(role='consultant')}))
+        roles=strategy_roles(applied)
+        self.assertIn('стратег',policy_label('entrepreneur-v19-stock',roles['1']))
+        self.assertIn('консультант',policy_label('entrepreneur-v18-development',roles['4']))
+        self.assertIn('Алгоритмический',policy_label('entrepreneur-v19-stock',roles.get('2')))
+        self.assertFalse(strategy_roles({}))
+        self.assertFalse(strategy_roles(dict(strategy=applied['configuration'])))
+
     def test_explicit_lab_defaults_and_legacy_templates(self):
         plan = new_lab_plan()
         self.assertEqual('real-economy-v1-14',plan['economy'])
         self.assertEqual('fast',plan['researchMode'])
         self.assertEqual({str(i): 'V9' for i in range(1,5)},plan['generations'])
         self.assertEqual('V9',CURRENT)
-        self.assertEqual(('V1','V2','V2P631','V2R6311','V5','V6','V7','V8','V9','V9E','V10','V11','V12','V13','V14','V15','V15.1','V16','V17','V18'),GENERATIONS)
+        self.assertEqual(('V1','V2','V2P631','V2R6311','V5','V6','V7','V8','V9','V9E','V10','V11','V12','V13','V14','V15','V15.1','V16','V17','V18','V19'),GENERATIONS)
         self.assertIn('V3',policy_label('entrepreneur-v2-planning-631'))
         self.assertIn('V2R6311',policy_label('entrepreneur-v2-recovery-6311'))
         self.assertEqual('real-economy-v1-8',city_plan()['economy'])
