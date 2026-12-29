@@ -18,6 +18,8 @@ internal sealed record Intent(string Goal, string Key, GameAction[] Steps, Busin
 }
 internal sealed record EntrepreneurState(ControllerSettings Settings, BusinessMemory Memory)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public StrategyClock? Clock {get;set;}
     public Intent? Active { get; set; }
     public int Step { get; set; }
     public string? Pending { get; set; }
@@ -68,6 +70,10 @@ public sealed class EntrepreneurController : IController
     private readonly EntrepreneurState state;
     internal BusinessMemory Memory => state.Memory;
     public ParticipantId Actor => new(state.Settings.ActorId);
+    internal StrategyClock? Clock { get => state.Clock; set => state.Clock=value; }
+    internal bool CanReview(long tick) => tick>=state.NextDecision &&
+        (state.Active==null || state.Pending!=null && state.Step+1==state.Active.Steps.Length);
+    internal Func<Business,StrategicOption[],int>? SelectStrategy { get; set; }
     public bool UsesEconomicPlanning => true;
     public bool UsesSaleFeedback => true;
     internal Action<string,bool>? Phase { get; set; }
@@ -390,7 +396,7 @@ public sealed class EntrepreneurController : IController
         Phase?.Invoke("operations",true);
         var options = new Options(view,ResearchObserver) {Measure=Phase, MarketObserver=MarketObserver};
         Operations.Generate(view,options);
-        var (choice,scores) = options.Select(state.NextDecision);
+        var (choice,scores) = options.Select(state.NextDecision,SelectStrategy);
         Memory.Portfolio?.Selected(view,choice);
         Phase?.Invoke("operations",false);
         if (choice.Steps.Length == 0)

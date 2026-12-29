@@ -31,6 +31,8 @@ public record ModelReply(string? Text, string Outcome = "Completed", long Latenc
     long? PromptTokens = null, long? CompletionTokens = null, string? Model = null)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ReportedModel { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public long? QueueMilliseconds { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ModelServerTiming? ServerTiming { get; init; }

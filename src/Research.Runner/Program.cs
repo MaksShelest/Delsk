@@ -4,6 +4,7 @@ using System.Text.Json;
 using Simulation.Core;
 using Agents.Algorithmic;
 using Simulation.Hosting;
+Console.OutputEncoding = new System.Text.UTF8Encoding(false);
 if (args is ["--recipe-audit", var economicProfile, var marketSamples, var table])
     return RecipeAudit.Run(EconomyProfile.Load(economicProfile).World, marketSamples, table);
 if (args is ["--balance-input", var profilePath]) return BalanceInput.Export(profilePath);
@@ -368,7 +369,7 @@ try
     if (progress is not null && models.AppliedConfiguration is { } configuration)
         File.WriteAllText(Path.Combine(directory, "resolved-model.json"), JsonSerializer.Serialize(configuration, SimulationJson.Options));
     var samples=economySample?new EconomySamples(directory,session,measurementTick,session.Engine.EconomyRules.FreeTrade?diagnostics?.Owners:null,diagnostics):null;
-    bool observeHybrid=script=="hybrid"&&progress!=null&&definition.Economy?.Industry?.Automation==true;
+    bool observeHybrid=!models.Strategic&&script=="hybrid"&&progress!=null&&definition.Economy?.Industry?.Automation==true;
     var modelStudy = modelStudyPolicy is null && !observeHybrid ? null :
         new ModelStudy(session, directory, modelStudyPolicy??"continue",
             rankedChoice ? "ranked-control" : options.GetValueOrDefault("--model-mode","unknown"));
@@ -459,6 +460,11 @@ try
                 }
                 progress?.Write(false,"running");
                 if (researchVoter is { } voter) await ResolveElection(voter);
+                if (models.Strategic && !session.Engine.WaitingForBallots)
+                {
+                    stage="strategy";
+                    await models.BeforeStep(() => { Boundary("waiting-model"); progress?.Write(true,"waiting-model"); });
+                }
                 stage="step";
                 long prior=session.Engine.Tick;session.Step();progress?.Commit();
                 stage="sample";

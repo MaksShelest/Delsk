@@ -91,7 +91,13 @@ public sealed class OpenAiAdapter : ILocalModelProvider
             long? Tokens(string name) => root.TryGetProperty("usage", out var usage) && usage.ValueKind == JsonValueKind.Object &&
                 usage.TryGetProperty(name, out var value) && value.TryGetInt64(out long n) && n >= 0 ? n : null;
             if (Tokens("completion_tokens") > _settings.MaximumOutputTokens) return Fail("TokenLimitExceeded");
-            return new(answer, "Completed", watch.ElapsedMilliseconds, Tokens("prompt_tokens"), Tokens("completion_tokens"), _settings.Model);
+            string? reported = root.TryGetProperty("model",out var model) && model.ValueKind==JsonValueKind.String &&
+                model.GetString() is {Length:>0 and <=160} name && !name.Any(char.IsControl) ? name : null;
+            long? generation = root.TryGetProperty("timings",out var timings) && timings.ValueKind==JsonValueKind.Object &&
+                timings.TryGetProperty("predicted_ms",out var ms) && ms.ValueKind==JsonValueKind.Number &&
+                ms.TryGetDouble(out double n) && n is >0 and <86400000 ? (long)Math.Ceiling(n) : null;
+            return new(answer, "Completed", watch.ElapsedMilliseconds, Tokens("prompt_tokens"), Tokens("completion_tokens"), _settings.Model)
+                {ReportedModel=reported,ServerTiming=generation==null ? null : new(null,generation,null)};
         }
         catch (OperationCanceledException) { return Fail("Cancelled"); }
         catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)

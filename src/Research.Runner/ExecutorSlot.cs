@@ -13,7 +13,7 @@ internal sealed class ExecutorSlot(TcpClient client,string endpoint,int? threads
     internal bool Hold => hold;
 
     internal static async Task<ExecutorSlot> Acquire(ModelRequest request, OllamaSettings? ollama,
-        OpenAiSettings? open, CancellationToken token)
+        OpenAiSettings? open, CancellationToken token,int? strategySlots=null)
     {
         var client = new TcpClient();
         try
@@ -24,7 +24,7 @@ internal sealed class ExecutorSlot(TcpClient client,string endpoint,int? threads
                 Token=Environment.GetEnvironmentVariable("DELSK_ATTEMPT"), Id=Guid.NewGuid().ToString("N"),
                 Actor=request.ActorId,request.DecisionId,request.RequestedTick,
                 Endpoint=ollama?.Endpoint??open!.Endpoint, Model=ollama?.Model??open!.Model,
-                Context=ollama?.ContextTokens, Provider=ollama is null?"openai":"ollama",
+                StrategySlots=strategySlots, Context=ollama?.ContextTokens, Provider=ollama is null?"openai":"ollama",
                 Output=ollama?.MaximumOutputTokens??open!.MaximumOutputTokens,
                 Temperature=ollama?.Temperature??open!.Temperature, Seed=ollama?.Seed??open?.Seed
             };
