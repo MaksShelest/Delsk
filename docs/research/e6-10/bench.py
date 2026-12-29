@@ -56,7 +56,7 @@ def play(a):
         save(folder/'controllers.json',controllers)
         save(folder/'game.json',dict(seed=a.seed, npcCount=a.owners-1, difficulty='Medium', specializationMode='economic',
               maximumSupportPercent=120, commerceVersion=1, movementSpeedMultiplier=1))
-        if getattr(a,'profile','') in ('real-v1-18','real-v1-19','real-v1-20'):
+        if getattr(a,'profile','') in ('real-v1-18','real-v1-19','real-v1-20','real-v1-21'):
             save(folder/'game.json',dict(json.loads((folder/'game.json').read_bytes()),cityTrial=a.city))
         if a.owners==3:
             save(folder/'game.json',dict(json.loads((folder/'game.json').read_bytes()),researchPopulation=200))

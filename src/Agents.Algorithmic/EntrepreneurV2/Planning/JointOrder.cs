@@ -90,7 +90,7 @@ internal static class JointOrder
                 p.Component=part.Item;
                 p.KitUnits=quantity;
                 // До объявления партнёра не блокируем основную линию и не покупаем дорогие материалы.
-                if (!partner && batches>0) { p.Component=null; p.KitUnits=0; p.Note("KitPartner"); return true; }
+                if (!partner && (b.Development || batches>0)) { p.Component=null; p.KitUnits=0; p.Note("KitPartner"); return true; }
                 if (batches==0 && partner)
                 {
                     if (b.Balanced || b.Stable) quantity=Math.Min(quantity,Free(b.Bag,part.Item)+b.Room(b.Bag,part.Item));

@@ -97,9 +97,9 @@ public sealed partial class SimulationEngine
         {
             // Только после возврата резерва комплекта. Обе позиции делят
             // остаток одного бюджета. В маленьком городе действует одиночный заказ.
-            if (EconomyRules.Workshops?.IndustrialPace==5 && cap.ReservedKit==0)
+            if ((rules.SeparateComponents || EconomyRules.Workshops?.IndustrialPace==5) && cap.ReservedKit==0)
             {
-                var parts=rules.Parts.Select(p=>(index:Array.FindIndex(rows,r=>r.ItemId==p.Item),p.Quantity)).ToArray();
+                var parts=rules.Parts.Select(p=>(index:Array.FindIndex(rows,r=>r.ItemId==p.Item),Quantity:rules.SeparateComponents?1:p.Quantity)).ToArray();
                 if (parts.All(p=>p.index>=0) && parts.Sum(p=>prices[p.index]*p.Quantity)<=left)
                 {
                     foreach (var p in parts) quantities[p.index]=p.Quantity;

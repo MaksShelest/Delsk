@@ -56,7 +56,8 @@ def compare(source, out, baseline=False, inspect=False, stopped_at=None, *, poli
                 tables[name]=[x for x in csv.DictReader(f) if x['world']==key]
     else:
         version='entrepreneur-v12-industrial' if key.startswith('A') else 'entrepreneur-v13-portfolio'
-        tables=case(source,owners,policy or version,stopped_at,**protocol)
+        # В periods оплата комплекта составляет отдельную колонку tech.
+        tables=case(source,owners,policy or version,stopped_at,separate_kits=True,**protocol)
     summary=read(folder/'summary.json')
     diag=read(folder/'economy-diagnostics.json')
     assert summary['stateHash']==tables['runs'][0]['state']==diag['stateHash']

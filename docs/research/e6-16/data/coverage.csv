@@ -1,0 +1,93 @@
+world,start,end,bread,demand,localUnits,importUnits,noMoney,noStock,tooDear,pct,items,served
+H42,0,70000,1,53374,27251,14674,7943,3285,141,51.057,12,bread=22577 cheese=1877 plank=628 milk=588 box=487 curd=450 cream=435 pastry=130 glass=63 furniture=10 wood=4 window=2
+H42,0,70000,0,22685,4674,8988,6616,2302,70,20.604,11,cheese=1877 plank=628 milk=588 box=487 curd=450 cream=435 pastry=130 glass=63 furniture=10 wood=4 window=2
+H42,0,10000,1,5559,1975,1981,1177,371,8,35.528,9,bread=1634 cheese=162 plank=62 curd=43 milk=41 box=23 glass=5 wood=4 furniture=1
+H42,0,10000,0,2352,341,841,915,234,2,14.498,8,cheese=162 plank=62 curd=43 milk=41 box=23 glass=5 wood=4 furniture=1
+H42,10000,20000,1,6142,3006,1468,1251,396,26,48.942,9,bread=2552 cheese=195 box=85 pastry=60 plank=60 curd=33 milk=8 glass=7 furniture=6
+H42,10000,20000,0,2615,454,897,1021,223,18,17.361,8,cheese=195 box=85 pastry=60 plank=60 curd=33 milk=8 glass=7 furniture=6
+H42,20000,30000,1,6777,3174,1979,1141,454,10,46.835,10,bread=2565 cheese=216 box=95 plank=92 cream=63 curd=56 pastry=37 milk=36 glass=12 furniture=2
+H42,20000,30000,0,2889,609,1036,952,268,10,21.08,9,cheese=216 box=95 plank=92 cream=63 curd=56 pastry=37 milk=36 glass=12 furniture=2
+H42,30000,40000,1,7453,4276,1778,897,490,32,57.373,8,bread=3506 cheese=255 milk=172 box=98 plank=96 cream=79 curd=62 glass=8
+H42,30000,40000,0,3161,770,1275,795,319,12,24.359,7,cheese=255 milk=172 box=98 plank=96 cream=79 curd=62 glass=8
+H42,40000,50000,1,8253,5032,1899,860,410,21,60.972,9,bread=4203 cheese=316 milk=140 box=115 plank=92 cream=88 curd=75 glass=2 window=1
+H42,40000,50000,0,3511,829,1522,756,384,16,23.612,8,cheese=316 milk=140 box=115 plank=92 cream=88 curd=75 glass=2 window=1
+H42,50000,60000,1,9143,4959,2468,1131,557,24,54.238,8,bread=4113 cheese=343 milk=123 plank=104 cream=99 curd=82 box=71 glass=24
+H42,50000,60000,0,3902,846,1630,960,439,0,21.681,7,cheese=343 milk=123 plank=104 cream=99 curd=82 box=71 glass=24
+H42,60000,70000,1,10047,4829,3101,1486,607,20,48.064,10,bread=4004 cheese=390 plank=122 cream=106 curd=99 milk=68 pastry=33 glass=5 furniture=1 window=1
+H42,60000,70000,0,4255,825,1787,1217,435,12,19.389,9,cheese=390 plank=122 cream=106 curd=99 milk=68 pastry=33 glass=5 furniture=1 window=1
+K42,0,70000,1,53601,26453,15252,8050,3690,98,49.352,12,bread=22446 cheese=1831 plank=661 cream=465 curd=397 box=360 milk=114 glass=88 pastry=70 furniture=14 wood=4 window=3
+K42,0,70000,0,22782,4007,9469,6781,2448,42,17.588,11,cheese=1831 plank=661 cream=465 curd=397 box=360 milk=114 glass=88 pastry=70 furniture=14 wood=4 window=3
+K42,0,10000,1,5559,1745,2126,1170,465,12,31.391,8,bread=1455 cheese=166 plank=59 curd=40 milk=9 glass=7 furniture=5 wood=4
+K42,0,10000,0,2352,290,891,897,253,2,12.33,7,cheese=166 plank=59 curd=40 milk=9 glass=7 furniture=5 wood=4
+K42,10000,20000,1,6167,3575,1342,919,327,4,57.97,9,bread=3230 cheese=204 plank=70 curd=28 cream=15 milk=10 glass=10 furniture=6 pastry=2
+K42,10000,20000,0,2628,345,1195,792,287,4,13.128,8,cheese=204 plank=70 curd=28 cream=15 milk=10 glass=10 furniture=6 pastry=2
+K42,20000,30000,1,6802,3587,1659,1128,385,31,52.734,9,bread=3141 cheese=222 plank=81 cream=76 curd=28 milk=13 pastry=12 glass=12 furniture=2
+K42,20000,30000,0,2898,446,1220,920,282,10,15.39,8,cheese=222 plank=81 cream=76 curd=28 milk=13 pastry=12 glass=12 furniture=2
+K42,30000,40000,1,7489,4234,1848,966,420,34,56.536,9,bread=3639 cheese=270 plank=98 cream=77 curd=61 pastry=37 milk=33 glass=17 window=2
+K42,30000,40000,0,3175,595,1383,865,335,15,18.74,8,cheese=270 plank=98 cream=77 curd=61 pastry=37 milk=33 glass=17 window=2
+K42,40000,50000,1,8299,3966,2604,992,722,2,47.789,10,bread=3263 cheese=298 box=114 plank=108 cream=88 curd=76 glass=10 pastry=7 furniture=1 window=1
+K42,40000,50000,0,3533,703,1553,862,408,2,19.898,9,cheese=298 box=114 plank=108 cream=88 curd=76 glass=10 pastry=7 furniture=1 window=1
+K42,50000,60000,1,9181,4546,2602,1371,641,8,49.515,7,bread=3797 cheese=319 plank=120 box=113 cream=98 curd=78 glass=21
+K42,50000,60000,0,3913,749,1546,1183,416,2,19.141,6,cheese=319 plank=120 box=113 cream=98 curd=78 glass=21
+K42,60000,70000,1,10104,4800,3071,1504,730,7,47.506,9,bread=3921 cheese=352 box=133 plank=125 cream=111 curd=86 milk=49 pastry=12 glass=11
+K42,60000,70000,0,4283,879,1681,1262,467,7,20.523,8,cheese=352 box=133 plank=125 cream=111 curd=86 milk=49 pastry=12 glass=11
+L42,0,70000,1,52847,27961,12618,8990,3018,213,52.909,12,bread=21614 milk=2894 cheese=1789 plank=486 cream=394 curd=364 box=187 pastry=142 glass=71 furniture=15 window=4 spare=1
+L42,0,70000,0,22461,6347,6791,7291,1902,96,28.258,11,milk=2894 cheese=1789 plank=486 cream=394 curd=364 box=187 pastry=142 glass=71 furniture=15 window=4 spare=1
+L42,0,10000,1,5551,2193,1905,1066,337,16,39.506,8,bread=1801 cheese=174 milk=121 plank=53 curd=29 box=10 glass=4 furniture=1
+L42,0,10000,0,2348,392,889,799,249,1,16.695,7,cheese=174 milk=121 plank=53 curd=29 box=10 glass=4 furniture=1
+L42,10000,20000,1,6141,3193,1360,1268,272,30,51.995,9,bread=2176 milk=582 cheese=197 box=85 plank=52 curd=44 pastry=43 glass=11 furniture=3
+L42,10000,20000,0,2615,1017,483,988,106,18,38.891,8,milk=582 cheese=197 box=85 plank=52 curd=44 pastry=43 glass=11 furniture=3
+L42,20000,30000,1,6759,2712,2193,1273,544,19,40.124,10,bread=2019 cheese=233 milk=206 plank=63 pastry=55 box=52 cream=49 curd=22 glass=11 window=2
+L42,20000,30000,0,2882,693,958,987,223,12,24.046,9,cheese=233 milk=206 plank=63 pastry=55 box=52 cream=49 curd=22 glass=11 window=2
+L42,30000,40000,1,7377,3420,2051,1378,512,34,46.36,10,bread=2467 milk=457 cheese=244 plank=91 cream=76 curd=57 glass=13 pastry=10 furniture=4 window=1
+L42,30000,40000,0,3128,953,820,1079,275,17,30.467,9,milk=457 cheese=244 plank=91 cream=76 curd=57 glass=13 pastry=10 furniture=4 window=1
+L42,40000,50000,1,8150,4104,2018,1513,484,41,50.356,10,bread=3145 milk=431 cheese=270 plank=92 cream=76 curd=62 glass=17 pastry=6 furniture=4 spare=1
+L42,40000,50000,0,3467,959,919,1212,344,18,27.661,9,milk=431 cheese=270 plank=92 cream=76 curd=62 glass=17 pastry=6 furniture=4 spare=1
+L42,50000,60000,1,8990,5797,1411,1271,454,35,64.483,9,bread=4619 milk=612 cheese=312 cream=93 curd=73 plank=66 glass=11 pastry=8 furniture=3
+L42,50000,60000,0,3837,1178,1191,1112,333,4,30.701,8,milk=612 cheese=312 cream=93 curd=73 plank=66 glass=11 pastry=8 furniture=3
+L42,60000,70000,1,9879,6542,1680,1221,415,38,66.221,10,bread=5387 milk=485 cheese=359 cream=100 curd=77 plank=69 box=40 pastry=20 glass=4 window=1
+L42,60000,70000,0,4184,1155,1531,1114,372,26,27.605,9,milk=485 cheese=359 cream=100 curd=77 plank=69 box=40 pastry=20 glass=4 window=1
+M42,0,70000,1,53361,30451,12220,7633,2827,157,57.066,11,bread=26082 cheese=1905 plank=695 box=603 cream=428 curd=413 pastry=142 milk=138 glass=26 wood=16 furniture=3
+M42,0,70000,0,22680,4369,9299,6512,2438,26,19.264,10,cheese=1905 plank=695 box=603 cream=428 curd=413 pastry=142 milk=138 glass=26 wood=16 furniture=3
+M42,0,10000,1,5556,2028,1896,1167,414,8,36.501,6,bread=1767 cheese=177 plank=67 curd=11 wood=5 furniture=1
+M42,0,10000,0,2351,261,933,879,256,1,11.102,5,cheese=177 plank=67 curd=11 wood=5 furniture=1
+M42,10000,20000,1,6131,3231,1526,987,377,23,52.699,10,bread=2800 cheese=227 plank=76 curd=50 box=35 milk=12 wood=11 pastry=9 glass=9 furniture=2
+M42,10000,20000,0,2610,431,1097,809,267,7,16.513,9,cheese=227 plank=76 curd=50 box=35 milk=12 wood=11 pastry=9 glass=9 furniture=2
+M42,20000,30000,1,6770,4186,1342,885,318,28,61.832,9,bread=3557 cheese=244 box=95 plank=93 cream=66 curd=57 pastry=43 milk=22 glass=9
+M42,20000,30000,0,2886,629,1174,787,283,4,21.795,8,cheese=244 box=95 plank=93 cream=66 curd=57 pastry=43 milk=22 glass=9
+M42,30000,40000,1,7457,4562,1360,1110,375,44,61.177,8,bread=3959 cheese=272 box=98 plank=95 cream=67 curd=60 pastry=7 glass=4
+M42,30000,40000,0,3164,603,1218,970,375,1,19.058,7,cheese=272 box=98 plank=95 cream=67 curd=60 pastry=7 glass=4
+M42,40000,50000,1,8251,5294,1478,1078,400,9,64.162,8,bread=4599 cheese=290 box=115 plank=113 cream=87 curd=72 milk=10 pastry=8
+M42,40000,50000,0,3508,695,1436,969,400,5,19.812,7,cheese=290 box=115 plank=113 cream=87 curd=72 milk=10 pastry=8
+M42,50000,60000,1,9147,6082,1762,882,391,11,66.492,9,bread=5193 cheese=334 box=128 plank=126 cream=97 curd=77 pastry=75 milk=51 glass=1
+M42,50000,60000,0,3905,889,1762,838,391,6,22.766,8,cheese=334 box=128 plank=126 cream=97 curd=77 pastry=75 milk=51 glass=1
+M42,60000,70000,1,10049,5068,2856,1524,552,34,50.433,8,bread=4207 cheese=361 box=132 plank=125 cream=111 curd=86 milk=43 glass=3
+M42,60000,70000,0,4256,861,1679,1260,466,2,20.23,7,cheese=361 box=132 plank=125 cream=111 curd=86 milk=43 glass=3
+N100,0,20000,1,11569,4742,3438,2280,1025,51,40.989,8,bread=4091 cheese=366 plank=135 curd=87 milk=21 cream=21 glass=15 furniture=6
+N100,0,20000,0,4911,651,1822,1857,543,16,13.256,7,cheese=366 plank=135 curd=87 milk=21 cream=21 glass=15 furniture=6
+N100,0,10000,1,5513,1705,1992,1103,650,9,30.927,7,bread=1402 cheese=172 plank=62 curd=38 milk=21 glass=7 furniture=3
+N100,0,10000,0,2333,303,875,874,251,9,12.988,6,cheese=172 plank=62 curd=38 milk=21 glass=7 furniture=3
+N100,10000,20000,1,6056,3037,1446,1177,375,42,50.149,7,bread=2689 cheese=194 plank=73 curd=49 cream=21 glass=8 furniture=3
+N100,10000,20000,0,2578,348,947,983,292,7,13.499,6,cheese=194 plank=73 curd=49 cream=21 glass=8 furniture=3
+N101,0,20000,1,11617,3995,4031,2587,901,69,34.389,9,bread=3145 cheese=384 milk=156 plank=119 box=118 pastry=39 glass=25 furniture=8 window=1
+N101,0,20000,0,4932,850,1611,1946,474,31,17.234,8,cheese=384 milk=156 plank=119 box=118 pastry=39 glass=25 furniture=8 window=1
+N101,0,10000,1,5547,1596,2145,1180,556,18,28.772,8,bread=1257 cheese=170 plank=57 milk=56 box=34 pastry=12 glass=8 furniture=2
+N101,0,10000,0,2347,339,848,891,241,9,14.444,7,cheese=170 plank=57 milk=56 box=34 pastry=12 glass=8 furniture=2
+N101,10000,20000,1,6070,2399,1886,1407,345,51,39.522,9,bread=1888 cheese=214 milk=100 box=84 plank=62 pastry=27 glass=17 furniture=6 window=1
+N101,10000,20000,0,2585,511,763,1055,233,22,19.768,8,cheese=214 milk=100 box=84 plank=62 pastry=27 glass=17 furniture=6 window=1
+N42,0,70000,1,53355,34006,10186,6711,2256,158,63.735,12,bread=27397 milk=2718 cheese=1889 plank=630 curd=470 pastry=456 box=178 cream=145 glass=72 spare=36 furniture=13 window=2
+N42,0,70000,0,22678,6609,8176,5828,1943,88,29.143,11,milk=2718 cheese=1889 plank=630 curd=470 pastry=456 box=178 cream=145 glass=72 spare=36 furniture=13 window=2
+N42,0,10000,1,5549,1848,1973,1271,392,13,33.303,6,bread=1581 cheese=169 plank=63 curd=26 glass=8 furniture=1
+N42,0,10000,0,2348,267,845,955,259,3,11.371,5,cheese=169 plank=63 curd=26 glass=8 furniture=1
+N42,10000,20000,1,6123,3362,1225,1247,281,28,54.908,7,bread=2957 cheese=191 box=76 plank=66 curd=51 glass=16 furniture=5
+N42,10000,20000,0,2607,405,926,1030,238,7,15.535,6,cheese=191 box=76 plank=66 curd=51 glass=16 furniture=5
+N42,20000,30000,1,6760,3710,1530,1120,367,22,54.882,10,bread=3127 cheese=228 box=94 plank=86 milk=70 curd=63 pastry=25 glass=12 spare=4 window=1
+N42,20000,30000,0,2880,583,1077,933,263,8,20.243,9,cheese=228 box=94 plank=86 milk=70 curd=63 pastry=25 glass=12 spare=4 window=1
+N42,30000,40000,1,7463,5579,984,629,258,20,74.755,9,bread=4265 milk=721 cheese=279 pastry=125 plank=98 curd=72 box=8 spare=6 glass=5
+N42,30000,40000,0,3169,1314,984,613,258,8,41.464,8,milk=721 cheese=279 pastry=125 plank=98 curd=72 box=8 spare=6 glass=5
+N42,40000,50000,1,8257,6098,1207,689,258,6,73.852,9,bread=4717 milk=839 cheese=318 plank=112 curd=66 pastry=29 glass=10 spare=6 window=1
+N42,40000,50000,0,3511,1381,1207,657,258,6,39.334,8,milk=839 cheese=318 plank=112 curd=66 pastry=29 glass=10 spare=6 window=1
+N42,50000,60000,1,9146,6483,1399,917,305,19,70.883,9,bread=4989 milk=762 cheese=334 pastry=138 plank=125 curd=91 cream=31 furniture=7 spare=6
+N42,50000,60000,0,3902,1494,1269,830,272,17,38.288,8,milk=762 cheese=334 pastry=138 plank=125 curd=91 cream=31 furniture=7 spare=6
+N42,60000,70000,1,10057,6926,1868,838,395,50,68.867,9,bread=5761 cheese=370 milk=326 pastry=139 cream=114 curd=101 plank=80 glass=21 spare=14
+N42,60000,70000,0,4261,1165,1868,810,395,39,27.341,8,cheese=370 milk=326 pastry=139 cream=114 curd=101 plank=80 glass=21 spare=14

@@ -56,7 +56,11 @@ internal sealed partial class GrowthMemory
             var history=plan.Observations.Where(x=>x.Item==item && x.Bids>0).ToArray();
             // Даже у известного расписания нет гарантированного покупателя.
             long seen=history.Select(x=>x.Bids).DefaultIfEmpty().Max();
-            long lots=Math.Min(part.Quantity,seen);
+            // Участие в комплекте удерживает бюджет и может вытеснить
+            // одиночную заявку из короткого окна. При наблюдаемом партнёре
+            // оцениваем одну единицу без премии за успешное завершение.
+            bool partner=b.Development && plan.Rivals?.Any(r=>r.Item!=item && r.Until>b.Tick)==true;
+            long lots=Math.Min(part.Quantity,Math.Max(seen,partner ? 1 : 0));
             long price=item=="drive"?living.DriveMinor:living.ProchipMinor;
             long leg=b.Travel(b.Lines[0].Input.Position,port.Terminal);
             if (leg>=1000000) continue;
@@ -143,17 +147,22 @@ internal sealed partial class GrowthMemory
             long reserve=working+operating;
             long tax=Economics.Tax(b,gross);
             long free=budget.PerPeriod(budget.Available);
-            long displaced=Math.Max(b.TimeCost(travel),budget.PerPeriod(budget.CashDeltaMinor)*travel/1000);
+            // Поручения и обслуживание не вытесняем. Поездку для свободной продажи
+            // можно заменить более выгодным заказом с потерей её вклада.
+            long flexible=b.Development ? budget.PerPeriod(budget.Harvest+budget.SupplyTravel+budget.Sales) : 0;
+            long timePrice=b.Development ? b.HaulTime(travel) : b.TimeCost(travel);
+            long displaced=Math.Max(timePrice,budget.PerPeriod(budget.CashDeltaMinor)*travel/1000);
             long recurring=gross-tax-operating-displaced;
-            long rival=1+b.Outlook(item).Competitors;
+            long rival=1+Math.Max(b.Outlook(item).Competitors,
+                b.Development ? plan.Rivals?.Count(r=>r.Item==item && r.Until>b.Tick)??0 : 0);
             long profit=recurring*45/100/rival;
             long ready=work+owner+travel+market.Period+wait;
-            long cost=capital+b.TimeCost(owner);
+            long cost=capital+(b.Development ? b.HaulTime(owner) : b.TimeCost(owner));
             long payback=profit>0?ready+Ceil(cost*market.Period,profit):long.MaxValue;
             long value=profit*Math.Max(0,horizon-ready)/market.Period-cost;
             long score=value/(1+payback/1000);
             string reason=lots<=0?"NoComponentBid":!covered?"Inputs":b.Cash<capital+reserve?"CapitalReserve":
-                b.O.Unemployed<labour?"Hiring":free<travel+Ceil(owner*1000,horizon)?"OwnerCapacity":
+                b.O.Unemployed<labour?"Hiring":free+flexible<travel+Ceil(owner*1000,horizon)?"OwnerCapacity":
                 b.Lines.Any(x=>x.Workshop.Enabled && x.Paid==0 && x.Stalled>b.CrisisTicks)?"RecoverExisting":
                 payback>=horizon || value<=0?"Payback":score<=alternative?"ExistingInvestment":"Feasible";
             var candidate=new TechnologyPlan(sector,item,b.Tick,capital,reserve,price,lots,operating,ready,
@@ -223,7 +232,11 @@ internal sealed partial class GrowthMemory
     internal long PracticeBatches(Business b, Line l)
     {
         if (Technology is not {} p || p.Plant!=l.Id || Focus is not {Kind:"Product"} f || l.Recipe.Id!=f.Recipe) return 0;
-        if (f.Level==3) return Ceil(p.Quantity-l.Held,l.Recipe.OutputQuantity);
+        if (f.Level==3)
+        {
+            long joined=b.Development && b.Plan!.Component==p.Product ? b.Plan.KitUnits : 0;
+            return Ceil(Math.Max(joined,p.Quantity)-l.Held,l.Recipe.OutputQuantity);
+        }
         var dev=b.O.Development!;
         var sector=dev.Rules.Industries.Single(x=>x.Id==p.Sector);
         var recipe=sector.Products.Single(x=>x.RecipeId==l.Recipe.Id);

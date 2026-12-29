@@ -7,6 +7,13 @@
     "descriptionEn": "Supply and local production experiments based on economy 1.18."
   },
   {
+    "id": "real-economy-v1-21", "key": "real-economy-v1-21", "version": "1.21", "choice": 15,
+    "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-21",
+    "name": "Экономика 1.21 · Развитие предприятий", "nameEn": "Economy 1.21 · Business development",
+    "description": "Исследование оборота запасов, снабжения и развития промышленности.",
+    "descriptionEn": "Inventory turnover, procurement and industrial development."
+  },
+  {
     "id": "real-economy-v1-19", "key": "real-economy-v1-19", "version": "1.19", "choice": 13,
     "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-19",
     "name": "Экономика 1.19 · Производство и снабжение", "nameEn": "Economy 1.19 · Production and supply",

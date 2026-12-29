@@ -94,6 +94,12 @@ internal sealed partial class PortfolioMemory
     public string? EfficiencyStage {get;set;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool Stable {get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Development {get;set;}
+    // Пересмотр допустим только пока последнее поручение принадлежит этому контроллеру.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<long,string>? Mandates {get;set;}
+    internal bool OwnOrder(long plant,string command)=>Mandates?.GetValueOrDefault(plant)==command;
     internal bool Balanced => EfficiencyStage=="L";
     internal bool Cooperative => Balanced || EfficiencyStage=="K";
     // Для изменения размера закупки и оценки личной альтернативы нужна
@@ -114,7 +120,8 @@ internal sealed partial class PortfolioMemory
     public long NextDiscount {get;set;}
     public long NextReport {get;set;}
     [JsonIgnore] internal Action<PortfolioSample>? Report {get;set;}
-    internal bool Valid()=>(!Stable || CityStrategy=="H" && EfficiencyStage==null) &&
+    internal bool Valid()=>(!Development || Stable) &&
+        (Mandates==null || Development && Mandates.Count<=64 && Mandates.All(p=>p.Key>0 && !string.IsNullOrEmpty(p.Value))) && (!Stable || CityStrategy=="H" && EfficiencyStage==null) &&
         (EfficiencyStage==null || CityStrategy=="H" && EfficiencyStage is "C" or "D" or "E" or "F" or "G" or "K" or "L") &&
         CityStrategy is null or "E" or "F" or "G" or "H" && Stage is "B" or "C" or "D" or "E" or "F" or "G" && LastTick>=-1 &&
         Windows is {Count:<=21} && Windows.All(w=>w!=null && w.Valid() && w.Period<=LastTick/250) &&

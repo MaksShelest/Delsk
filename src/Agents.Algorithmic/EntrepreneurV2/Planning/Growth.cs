@@ -132,7 +132,7 @@ internal sealed partial class GrowthMemory
         bool changed=levels!=LastLevel;
         LastLevel=levels;
         if(dev.Projects.Length!=0 || port.Projects.Length!=0) return;
-        if (b.Balanced && ContinueTechnology(b,rules)) return;
+        if ((b.Balanced || b.Development) && ContinueTechnology(b,rules)) return;
         // После завершения строительства Core устанавливает базовый рецепт.
         // Закрепляем цель за фактически введённым корпусом до пробного выпуска.
         if (changed && b.Portfolio?.Stage=="G" && Focus is {Plant:0} project &&
@@ -301,7 +301,7 @@ internal sealed partial class GrowthMemory
                     target.PeriodNet,target.Attended,owner,horizon,capital,working+target.Capital,total,own,target.Demand,target.Revenue);
                 portfolio.Report?.Invoke(new(b.Tick,b.Actor,kind,test.Reason=="Feasible"?"candidate":"declined",
                     test.Reason,0,r.OutputItem,test,true));
-                if(b.Stable && (repair || test.Reason=="OwnerCapacity") &&
+                if(b.Stable && (repair || test.Reason=="OwnerCapacity" || b.Development && test.Reason=="Feasible" && b.Lines.Length>1) &&
                     test.Reason is "Feasible" or "OwnerCapacity" or "ContinueBusiness")
                 {
                     var route=Organise(b,r,level,target,capital,working,owner,horizon,own,test.Spare);
@@ -411,7 +411,7 @@ internal sealed partial class GrowthMemory
         if (b.Stable && Focus is {Plant:0} entry)
             b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"EntryReview","selected",entry.Transport??entry.Kind,
                 0,entry.Item,entry,true));
-        if (b.Balanced && b.Settings.ExpansionWeight>0)
+        if ((b.Balanced || b.Development) && b.Settings.ExpansionWeight>0)
             CompareTechnology(b,working,horizon,best);
         if(Focus is not {} chosen) {plan.Note("Continue");return;}
         b.Memory.GrowthObserver?.Invoke(new(b.Tick,b.Actor,chosen.Plant,chosen.Sector,chosen.Kind,chosen.Recipe,
@@ -431,8 +431,8 @@ internal sealed partial class GrowthMemory
     // учитываются раздельно. Снижение порога возобновления предотвращает частые переключения.
     internal static bool Surplus(Business b, Line l)
     {
-        if(b.Industry==null || (b.Memory.Trade?.LimitSurplus!=true && !(b.Cooperative && Series.Pressure(b,l))) ||
-           b.Plan?.Component==l.Product ||
+        if(b.Industry==null || (!b.Development && b.Memory.Trade?.LimitSurplus!=true && !(b.Cooperative && Series.Pressure(b,l))) ||
+           b.Plan?.Component==l.Product || b.Development && b.Industry.PracticeBatches(b,l)>0 ||
            b.Preparing(l) || b.O.ProvincialProgram is {Status:"Open"}) return false;
         long batch=l.Recipe.OutputQuantity;
         if(l.Held<batch*2) return false;
@@ -443,7 +443,13 @@ internal sealed partial class GrowthMemory
         long own=b.Lines.Where(x=>x.Workshop.Enabled && x.Recipe.Uses(l.Product)).Sum(x=>
             x.Recipe.Ingredients.Single(i=>i.ItemId==l.Product).Quantity*3);
         long target=Math.Max(paid,local+capital)+own;
-        if(b.Cooperative && b.O.OwnDeliveryContracts.Any(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null &&
+        if (b.Development)
+        {
+            // Сохраняем запас до следующего планового посещения и одну отправку.
+            long load=b.O.LogisticsRules.CargoCapacity/b.Volume(l.Product);
+            target=Math.Max(target,Math.Max(load,l.Paid)+own);
+        }
+        if((b.Cooperative || b.Development) && b.O.OwnDeliveryContracts.Any(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null &&
             d.ItemId==l.Product && d.UnprovidedQuantity>l.Held)) return false;
         return l.Held>=target+(l.Workshop.Enabled ? 4 : 2)*batch;
     }
@@ -455,7 +461,8 @@ internal sealed partial class GrowthMemory
     internal void Execute(Business b,Options options)
     {
         if(Focus is not {} p || p.Plant==0 || b.O.Development is not {Projects.Length:0} dev ||
-           b.O.ProductionContent is not {Projects.Length:0} port || b.Plan!.Component!=null) return;
+           b.O.ProductionContent is not {Projects.Length:0} port ||
+           b.Plan!.Component!=null && !(b.Development && Technology?.Plant==p.Plant && b.Plan.Component==p.Item)) return;
         var l=b.Lines.FirstOrDefault(x=>x.Id==p.Plant);
         if(l==null) return;
         var type=b.O.BuildingTypes.First(t=>t.Id==p.Sector);

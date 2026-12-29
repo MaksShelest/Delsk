@@ -29,6 +29,7 @@ internal sealed class Business
     internal GrowthMemory? Industry => Plan?.Industry;
     internal LivingRules? Living => Stage>=7 ? O.Retail?.Supply?.Living : null;
     internal PortfolioMemory? Portfolio => Memory.Portfolio;
+    internal bool Development => Portfolio?.Development==true;
     internal bool Stable => Portfolio?.Stable==true;
     internal bool ForecastOrders => Stable || Balanced;
     internal bool Balanced => Portfolio?.Balanced==true;
