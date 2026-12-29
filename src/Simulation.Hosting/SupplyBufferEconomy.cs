@@ -18,7 +18,7 @@ public static class SupplyBufferEconomy
                 {
                     EnterpriseSupply = supply with
                     {
-                        Continuous = supply.Continuous! with { MaintenanceBatch = 3 }
+                        Continuous = supply.Continuous! with { ReuseOutput = true }
                     }
                 }
             }

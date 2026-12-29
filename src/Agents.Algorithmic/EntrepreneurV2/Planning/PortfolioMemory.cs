@@ -96,6 +96,8 @@ internal sealed partial class PortfolioMemory
     public bool Stable {get;set;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool Development {get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool StockReview {get;set;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public string? PickupPolicy {get;set;}
     // Пересмотр допустим только пока последнее поручение принадлежит этому контроллеру.
@@ -122,7 +124,7 @@ internal sealed partial class PortfolioMemory
     public long NextDiscount {get;set;}
     public long NextReport {get;set;}
     [JsonIgnore] internal Action<PortfolioSample>? Report {get;set;}
-    internal bool Valid()=>(PickupPolicy==null || Development && PickupPolicy=="bid-v1") && (!Development || Stable) &&
+    internal bool Valid()=>(PickupPolicy==null || Development && PickupPolicy=="bid-v1") && (!Development || Stable) && (!StockReview || Development) &&
         (Mandates==null || Development && Mandates.Count<=64 && Mandates.All(p=>p.Key>0 && !string.IsNullOrEmpty(p.Value))) && (!Stable || CityStrategy=="H" && EfficiencyStage==null) &&
         (EfficiencyStage==null || CityStrategy=="H" && EfficiencyStage is "C" or "D" or "E" or "F" or "G" or "K" or "L") &&
         CityStrategy is null or "E" or "F" or "G" or "H" && Stage is "B" or "C" or "D" or "E" or "F" or "G" && LastTick>=-1 &&
