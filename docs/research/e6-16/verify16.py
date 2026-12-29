@@ -1,5 +1,6 @@
 """Денежные, товарные и файловые сверки для интервалов (начало, конец]."""
 from collections import Counter
+import csv
 import gzip
 import hashlib
 import json
@@ -53,6 +54,29 @@ def balance(state):
     assert not remaining
 
 
+def billing(root):
+    rows=[]
+    for name,start in [('N42',0),('restored',60000),('optimized',60000)]:
+        def read(k):
+            return json.loads((root/name/(k+'.json')).read_bytes())
+        cost=read('cost')
+        summary=read('run/summary')
+        assert cost['exit']==0 and summary['status']=='succeeded' and summary['tick']==70000
+        phases={x['phase']:x for x in read('run/host-profile')['phases']}
+        check=phases['invariant-ValidateBilling']
+        rows.append(dict(run=name,revision=cost['revision'],start=start,end=summary['tick'],calls=check['calls'],
+                         seconds=round(check['milliseconds']/1000,3),allocatedBytes=check['allocatedBytes'],
+                         coreSeconds=round(phases['core-step']['milliseconds']/1000,3),
+                         cpu=cost['cpu'],wall=cost['seconds'],peakMiB=round(cost['rssKiB']/1024,2),
+                         state=summary['stateHash'],controller=summary['controllerStateHash']))
+    assert len({(x['state'],x['controller']) for x in rows})==1
+    assert rows[1]['calls']==rows[2]['calls']>0
+    with (HERE/'data/billing.csv').open('w',newline='') as f:
+        out=csv.DictWriter(f,fieldnames=list(rows[0]),lineterminator='\n')
+        out.writeheader()
+        out.writerows(rows)
+
+
 def validate(root):
     build=None
     for name in ('N42','N100','N101','extended','restored'):
@@ -100,6 +124,10 @@ def validate(root):
                     assert json.loads(a.read('lab.json'))['seeds']==[int(name[1:])]
     if (root/'H').is_dir():
         prefix(root/'N42',root/'H')
+    if (root/'optimized/run/host-profile.json').exists():
+        billing(root)
+    if (root/'K70/run/summary.json').exists():
+        prefix(root/'K70',root/'K')
 
 
 if __name__=='__main__':
