@@ -56,7 +56,11 @@ internal sealed partial class GrowthMemory
             var history=plan.Observations.Where(x=>x.Item==item && x.Bids>0).ToArray();
             // Даже у известного расписания нет гарантированного покупателя.
             long seen=history.Select(x=>x.Bids).DefaultIfEmpty().Max();
-            long lots=Math.Min(part.Quantity,seen);
+            // Участие в комплекте удерживает бюджет и может вытеснить
+            // одиночную заявку из короткого окна. При наблюдаемом партнёре
+            // оцениваем одну единицу без премии за успешное завершение.
+            bool partner=b.Development && plan.Rivals?.Any(r=>r.Item!=item && r.Until>b.Tick)==true;
+            long lots=Math.Min(part.Quantity,Math.Max(seen,partner ? 1 : 0));
             long price=item=="drive"?living.DriveMinor:living.ProchipMinor;
             long leg=b.Travel(b.Lines[0].Input.Position,port.Terminal);
             if (leg>=1000000) continue;
