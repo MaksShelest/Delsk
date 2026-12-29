@@ -1,0 +1,9 @@
+channel,filter,orders,duration240,accepted,anyPayment,expired,completed,payments,paidUnits,coins
+addressed,all,376,365,23,17,368,7,26,89,312.45
+addressed,minimum1,177,172,14,13,172,5,20,58,160.89
+addressed,minimum2+,199,193,9,4,196,2,6,31,151.56
+addressed,limitAboveFree,70,62,6,5,67,3,6,23,70.7
+open,all,407,0,,300,286,118,1311,2284,14549.46
+open,minimum1,289,0,,254,175,112,1185,1712,11943.17
+open,minimum2+,118,0,,46,111,6,126,572,2606.29
+open,limitAboveFree,0,0,,0,0,0,0,0,0.0
