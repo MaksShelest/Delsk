@@ -535,7 +535,7 @@ def flour_audit(run,stats,state,commands):
     return result
 
 
-def collect(folder,flour=False):
+def collect(folder,flour=False,maintenance=False):
     run=folder/'run'
     assert json.loads((folder/'cost.json').read_bytes())['exit']==0
     assert json.loads((run/'run-progress.json').read_bytes())['phase']=='completed'
@@ -561,6 +561,11 @@ def collect(folder,flour=False):
     legs,unresolved,dispatched,transit=events(run,stats['tick'],window,commands,state,stats['openCycles'])
     if flour:
         legs['flour']=flour_audit(run,stats,state,commands)
+    if supply.get('adaptiveMaintenanceV2',False):
+        legs['adaptiveV2']=True
+    if maintenance:
+        from service_check import purchasing
+        legs['service']['audit']=purchasing(run,scenario,state,stats,records)
     flags={'return100','repeat100','failed'}
     assert sum(v for k,v in legs['ticks'].items() if k not in flags)==all_time['ownerTravelTicks']
     assert sum(x['trips'] for x in legs['direct'].values())+legs['counts']['RouteCompleted']==all_time['trips']
@@ -599,6 +604,22 @@ def verify():
         if 'flour' in r:
             assert m['missingItems']['flour']==sum(x['starved'] for x in r['flour'].values())
             assert all(x['measured']==x['starved']>=x['onOutput']>=x['episodes'] for x in r['flour'].values())
+        service=r['service']
+        if 'audit' in service:
+            audit=service['audit']
+            availability=audit['availability']
+            assert service['used']=={k:x['used'] for k,x in availability.items() if x['used']}
+            assert all(x['observations']>=x['covered']+x['overdue'] for x in availability.values())
+            assert sum(x['due'] for x in audit['debts'])==availability['steel']['due']
+            steel=Counter(audit['steel'])
+            assert availability['steel']['overdue']>=steel['active']>=steel['capital']>=steel['belowFloor']
+            for key,source in (('units','units'),('operations','orders'),('bulk','bulk'),('minor','minor')):
+                assert sum(x[key] for k,x in audit['categories'].items() if k.endswith('_ImportPurchased'))==sum(
+                    x[source] for x in service['imports'].values())
+            if r.get('adaptiveV2'):
+                assert r['adaptive'] and all(x['interval']>=x['intervalFloor'] for x in audit['expanded'])
+            for x in audit['expanded']:
+                assert x['units']>1 and x['target']>1 and sum(q for _,q in x.get('collected',[]))<=x['units']
     assert seen
     print('Проверено миров с логистикой',len(seen))
 
@@ -609,14 +630,16 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('world',type=Path,nargs='*')
     p.add_argument('--flour',action='append',default=[],help='Имя мира из исходной пары для аудита муки')
+    p.add_argument('--maintenance',action='append',default=[],help='Мир N42 с одной линией на корпус для проверки ТО')
     p.add_argument('--verify',action='store_true',help='Сверить сохранённую выборку без исходных каталогов')
     args=p.parse_args()
     if args.verify:
-        if args.world or args.flour:
+        if args.world or args.flour or args.maintenance:
             p.error('Для проверки компактных данных не указывайте исходные каталоги.')
         verify()
-    elif not args.world or not set(args.flour)<={d.name for d in args.world}:
-        p.error('Нужны каталоги миров, в том числе всех отмеченных --flour.')
+    elif not args.world or not set(args.flour+args.maintenance)<={d.name for d in args.world}:
+        p.error('Нужны каталоги миров, в том числе всех отмеченных --flour и --maintenance.')
     else:
         for folder in args.world:
-            print(json.dumps(collect(folder,folder.name in args.flour),ensure_ascii=False,separators=(',',':')),flush=True)
+            data=collect(folder,folder.name in args.flour,folder.name in args.maintenance)
+            print(json.dumps(data,ensure_ascii=False,separators=(',',':')),flush=True)
