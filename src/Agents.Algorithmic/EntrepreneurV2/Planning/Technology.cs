@@ -30,6 +30,34 @@ internal sealed partial class GrowthMemory
         ("machinery",_)=>"assemble_drive", (_,1)=>"make_chip", (_,2)=>"make_board", _=>"make_prochip"
     };
 
+    internal static PlotView? TrialSite(Business b,ControllerBuildingType type)
+    {
+        // SetStage начинает с одной партии первого рецепта. Rank рассматривает
+        // пять таких партий. Пробный выбор не фиксирует участок в памяти.
+        var first=b.O.Map.Recipes.First(r=>r.Id==Stage(type.Id,1));
+        var o=b.O;
+        var dev=o.Development!;
+        var footprint=type.Levels.MaxBy(l=>l.Level)!.Footprint;
+        var plots=o.Plots.ToDictionary(p=>p.Position);
+        bool FreeLand(PlotView p)=>p.BuildingId is null && p.ExpansionFor is null &&
+            !p.IsCorridor && !p.IsShopSite && p.ShopParticipantId is null &&
+            (p.OwnerId==null || p.OwnerId==o.Participant.Id) &&
+            (p.ReservedBy==null || p.ReservedBy==o.Participant.Id);
+        bool Fits(PlotView p)
+        {
+            int index=dev.BuildAnchors.IndexOf(p.Position);
+            if (index<0 && !dev.BuildAnchors.IsEmpty) return false;
+            var facing=!dev.BuildFacing.IsDefaultOrEmpty && index>=0 && index<dev.BuildFacing.Length
+                ? dev.BuildFacing[index] : default;
+            return footprint.IsDefaultOrEmpty || footprint.All(c=>plots.TryGetValue(
+                IndustrialParcels.Place(p.Position,facing.X,facing.Z,c.X,c.Z),out var cell) && FreeLand(cell));
+        }
+        // Это смета, не резервирование земли. Перед покупкой контроллер
+        // повторно подбирает площадку, а Core проверяет доступность контура.
+        var sites=o.Plots.Where(p=>FreeLand(p) && Fits(p)).ToArray();
+        return new PortfolioMemory().Rank(b,type,first,sites,0,5).FirstOrDefault();
+    }
+
     // Смета двух доступных путей до заказной продукции уровня III.
     // Компоненты из учебной серии списываются в последующем рецепте.
     private void CompareTechnology(Business b,long working,long horizon,long alternative)
@@ -62,13 +90,15 @@ internal sealed partial class GrowthMemory
             bool partner=b.Development && plan.Rivals?.Any(r=>r.Item!=item && r.Until>b.Tick)==true;
             long lots=Math.Min(part.Quantity,Math.Max(seen,partner ? 1 : 0));
             long price=item=="drive"?living.DriveMinor:living.ProchipMinor;
-            long leg=b.Travel(b.Lines[0].Input.Position,port.Terminal);
+            List<TechnologyTrip>? trips=b.Portfolio.CapacityReview ? [] : null;
+            long leg=trips==null ? b.Travel(b.Lines[0].Input.Position,port.Terminal) : 0;
             if (leg>=1000000) continue;
             long capital=b.O.Economics.IndustrialParcels!.ParcelCost()+b.O.LogisticsRules.PurchasePriceMinor;
             long work=0,owner=0,operating=0,travel=0,labour=0,wait=0;
             var inventory=new Dictionary<string,long>();
             var suppliers=new Dictionary<string,long>();
             var reserved=new Dictionary<string,long>();
+            Dictionary<(long,string),long>? localUse=trips==null ? null : [];
             bool covered=true;
             void Buy(IEnumerable<MaterialCost> parts,long n,bool launch)
             {
@@ -82,13 +112,19 @@ internal sealed partial class GrowthMemory
                     var offer=port.Imports.FirstOrDefault(x=>x.ItemId==m.ItemId);
                     long unit=Import(b,m.ItemId);
                     long available=(offer?.Remaining??0)-reserved.GetValueOrDefault(m.ItemId);
-                    var local=b.O.Retail!.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Item==m.ItemId && x.CanOrder>=q)
+                    var local=b.O.Retail!.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Item==m.ItemId && x.CanOrder>=q &&
+                        (localUse==null || x.Shelf.Open && x.CanOrder-localUse.GetValueOrDefault((x.Shelf.Shop,m.ItemId))>=q))
                         .MinBy(x=>x.Shelf.Price);
                     if (local!=null && (local.Shelf.Price<unit || available<q))
                     {
                         unit=local.Shelf.Price;
                         available=local.CanOrder;
                         suppliers[m.ItemId]=local.Seller;
+                        if(localUse!=null)
+                        {
+                            var key=(local.Shelf.Shop,m.ItemId);
+                            localUse[key]=localUse.GetValueOrDefault(key)+q;
+                        }
                     }
                     else
                     {
@@ -106,7 +142,9 @@ internal sealed partial class GrowthMemory
                     }
                     long space=b.Bag.Capacity/b.Volume(m.ItemId);
                     if (available<q || space==0) covered=false;
-                    long t=2*Ceil(q,space)*leg+2*Handling(b,q*b.Volume(m.ItemId));
+                    long loads=Ceil(q,space);
+                    trips?.Add(new(m.ItemId,suppliers[m.ItemId]==0 ? port.Terminal : local!.Position,loads,launch));
+                    long t=2*loads*leg+2*Handling(b,q*b.Volume(m.ItemId));
                     if (launch) {capital+=q*unit; owner+=t;}
                     else {operating+=q*unit; travel+=t;}
                 }
@@ -140,12 +178,46 @@ internal sealed partial class GrowthMemory
                 {
                     operating+=n*estimate.Cost;
                     work+=n*r.FullStaffTicks;
-                    travel+=2*Ceil(n,b.Bag.Capacity/b.Volume(item))*leg+2*Handling(b,n*b.Volume(item));
+                    long loads=Ceil(n,b.Bag.Capacity/b.Volume(item));
+                    if (trips!=null && b.Bag.Capacity<b.Volume(item)) covered=false;
+                    trips?.Add(new(item,port.Terminal,loads,false));
+                    travel+=2*loads*leg+2*Handling(b,n*b.Volume(item));
                 }
             }
             long gross=price*lots;
             long reserve=working+operating;
             long tax=Economics.Tax(b,gross);
+            long rival=1+Math.Max(b.Outlook(item).Competitors,
+                b.Development ? plan.Rivals?.Count(r=>r.Item==item && r.Until>b.Tick)??0 : 0);
+            PlotView? site=null;
+            string? siteProblem=null;
+            // До поиска участка отсеиваем случаи, когда даже бесплатный мгновенный подвоз
+            // не даст окупаемости, а также заведомую нехватку средств, товаров или работников.
+            if (trips!=null && lots>0 && covered && b.Cash>=capital+reserve && b.O.Unemployed>=labour &&
+                (gross-tax-operating)*45/100/rival*Math.Max(0,horizon-work-owner-travel-market.Period-wait)/market.Period>capital)
+            {
+                site=TrialSite(b,type);
+                if (site==null) siteProblem="SiteUnavailable";
+                else if (TechnologyTrip.Times(site.Position,trips,b.Travel) is {} times)
+                {
+                    owner+=times.Setup;
+                    travel+=times.Recurring;
+                    if (b.O.Fleet?.Vehicles.FirstOrDefault(v=>v.Vehicle.Driver==b.Actor) is {} car)
+                    {
+                        foreach (var route in trips)
+                        {
+                            var there=Freight.Quote(b,site.Position,route.Destination,car.Model,car.Vehicle.Id);
+                            var back=Freight.Quote(b,route.Destination,site.Position,car.Model,car.Vehicle.Id);
+                            if (there==null || back==null) {siteProblem="FundsOrAccess";break;}
+                            long toll=route.Loads*(there.RoadMinor+there.WearMinor+back.RoadMinor+back.WearMinor);
+                            if (route.Launch) capital+=toll;
+                            else operating+=toll;
+                        }
+                        reserve=working+operating;
+                    }
+                }
+                else siteProblem="FundsOrAccess";
+            }
             long free=budget.PerPeriod(budget.Available);
             // Поручения и обслуживание не вытесняем. Поездку для свободной продажи
             // можно заменить более выгодным заказом с потерей её вклада.
@@ -153,8 +225,6 @@ internal sealed partial class GrowthMemory
             long timePrice=b.Development ? b.HaulTime(travel) : b.TimeCost(travel);
             long displaced=Math.Max(timePrice,budget.PerPeriod(budget.CashDeltaMinor)*travel/1000);
             long recurring=gross-tax-operating-displaced;
-            long rival=1+Math.Max(b.Outlook(item).Competitors,
-                b.Development ? plan.Rivals?.Count(r=>r.Item==item && r.Until>b.Tick)??0 : 0);
             long profit=recurring*45/100/rival;
             long ready=work+owner+travel+market.Period+wait;
             long cost=capital+(b.Development ? b.HaulTime(owner) : b.TimeCost(owner));
@@ -162,14 +232,22 @@ internal sealed partial class GrowthMemory
             long value=profit*Math.Max(0,horizon-ready)/market.Period-cost;
             long score=value/(1+payback/1000);
             string reason=lots<=0?"NoComponentBid":!covered?"Inputs":b.Cash<capital+reserve?"CapitalReserve":
-                b.O.Unemployed<labour?"Hiring":free+flexible<travel+Ceil(owner*1000,horizon)?"OwnerCapacity":
+                b.O.Unemployed<labour?"Hiring":siteProblem!=null?siteProblem:free+flexible<travel+Ceil(owner*1000,horizon)?"OwnerCapacity":
                 b.Lines.Any(x=>x.Workshop.Enabled && x.Paid==0 && x.Stalled>b.CrisisTicks)?"RecoverExisting":
                 payback>=horizon || value<=0?"Payback":score<=alternative?"ExistingInvestment":"Feasible";
             var candidate=new TechnologyPlan(sector,item,b.Tick,capital,reserve,price,lots,operating,ready,
                 owner,profit,payback,horizon,value,StageAt:b.Tick);
-            b.Portfolio.Report?.Invoke(new(b.Tick,b.Actor,"TechnologyReview",reason=="Feasible"?"candidate":"declined",
-                reason,0,item,new {candidate,suppliers,labour,travel,wait,free,seen,tax,displaced,rival,KitPrice=part.Price,
-                    KitUnits=part.Quantity,Standalone=gross,CapitalAvailable=b.Cash},true));
+            if (b.Portfolio.Report is {} report)
+            {
+                object detail=trips==null
+                    ? new {candidate,suppliers,labour,travel,wait,free,seen,tax,displaced,rival,KitPrice=part.Price,
+                        KitUnits=part.Quantity,Standalone=gross,CapitalAvailable=b.Cash}
+                    : new {candidate,suppliers,labour,travel,wait,free,seen,tax,displaced,rival,KitPrice=part.Price,
+                        KitUnits=part.Quantity,Standalone=gross,CapitalAvailable=b.Cash,Site=site?.Id.Value,
+                        Anchor=site?.Position,Quoted=site!=null && siteProblem==null,Trips=trips};
+                report(new(b.Tick,b.Actor,"TechnologyReview",reason=="Feasible"?"candidate":"declined",
+                    reason,0,item,detail,true));
+            }
             if (reason!="Feasible") continue;
             selected=candidate;
             alternative=score;
@@ -242,5 +320,25 @@ internal sealed partial class GrowthMemory
         var recipe=sector.Products.Single(x=>x.RecipeId==l.Recipe.Id);
         long xp=dev.Experience.First(x=>x.Industry==p.Sector).Total;
         return Ceil(dev.Rules.ExpansionThreshold(p.Sector,f.Level+1)-xp,recipe.XpPerUnit*recipe.Quantity);
+    }
+}
+
+
+// Погрузка и разгрузка остаются в смете покупок. Считаем только движение.
+internal sealed record TechnologyTrip(string Item,Cell Destination,long Loads,bool Launch)
+{
+    internal static (long Setup,long Recurring)? Times(Cell site,IEnumerable<TechnologyTrip> trips,
+        Func<Cell,Cell,long> travel)
+    {
+        long setup=0, recurring=0;
+        foreach (var trip in trips)
+        {
+            long there=travel(site,trip.Destination), back=travel(trip.Destination,site);
+            if (there>=1000000 || back>=1000000) return null;
+            long ticks=trip.Loads*(there+back);
+            if (trip.Launch) setup+=ticks;
+            else recurring+=ticks;
+        }
+        return (setup,recurring);
     }
 }

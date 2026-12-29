@@ -80,7 +80,7 @@ internal sealed partial class PortfolioMemory
             outside=b.Stable && item=="spare" ? GrowthMemory.SupplyPrice(b,item) :
                 Outside(b,item,Math.Min(own,need));
             long covered=Math.Min(own,need);
-            if(Cooperative && revenue.HasValue)
+            if((Cooperative || CapacityReview) && revenue.HasValue)
                 grossNet=InternalReturn(grossNet,revenue.Value,need,covered,outside);
             else
             {
@@ -88,7 +88,8 @@ internal sealed partial class PortfolioMemory
                 grossNet=grossNet*(need-covered)/Math.Max(1,need)+internalNet;
             }
         }
-        long riskNet=grossNet>0 && rivals>0 && own==0 ? grossNet*2/(2+rivals) : grossNet;
+        long riskNet=CapacityReview ? EntryYield(grossNet,need,own,rivals) :
+            grossNet>0 && rivals>0 && own==0 ? grossNet*2/(2+rivals) : grossNet;
         long diverted=Math.Max(0,attention-freed);
         long displaced=InvestmentReview ? b.TimeCost(diverted) : Math.Max(b.TimeCost(diverted),
             Math.Max(baseline,time.PerPeriod(time.CashDeltaMinor))*diverted/1000);
@@ -106,6 +107,15 @@ internal sealed partial class PortfolioMemory
             alternative>=net ? "ExistingInvestment" : "Feasible";
         return new(why,attention,spare,displaced,net,rivals,weak,own,outside,fixedCost,reserve,
             time.Travel,time.Ticks,time.PaidMinor,time.CashDeltaMinor);
+    }
+
+    // Прежний дисконт конкуренции V18 относится только к продаваемой
+    // доле. Один собственный заказ не защищает от риска весь выпуск.
+    internal static long EntryYield(long net,long units,long own,long rivals)
+    {
+        if(net<=0 || units<=0 || rivals==0) return net;
+        long internalUnits=Math.Min(own,units);
+        return (long)((Int128)net*(2*units+internalUnits*rivals)/(units*(2+rivals)));
     }
 
     // Отказ от закупки замещает только соответствующую выручку. Затраты

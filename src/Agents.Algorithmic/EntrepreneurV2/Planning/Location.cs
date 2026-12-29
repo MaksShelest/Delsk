@@ -33,7 +33,7 @@ internal sealed partial class PortfolioMemory
     // Сортировка не предоставляет никаких прав. Владелец получает участок
     // только после BuyPlot и повторной проверки всего контура в Core.
     internal IEnumerable<PlotView> Rank(Business b,ControllerBuildingType type,RecipeDefinition recipe,
-        PlotView[] legal,long support)
+        PlotView[] legal,long support,long? projectedCycles=null)
     {
         var o=b.O;
         var port=o.ProductionContent!;
@@ -75,7 +75,7 @@ internal sealed partial class PortfolioMemory
         if(sites.Length==0) return [];
         const long horizon=5000;
         long cycles=Math.Max(1,Math.Min(horizon/Math.Max(1,recipe.FullStaffTicks),
-            b.Industry?.Focus is {Plant:0} focus ? focus.Batches*5 : o.Economics?.EnterpriseSupply?.StartBatches??1));
+            projectedCycles ?? (b.Industry?.Focus is {Plant:0} focus ? focus.Batches*5 : o.Economics?.EnterpriseSupply?.StartBatches??1)));
         long bag=Math.Max(1,b.Bag.Capacity);
         var shop=o.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop)?.Position ??
             o.Plots.FirstOrDefault(x=>x.ShopParticipantId==o.Participant.Id)?.Position;

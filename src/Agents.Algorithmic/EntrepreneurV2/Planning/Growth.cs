@@ -68,7 +68,7 @@ internal sealed partial class GrowthMemory
 
     // Один период прогноза. У открытой заявки один остаток. Повторяемость
     // поставок следует из личных продаж и наблюдаемых волн, а не времени в игре.
-    private static Stream Estimate(Business b, Line? l, RecipeDefinition r, ControllerBuildingLevel level, long own)
+    private static Stream Estimate(Business b, Line? l, RecipeDefinition r, ControllerBuildingLevel level, long own,long setup=0)
     {
         var item=r.OutputItem;
         var market=b.Outlook(item);
@@ -79,26 +79,36 @@ internal sealed partial class GrowthMemory
         var history=b.Plan!.Observations.Where(x=>x.Item==item).ToArray();
         long open=history.Select(x=>x.PublicNeed).DefaultIfEmpty().Max();
         long publicDemand=Math.Max(open,market.Spot)+market.Business;
-        long bids=b.Orders(item).Where(x=>(x.ExpiresAtTick??long.MaxValue)>b.Tick+r.FullStaffTicks)
-            .Sum(x=>Math.Max(0,x.RemainingQuantity-x.RequestedQuantity));
         long repeated=history.Count(x=>x.Bids>0)>=2 ? history.Sum(x=>x.Bids)*4/history.Length : 0;
+        bool review=b.Portfolio?.CapacityReview==true;
+        long local=Math.Max(publicDemand,city);
+        var home=l?.Input.Position??b.Lines[0].Input.Position;
+        long leg=review ? b.Travel(home,b.O.ProductionContent!.Terminal) : 0;
+        if(review && leg>=1000000) return default;
+        long arrival=b.Tick+r.FullStaffTicks+(review ? setup+leg : 0);
+        long bids=b.Orders(item).Where(x=>((review ? x.CutoffTick : null)??x.ExpiresAtTick??long.MaxValue)>arrival)
+            .Sum(x=>Math.Max(0,x.RemainingQuantity-x.RequestedQuantity));
         long external=Math.Max(bids,repeated)/(1+market.Competitors);
-        long demand=Math.Max(paid,Math.Max(publicDemand,city)+external)+own;
-        if (paid==0 && city==0 && repeated==0 && own==0)
+        if(review) local=LocalDemand(b,item,market,history,city,arrival);
+        long demand=Math.Max(paid,local+external)+own;
+        if (paid==0 && city==0 && repeated==0 && own==0 &&
+            (!review || history.Count(w=>w.PublicNeed>0 || w.Components>0)<2))
             demand=Math.Min(demand,r.OutputQuantity);
         if(demand<=0) return default;
         long held=b.O.Inventories.Sum(i=>Free(i,item));
         long price=market.Ceiling>0?Math.Min(market.Ceiling,b.Base(item)*115/100):b.Base(item);
-        if(city+publicDemand==0 && external>0)
+        if((review ? local : city+publicDemand)==0 && external>0)
             price=Math.Min(price,b.Orders(item).Select(x=>x.UnitPriceMinor).DefaultIfEmpty(b.Base(item)).Max());
         if(own>0) price=Math.Min(price,Import(b,item));
         long cost=r.Ingredients.Sum(i=>i.Quantity*SupplyPrice(b,i.ItemId));
         long volume=r.OutputQuantity*b.Volume(item)+r.Ingredients.Sum(i=>i.Quantity*b.Volume(i.ItemId));
-        var home=l?.Input.Position??b.Lines[0].Input.Position;
-        long leg=b.Travel(home,b.O.ProductionContent!.Terminal);
+        if(!review) leg=b.Travel(home,b.O.ProductionContent!.Terminal);
         if(leg>=1000000) return default;
+        long back=review ? b.Travel(b.O.ProductionContent!.Terminal,home) : leg;
+        if(back>=1000000) return default;
         long space=b.O.LogisticsRules.CargoCapacity;
-        long haul=2*(Ceil(volume*leg,space)+Handling(b,volume));
+        long haul=review ? Ceil(volume*(leg+back),space)+2*Handling(b,volume)
+            : 2*(Ceil(volume*leg,space)+Handling(b,volume));
         long labor=Economics.TransportPay(b,b.O.LogisticsRules.WageMinor,1,haul);
         var quote=Economics.Quote(b,r,l?.Group?.WageMinor??level.WageMinor,level.Level,price*r.OutputQuantity,cost,labor,0);
         long hands=(l?.Workshop.Staff??0)+b.O.Unemployed;
@@ -230,7 +240,7 @@ internal sealed partial class GrowthMemory
                 target=new(demand,count,quote.Margin,quote.Margin*count,r.FullStaffTicks,quote.Cost,0,
                     count*r.FullStaffTicks,Math.Min(demand,count*r.OutputQuantity)*price);
             }
-            else target=Estimate(b,l,r,level,own);
+            else target=Estimate(b,l,r,level,own,ready+owner);
             bool review=add && b.Portfolio?.InvestmentReview==true;
             void Reject(string reason)
             {
@@ -275,7 +285,8 @@ internal sealed partial class GrowthMemory
             if(funds<capital+target.Capital) {Reject("WorkingCapital");return;}
             if(add && funds-capital<(review ? 0 : working)+3*target.Capital) {Reject("CapitalReserve");return;}
             if(add && !repair && own==0 && b.Outlook(r.OutputItem).City==0 &&
-               plan.Observations.Count(x=>x.Item==r.OutputItem && (x.PublicNeed>0 || x.Bids>0))<2)
+               plan.Observations.Count(x=>x.Item==r.OutputItem && (x.PublicNeed>0 || x.Bids>0 ||
+                   b.Portfolio?.CapacityReview==true && x.Components>0))<2)
             {Reject("SingleBid");return;}
             if(add && !b.Lines.Any(x=>x.Plant.Delegation!=null && x.Paid>0 && x.Stalled<b.CrisisTicks)) {Reject("CoreSupply");return;}
             if(add && b.O.Unemployed<r.MinimumStaff) {Reject("Hiring");return;}
@@ -307,7 +318,8 @@ internal sealed partial class GrowthMemory
                     var route=Organise(b,r,level,target,capital,working,owner,horizon,own,test.Spare);
                     if(route==null) {Reject("NoOperatingPlan");return;}
                     transport=route.Mode;
-                    increment=route.Net;
+                    increment=portfolio.CapacityReview ? PortfolioMemory.EntryYield(route.Net,
+                        Math.Min(target.Demand,target.Batches*r.OutputQuantity),own,test.Competitors) : route.Net;
                     capital=route.Capital;
                     delay=ready+route.Setup;
                     remaining=Math.Max(0,horizon-delay);
@@ -321,6 +333,18 @@ internal sealed partial class GrowthMemory
                     if(test.Reason!="Feasible") {Reject(test.Reason);return;}
                     increment=test.Net;
                 }
+            }
+            if(same && capital>0 && b.Portfolio is {CapacityReview:true} observed)
+            {
+                var history=observed.History.Find(x=>x.Id==l!.Workshop.Id);
+                var signals=plan.Observations.Where(x=>x.Item==r.OutputItem).ToArray();
+                long before=increment;
+                increment=RealizableGain(increment,target.PeriodNet,baseline.Batches*l!.Recipe.OutputQuantity,
+                    target.Batches*r.OutputQuantity,history,signals.Sum(x=>x.Short),signals.Sum(x=>x.Samples));
+                observed.Report?.Invoke(new(b.Tick,b.Actor,"InvestmentYield",increment>0?"candidate":"declined",
+                    increment<before?"LimitedThroughput":"UnitMargin",l.Id,r.OutputItem,
+                    new {Before=before,After=increment,Target=target.Batches,Current=baseline.Batches,
+                        target.Demand,History=history?.Reading(),Cost=capital,Owner=owner},true));
             }
             if(increment<=0) {Reject("ContinueCurrent");return;}
             int uncertainty=add ? 55 : b.Memory.Paid(r.OutputItem,b.Tick).Units>0 ? 10 : 30;
@@ -372,6 +396,12 @@ internal sealed partial class GrowthMemory
                     long ready=(expand ? level.ConstructionTicks:0)+(tool?.Ticks??0);
                     long owner=capital==0?b.Settings.DecisionIntervalTicks:
                         2*b.Travel(l.Input.Position,port.Terminal)*(expand ? level.Materials.Length:tool!.Materials.Length);
+                    if(capital>0 && b.Portfolio?.CapacityReview==true)
+                    {
+                        IEnumerable<MaterialCost> parts=expand?level.Materials:[];
+                        if (tool!=null) parts=parts.Concat(tool.Materials);
+                        owner=SetupTravel(b,l,parts);
+                    }
                     Compare(l,type,level,v.Version,expand?"Expand":upgrade?"Modernize":"Product",r,
                         capital,ready,owner,baseline);
                 }
