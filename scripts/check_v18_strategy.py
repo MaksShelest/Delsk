@@ -47,6 +47,9 @@ class FakeChat(BaseHTTPRequestHandler):
             pick = next((o for o in view['options'] if o['goal'] in targets),view['options'][-1])
             if model.startswith('baseline-'):
                 pick=view['options'][0]
+            override=self.server.choices.get((row['actorId'],row['observationVersion']))
+            if override:
+                pick=next(o for o in view['options'] if o['goal']==override)
             self.server.responses.append((model,row['actorId'],row['observationVersion']))
             label='Имитатор подтверждает V18' if pick['id']=='p0' else 'Имитатор выбирает альтернативу'
             answer = json.dumps(dict(row,optionId=pick['id'],reasonSummary=label))
@@ -62,6 +65,7 @@ def simulator(port=0):
     server = ThreadingHTTPServer(('127.0.0.1',port),FakeChat)
     server.calls = []
     server.responses = []
+    server.choices = {}
     server.delay = None
     threading.Thread(target=server.serve_forever,daemon=True).start()
     return server

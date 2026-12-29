@@ -3,6 +3,7 @@ import argparse
 import contextlib
 import json
 from pathlib import Path
+import subprocess
 import sys
 import zipfile
 
@@ -10,8 +11,8 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[2]/'scripts'))
 from check_v18_strategy import simulator
 from research_analysis import capture, economic_package
-from research_lab import Lab, read
-from research_lab_launch import prepare
+from research_lab import Lab, checkpoint_path, command, read
+from research_lab_launch import prepare, ROOT, RUNNER
 from verify_v18_local import profile, trial
 
 
@@ -40,12 +41,54 @@ def verify_trade(run):
     print('№6343 · предложение, согласие, одна оплата 29,61 и 7 единиц муки подтверждены.')
 
 
+def alternatives(api,base,job,run,output):
+    """По одному отличию от p0 в двух независимых мирах. Экономические исходы видны в лентах."""
+    def rows(path,name):
+        with (path/(name+'.jsonl')).open(encoding='utf-8') as stream:
+            yield from map(json.loads,stream)
+
+    def check(folder,tick,actor,goal,baseline,cmd):
+        api.choices={(actor,tick):goal}
+        subprocess.run(cmd,cwd=ROOT,check=True)
+        changed=[r for r in rows(folder,'strategy') if r['status']=='Selected' and r['details']['changed']]
+        assert [(r['tick'],r['actorId'],r['details']['goal'],r['details']['baseline']) for r in changed]==[
+            (tick,actor,goal,baseline)]
+        key=changed[0]['details']['decisionId']
+        assert [r['details']['result']['status'] for r in rows(folder,'strategy')
+                if r['status']=='Execution' and r['details']['decisionId']==key]==['Accepted']
+        assert read(folder/'strategy-summary.json')['evidence']=='Applied'
+        print(tick,actor,baseline,'→',goal,'OK')
+
+    invest=output/'investment'
+    check(invest,1822,10,'BuyLocal','BuyMachine',command(base,job|dict(ticks=1830,checkpointInterval=None),invest))
+    assert [(r['itemId'],r['quantity'],r['amountMinor']) for r in rows(invest,'events')
+            if r['type']=='ShopPurchase' and r['tick']==1823 and r['actorId']['value']==10]==[('plank',3,2184)]
+    for folder,expected in [(run,[24000]),(invest,[])]:
+        assert [r['amountMinor'] for r in rows(folder,'ledger') if 1822<=r['tick']<=1830 and
+                r['reason']=='VehiclePurchase' and r['debitAccount']['value']==1021]==expected
+    decline=output/'decline'
+    check(decline,4773,4,'DeclineWholesale','AcceptWholesale',
+          ['dotnet',RUNNER,'--load',checkpoint_path(run),'--output',decline,'--ticks','4950',
+           '--compress-controller-turns','true','--indexed-history','true',
+           '--research-mode','fast','--model-mode','openai','--model-config',base/'inputs/model.json',
+           '--research-human','algorithmic','--research-continue-after-victory','true','--research-ballot','self'])
+    assert [(r['type'],r['tick']) for r in rows(decline,'events') if r['entityId']==6343
+            and r['type'].startswith('Wholesale')]==[('WholesaleOffered',4715),('WholesaleCancelled',4774)]
+    assert not any(r['reason']=='WholesalePayment' and r['tick']==4809 and
+                   r['debitAccount']['value']==1009 and r['creditAccount']['value']==1021
+                   for r in rows(decline,'ledger'))
+    print('Проверены проводки за машину и муку.')
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('variant',choices=('N','S','Trade'))
     parser.add_argument('output',type=Path)
     parser.add_argument('--seed',type=int,default=42)
+    parser.add_argument('--alternatives',action='store_true',help='Две контрольные развилки Trade')
     args=parser.parse_args()
+    if args.alternatives and args.variant!='Trade':
+        parser.error('Развилки поддерживает только Trade')
     folder=args.output.resolve()
     folder.mkdir(parents=True,exist_ok=False)
     prepare(folder)
@@ -79,6 +122,8 @@ def main():
         with zipfile.ZipFile(folder/'economy.zip') as archive:
             assert archive.testzip() is None
         print(run,read(run/'summary.json')['stateHash'])
+        if args.alternatives:
+            alternatives(api,folder/key,job,run,folder)
 
 
 if __name__=='__main__':

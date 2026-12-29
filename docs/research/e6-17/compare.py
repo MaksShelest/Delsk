@@ -12,9 +12,9 @@ from screen import screen, lines
 
 def summarize(folder,end=10000):
     run=folder/'run'
-    info=json.loads((run/'manifest.json').read_bytes())
+    info=json.loads((run/'run-progress.json').read_bytes())
     totals=screen(folder,[end])[0]
-    totals.update(seed=info['seed'],config=info['configHash'])
+    totals.update(seed=int(info['seed']),config=info['configHash'])
     private={}
     offers={}
     counts=Counter()
