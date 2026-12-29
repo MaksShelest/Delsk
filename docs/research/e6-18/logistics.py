@@ -1,5 +1,6 @@
 """E6.18. Сверка занятости, движения и небольших доставок по полному миру Runner."""
 import argparse
+import csv
 from collections import Counter, defaultdict
 import gzip
 import json
@@ -52,6 +53,7 @@ def cell(p):
 
 TYPES=re.compile(rb'"type":"(MovementStarted|MovementArrived|MovementInterrupted|MovementCancelled|MovementBlocked|'
                  rb'MovementRecovered|TransferCompleted|HarvestCompleted|CapitalSaleSettled|CapitalSaleRequested|'
+                 rb'MaintenanceUsed|MaintenanceDue|MaintenanceSettled|ImportPurchased|'
                  rb'TransferCancelled|HarvestCancelled|'
                  rb'CommandAccepted|CommandRejected|LogisticsTripCompleted|LogisticsJobDispatched|'
                  rb'FreightUnitsReceived|LogisticsCargoLoaded|LogisticsCargoReturned|'
@@ -60,6 +62,17 @@ TYPES=re.compile(rb'"type":"(MovementStarted|MovementArrived|MovementInterrupted
 
 def events(run,end,window,commands,state,recorded):
     paired={f"{x['outputId']['value']}:{x['inputId']['value']}" for x in state['enterprises']}
+    parts=('plank','steel','lubricant','spare')
+    plants={x['id']['value'] for x in state['enterprises']}
+    bags={x['id']['value']:x['inventoryId']['value'] for x in state['participants']}
+    maintenance=Counter()
+    used=Counter()
+    imported=defaultdict(Counter)
+    due={}
+    previous={}
+    hand=defaultdict(Counter)
+    starts={}
+    within=[]
     routes={}
     receipt=Counter()
     places={s['id']['value']:cell(s['position']) for s in state['inventories']}
@@ -112,8 +125,23 @@ def events(run,end,window,commands,state,recorded):
             continue
         ev,t,uid=e['type'],e['tick'],e.get('entityId')
         cmd=e.get('commandId')
-        if ev=='LogisticsJobDispatched':
+        if ev=='MaintenanceUsed' and uid in plants:
+            used[e['itemId']]+=e['quantity']
+        elif ev=='MaintenanceDue' and uid in plants:
+            assert uid not in due
+            maintenance['episodes']+=1
+            due[uid]=t
+        elif ev=='MaintenanceSettled' and uid in plants:
+            maintenance['overdueTicks']+=t-due.pop(uid)
+        elif ev=='ImportPurchased' and e['itemId'] in parts and commands.get(cmd,{}).get('action',{}).get('kind')=='SetSupplyPolicy':
+            x=imported[e['itemId']]
+            x['orders']+=1
+            x['units']+=e['quantity']
+            x['minor']+=e['amountMinor']
+            x['bulk']+=e['quantity']>1
+        elif ev=='LogisticsJobDispatched':
             routes[uid]=e['reasonCode']
+            starts[uid]=t
             if routes[uid].startswith('transport:'):
                 _,source,_,item=routes[uid].split(':')
                 dispatched[actor,places.get(int(source)),item].append((t,uid))
@@ -126,6 +154,7 @@ def events(run,end,window,commands,state,recorded):
                 transit[actor,int(dest),item][t]+=e['quantity']*(1 if ev=='LogisticsCargoLoaded' else -1)
         elif ev=='LogisticsTripCompleted':
             route=routes.pop(uid,None)
+            start=starts.pop(uid)
             item=e['itemId']
             q=receipt.pop(uid,0)
             x=direct[item]
@@ -133,8 +162,15 @@ def events(run,end,window,commands,state,recorded):
             if q<e['quantity']:
                 x['undelivered']+=e['quantity']-q
             if route and route.startswith('transport:') and ':'.join(route.split(':')[1:3]) in paired:
+                _,source,dest,_=route.split(':')
+                assert places[int(source)]==places[int(dest)]
                 x['selfTrips']+=1
                 x['selfUnits']+=q
+                x['selfTicks']+=t-start
+                x['selfWagesMinor']+=e['amountMinor']
+                if item not in parts and len(within)<3:
+                    within.append(dict(actor=actor,trip=uid,start=start,end=t,route=route,received=q,
+                                       fee=e['amountMinor']))
             x['trips']+=1
             x['units']+=q
             x['wagesMinor']+=e['amountMinor']
@@ -155,6 +191,7 @@ def events(run,end,window,commands,state,recorded):
         elif ev in ('MovementRecovered','TransferCancelled','HarvestCancelled'):
             diagnostics[ev+':'+str(e.get('reasonCode'))]+=1
         elif ev=='MovementStarted':
+            previous.pop(actor,None)
             close(actor)
             assert actor not in active
             target=cell(commands[cmd]['action']['target'])
@@ -205,13 +242,29 @@ def events(run,end,window,commands,state,recorded):
                 leg['orderTick']=t
             if ev=='CapitalSaleSettled' and leg.get('order')==e['itemId'] and e['quantity']>0:
                 leg['sale']=e['amountMinor']
+        # Два последовательных переноса через багаж владельца без
+        # промежуточного движения. Суммируем лишь пересечение объёмов.
+        if ev=='TransferCompleted' and cmd in commands:
+            action=commands[cmd]['action']
+            prior=previous.pop(actor,None)
+            if prior and prior['itemId']==e['itemId'] and action['source']['value']==bags[actor]:
+                source=commands[prior['commandId']]['action']['source']['value']
+                if f"{source}:{action['destination']['value']}" in paired:
+                    x=hand[e['itemId']]
+                    x['pairs']+=1
+                    x['units']+=min(prior['quantity'],e['quantity'])
+            if action['destination']['value']==bags[actor]:
+                previous[actor]=e
     for actor in list(visit):
         close(actor,True)
     for leg in active.values():
         leg['ticks']=end+1-leg['tick']
         classify(leg,'movingAtEnd')
     stale=[dict(**c,closed=closed[c['route']]) for c in recorded if c['route'] in closed]
+    maintenance['open']=len(due)
+    maintenance['overdueTicks']+=sum(end+1-since for since in due.values())
     return dict(ticks=totals,counts=counts,diagnostics=diagnostics,staleCycles=stale,direct=direct,
+                service=dict(**maintenance,used=used,imports=imported),hand=hand,within=within,
                 examples=samples),unresolved,dispatched,transit
 
 
@@ -391,7 +444,98 @@ def sampled(stats,scenario,transit,state):
     return by_item
 
 
-def collect(folder):
+def flour_audit(run,stats,state,commands):
+    # Отдельная проверка исходной пары 1.21 / 1.22 в городе N42. Здесь
+    # ровно один пищевой цех на корпус, у хлеба один вход. На другой
+    # конфигурации эти условия и восстановленные остатки проверяются заново.
+    plants={u['id']['value']:u for u in state['enterprises']
+            if u['recipeId'] in ('bake_bread','mill_flour')}
+    assert len(plants)==2 and all(len(e['workshops'])==1 for e in plants.values())
+    actors={u['ownerId']['value'] for u in plants.values()}
+    assert len(actors)==len(plants) and stats['tick']==10000
+    days=defaultdict(list)
+    for e in records(run/'events.jsonl',re.compile(rb'"itemId":"flour"|"type":"(ProductionSettingChanged|'
+            rb'IndustryPreparationStarted|RecipeChanged|WorkshopBatchStarted|ProductionCompleted)"|'
+            rb'"reasonCode":"transport:[0-9]+:[0-9]+:flour"')):
+        if (e.get('actorId') or {}).get('value') in actors:
+            days[e['tick']].append(e)
+    end=stats['tick']
+    result={}
+    for pid,plant in plants.items():
+        actor=plant['ownerId']['value']
+        feed,output=(plant[k]['value'] for k in ('inputId','outputId'))
+        balance=Counter()
+        counts=Counter()
+        timeline={x['tick']:x['input'] for x in stats['availability'] if x['item']=='flour' and x['enterprise']==pid}
+        trips={}
+        recipe='bake_bread'
+        enabled=False
+        batch=None
+        last=0
+        per_window=Counter()
+        for t in range(1,end+1):
+            completed=False
+            for e in days.get(t,()):
+                if e['actorId']['value']!=actor:
+                    continue
+                ev,uid,q,reason=e['type'],e['entityId'],e['quantity'],e['reasonCode']
+                if ev=='RecipeChanged' and uid==pid:
+                    recipe=reason
+                elif ev=='ProductionSettingChanged' and uid==pid:
+                    enabled=reason=='Enabled'
+                elif ev=='IndustryPreparationStarted' and uid==pid:
+                    enabled=False
+                elif ev=='WorkshopBatchStarted' and int(reason)==pid:
+                    assert batch is None and recipe==e['itemId']
+                    batch=uid
+                elif ev=='ProductionCompleted' and uid==batch:
+                    batch=None
+                    completed=True
+                    if e['itemId']=='flour':
+                        balance[output]+=q
+                elif ev=='LogisticsJobDispatched':
+                    trips[uid]=tuple(map(int,reason.split(':')[1:3]))
+                elif e['itemId']=='flour':
+                    if ev in ('ProductionBatchStarted','DefectMaterial') and uid==batch:
+                        balance[feed]-=q
+                    elif ev=='WholesaleSale':
+                        balance[output]-=q
+                    elif ev=='LogisticsTripPrepared':
+                        balance[trips[uid][0]]-=q
+                    elif ev=='FreightUnitsReceived':
+                        balance[trips[uid][1]]+=q
+                    elif ev=='TransferStarted':
+                        balance[commands[e['commandId']]['action']['source']['value']]-=q
+                    elif ev=='StockTransferred':
+                        balance[uid]+=q
+                    else:
+                        assert ev not in ('TransferCancelled','LogisticsCargoReturned','RouteLoaded','RouteUnloaded')
+            assert balance[feed]>=0 and balance[output]>=0, (actor,t,balance[feed],balance[output])
+            if t in timeline:
+                assert timeline[t]==balance[feed],(actor,t,timeline[t],balance[feed])
+            if recipe=='bake_bread' and enabled and batch is None and not completed and balance[feed]==0:
+                counts['starved']+=1
+                per_window[(t-1)//1000]+=1
+                if balance[output]>0:
+                    counts['onOutput']+=1
+                    counts['episodes']+=last+1!=t
+                    last=t
+        for inv in state['inventories']:
+            key=inv['id']['value']
+            if key in (feed,output):
+                free=sum(x['quantity']-x['reserved'] for x in inv['stock'] if x['itemId']=='flour')
+                assert free==balance[key],(actor,key,free,balance[key])
+        counts['measured']=sum(w['actors'][str(actor)]['missingItems'].get('flour',0)
+            for w in stats['industrial']['windows'])
+        for w in stats['industrial']['windows']:
+            assert w['endTick']-w['startTick']==1000
+            assert per_window[w['startTick']//1000]==w['actors'][str(actor)]['missingItems'].get('flour',0)
+        counts['inputChecks']=len(timeline)
+        result[actor]=counts
+    return result
+
+
+def collect(folder,flour=False):
     run=folder/'run'
     assert json.loads((folder/'cost.json').read_bytes())['exit']==0
     assert json.loads((run/'run-progress.json').read_bytes())['phase']=='completed'
@@ -409,28 +553,70 @@ def collect(folder):
     state=json.loads((run/'final-state.json').read_bytes())
     # Для сравнения достаточно идентификаторов и адресов вместо всего тела команд.
     commands={}
-    fields=('kind','target','itemId','quantity','offerId','enabled')
+    fields=('kind','target','itemId','quantity','offerId','enabled','source','destination')
     for row in records(run/'commands.jsonl'):
         c=row['command']
         commands[c['commandId']]=dict(actorId=c['actorId'],issuedAtTick=c['issuedAtTick'],
             commandId=c['commandId'],action={k:v for k,v in c['action'].items() if k in fields})
     legs,unresolved,dispatched,transit=events(run,stats['tick'],window,commands,state,stats['openCycles'])
+    if flour:
+        legs['flour']=flour_audit(run,stats,state,commands)
     flags={'return100','repeat100','failed'}
     assert sum(v for k,v in legs['ticks'].items() if k not in flags)==all_time['ownerTravelTicks']
     assert sum(x['trips'] for x in legs['direct'].values())+legs['counts']['RouteCompleted']==all_time['trips']
     return dict(world=folder.name,seed=settings['seed'],economy=settings['economyProfileId'],
                 speed=settings['movementSpeedMultiplier'],versions=sorted({x['kind'] for x in settings['controllers']}),
                 batch=supply.get('maintenanceBatch',0),reuse=supply.get('reuseOutput',False),
+                adaptive=supply.get('adaptiveMaintenance',False),
                 hash=summary['stateHash'],decisions=decisions(run,window,commands,state,unresolved,dispatched),
                 fleet=fleet(stats),samples=sampled(stats,scenario,transit,state),metricsVersion=stats['metricsVersion'],
                 windows=[all_time]+([readings(timeline[-2:])] if len(timeline)>2 else []),
                 owner={k:v for k,v in stats['ownerHaul'].items() if isinstance(v,int)},**legs)
 
 
+def verify():
+    root=Path(__file__).parent/'data'
+    with (root/'runs.csv').open(encoding='utf-8') as f:
+        runs={x['world']:x for x in csv.DictReader(f)}
+    with (root/'windows.csv').open(encoding='utf-8') as f:
+        windows={(x['world'],int(x['start']),int(x['end'])):x for x in csv.DictReader(f)}
+    seen=set()
+    for r in records(root/'logistics.jsonl'):
+        world=r['world']
+        assert world not in seen and runs[world]['hash']==r['hash']
+        seen.add(world)
+        m=r['windows'][0]
+        row=windows[world,0,m['end']]
+        for key,source in (('trips','trips'),('advancedTicks','work'),('lineTicks','line'),
+                           ('starvedTicks','starved'),('outputUnits','output')):
+            assert m[key]==int(row[source]), (world,key)
+        assert m['ownerTravelTicks']==sum(m['travelGoals'].values())==sum(m['travelModes'].values())
+        assert m['ownerTravelTicks']==sum(v for k,v in r['ticks'].items() if k not in ('return100','repeat100','failed'))
+        assert m['lineTicks']==m['advancedTicks']+sum(m['idleCauses'].values())
+        assert m['starvedTicks']==sum(m['missingItems'].values())
+        assert m['trips']==sum(x['trips'] for x in r['direct'].values())+r['counts'].get('RouteCompleted',0)
+        assert m['logisticsMinor']==round(float(row['freight'])*100)
+        if 'flour' in r:
+            assert m['missingItems']['flour']==sum(x['starved'] for x in r['flour'].values())
+            assert all(x['measured']==x['starved']>=x['onOutput']>=x['episodes'] for x in r['flour'].values())
+    assert seen
+    print('Проверено миров с логистикой',len(seen))
+
+
 if __name__=='__main__':
     if not __debug__:
         raise RuntimeError('Для сверки необходимы проверки Python. Запустите без -O.')
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('world',type=Path,nargs='+')
-    for folder in p.parse_args().world:
-        print(json.dumps(collect(folder),ensure_ascii=False,separators=(',',':')),flush=True)
+    p.add_argument('world',type=Path,nargs='*')
+    p.add_argument('--flour',action='append',default=[],help='Имя мира из исходной пары для аудита муки')
+    p.add_argument('--verify',action='store_true',help='Сверить сохранённую выборку без исходных каталогов')
+    args=p.parse_args()
+    if args.verify:
+        if args.world or args.flour:
+            p.error('Для проверки компактных данных не указывайте исходные каталоги.')
+        verify()
+    elif not args.world or not set(args.flour)<={d.name for d in args.world}:
+        p.error('Нужны каталоги миров, в том числе всех отмеченных --flour.')
+    else:
+        for folder in args.world:
+            print(json.dumps(collect(folder,folder.name in args.flour),ensure_ascii=False,separators=(',',':')),flush=True)
