@@ -28,5 +28,8 @@
   "invest42": "--ticks 10000 --policy V20 --journal strategic",
   "speed30": "--ticks 30000 --speed 1.2",
   "price42": "--ticks 10000 --economy 23-buffer",
-  "base3109": "--ticks 10000 --seed 3109"
+  "base3109": "--ticks 10000 --seed 3109",
+  "light42": "--ticks 10000 --economy 23-light",
+  "city42": "--ticks 20000 --economy 23-city --speed 1.2",
+  "trade42": "--ticks 100000 --economy 23-income70 --speed 1.2 --interval 40000 --host-profile true"
 }
