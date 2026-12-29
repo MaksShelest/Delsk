@@ -83,6 +83,36 @@ public class BillingE3Tests
 
 
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RestoreRejectsDuplicateOrMisdirectedClaimsEvenWhenInvoiceTotalMatches(bool split)
+    {
+        var s=new GameSession(new(Prepared()));
+        var bill=Invoice(s);
+        if(!split) Step(s,new(ActionKind.PayInvoice,OfferId:bill.Id));
+        var saved=JsonNode.Parse(s.Engine.CreateCheckpointJson())!;
+        var invoice=saved["billing"]!["invoices"]!.AsArray().Single(x=>x!["id"]!.GetValue<long>()==bill.Id)!;
+        var claims=invoice["claims"]!.AsArray();
+        var claim=Assert.Single(claims)!;
+        if(split)
+        {
+            long total=claim["principalMinor"]!.GetValue<long>();
+            Assert.True(total>1);
+            var duplicate=claim.DeepClone();
+            duplicate["principalMinor"]=1;
+            claim["principalMinor"]=total-1;
+            claims.Add(duplicate);
+        }
+        else
+        {
+            Assert.True(claim["paidMinor"]!.GetValue<long>()>0);
+            claim["recipient"]!["value"]=2;
+        }
+        var error=Assert.Throws<CheckpointException>(()=>SimulationEngine.FromCheckpointJson(saved.ToJsonString()));
+        Assert.Equal("Invalid billing state",error.InnerException?.Message);
+    }
+
     [Fact]public void PersonalAccountNeverShowsForeignClosedOperationsOrBillsAndRejectsForeignId()
     {
         var s=new GameSession(new(Prepared()));var invoice=Invoice(s);var own=s.Engine.AccountOf(new(1));var foreign=s.Engine.AccountOf(new(2));

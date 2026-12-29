@@ -47,25 +47,56 @@ public sealed partial class SimulationEngine
         foreach(var entry in _roadAccruals)Require(_actors.ContainsKey(entry.Key.Payer)&&BillingRecipient(entry.Key.Recipient));
         foreach(long payer in _actors.Keys)Require(_roadAccruals.Where(x=>x.Key.Payer==payer).Sum(x=>x.Value)>=0);
         if (_roadInvoices.Count == 0) return;
+        // Проходим всю историю на каждом тике. Для сверки одного счёта
+        // достаточно одного прохода по долям и одного набора получателей.
+        var recipients=new HashSet<long>();
         foreach(var invoice in _roadInvoices.Values)
         {
             Require(invoice.Id>=1000&&invoice.Id<_nextId&&_actors.ContainsKey(invoice.Payer.Value)&&invoice.CreatedTick>0&&invoice.CreatedTick<=Tick&&
                 invoice.CreatedTick%Billing.InvoicePeriod==0&&invoice.DueTick==checked(invoice.CreatedTick+Billing.GraceTicks)&&
                 invoice.NextPenaltyTick>=invoice.DueTick+1&&(invoice.NextPenaltyTick-invoice.DueTick-1)%Billing.PenaltyPeriod==0&&
-                (invoice.PrincipalRemaining==0||invoice.NextPenaltyTick>Tick)&&invoice.PenaltyRemainder is >=0 and <10000&&
-                invoice.PenaltyMinor>=invoice.PenaltyPaidMinor&&invoice.PenaltyPaidMinor>=0&&!invoice.Claims.IsDefaultOrEmpty&&
-                invoice.Claims.Select(c=>c.Recipient.Value).Distinct().Count()==invoice.Claims.Length&&
-                invoice.Claims.All(c=>BillingRecipient(c.Recipient.Value)&&c.PrincipalMinor>0&&c.PaidMinor>=0&&c.PaidMinor<=c.PrincipalMinor));
-            Require(EventsOfType("BillingInvoiceCreated",invoice.Id).Count(e=>e.ActorId==invoice.Payer&&e.Tick==invoice.CreatedTick&&e.AmountMinor==invoice.PrincipalMinor)==1);
-            Require(_economy.Entries("RoadPrincipal:"+invoice.Id).Sum(l=>l.AmountMinor)==invoice.PrincipalMinor-invoice.PrincipalRemaining);
-            Require(_economy.Entries("RoadPenalty:"+invoice.Id).Sum(l=>l.AmountMinor)==invoice.PenaltyPaidMinor);
-            Require(EventsOfType("BillingPenaltyAccrued",invoice.Id).Sum(e=>e.AmountMinor)==invoice.PenaltyMinor);
-            var revenue = _economy.Entries("RoadRevenue:"+invoice.Id);
+                invoice.PenaltyRemainder is >=0 and <10000&&
+                invoice.PenaltyMinor>=invoice.PenaltyPaidMinor&&invoice.PenaltyPaidMinor>=0&&!invoice.Claims.IsDefaultOrEmpty);
+            recipients.Clear();
+            long principal=0,paid=0;
+            string id=invoice.Id.ToString();
+            var revenue=_economy.Entries("RoadRevenue:"+id);
             foreach(var claim in invoice.Claims)
             {
-                long account=claim.Recipient.Value==0?_treasury:_actors[claim.Recipient.Value].Account;
-                Require(revenue.Where(l=>l.CreditAccount==account).Sum(l=>l.AmountMinor)==claim.PaidMinor);
+                long recipient=claim.Recipient.Value;
+                Require(recipients.Add(recipient)&&BillingRecipient(recipient)&&claim.PrincipalMinor>0&&
+                    claim.PaidMinor>=0&&claim.PaidMinor<=claim.PrincipalMinor);
+                principal=checked(principal+claim.PrincipalMinor);
+                paid=checked(paid+claim.PaidMinor);
+                long account=recipient==0?_treasury:_actors[recipient].Account;
+                Require(SumEntries(revenue,account)==claim.PaidMinor);
             }
+            Require(principal==paid||invoice.NextPenaltyTick>Tick);
+            var created=EventsOfType("BillingInvoiceCreated",invoice.Id);
+            int matches=0;
+            for(int i=0;i<created.Count;i++)
+            {
+                var e=created[i];
+                if(e.ActorId==invoice.Payer&&e.Tick==invoice.CreatedTick&&e.AmountMinor==principal) matches++;
+            }
+            Require(matches==1);
+            Require(SumEntries(_economy.Entries("RoadPrincipal:"+id))==paid);
+            Require(SumEntries(_economy.Entries("RoadPenalty:"+id))==invoice.PenaltyPaidMinor);
+            var penalties=EventsOfType("BillingPenaltyAccrued",invoice.Id);
+            long accrued=0;
+            for(int i=0;i<penalties.Count;i++) accrued=checked(accrued+penalties[i].AmountMinor);
+            Require(accrued==invoice.PenaltyMinor);
+        }
+
+        static long SumEntries(IReadOnlyList<LedgerEntry> rows,long? credit=null)
+        {
+            long amount=0;
+            for(int i=0;i<rows.Count;i++)
+            {
+                var row=rows[i];
+                if(credit==null||credit==row.CreditAccount) amount=checked(amount+row.AmountMinor);
+            }
+            return amount;
         }
     }
 }
