@@ -24,6 +24,8 @@ public sealed class CapacityEconomyTests
 
     [Theory]
     [InlineData("23",65,200,750,false,false)]
+    [InlineData("23-light",65,125,625,true,false)]
+    [InlineData("23-city",70,125,625,true,false)]
     [InlineData("23-even",65,150,650,false,false)]
     [InlineData("23-shift",65,200,750,true,false)]
     [InlineData("23-income70",70,100,500,false,false)]
@@ -47,6 +49,12 @@ public sealed class CapacityEconomyTests
         Assert.False(rules.EnterpriseSupply.Continuous.ReuseOutput);
         Assert.False(basis.World.Rules.EnterpriseSupply!.Continuous!.AdaptiveMaintenance);
         Assert.Equal(staffing,variant.World.Recipes.Sum(r=>r.RequiredStaff)<basis.World.Recipes.Sum(r=>r.RequiredStaff));
+        if (code is "23-light" or "23-city")
+        {
+            var steel=variant.World.Recipes.Single(r=>r.Id=="smelt_steel");
+            Assert.Equal(5,steel.RequiredStaff);
+            Assert.Equal(2,steel.MinimumStaff);
+        }
         foreach (var id in new[]{"mill_flour","draw_wire","assemble_conveyor"})
         {
             var before=basis.World.Rules.Workshops!.Schedule.Single(s=>s.Id==id);

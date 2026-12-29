@@ -7,12 +7,14 @@ namespace Simulation.Hosting;
 public static class CapacityEconomy
 {
     public const string ProfileId = "real-economy-v1-23";
-    private sealed record Trial(int Cycle=0, int Budget=65, int Staff=100, int Service=500, bool Adaptive=false, bool Variable=false);
+    private sealed record Trial(int Cycle=0, int Budget=65, int Staff=100, int Service=500, bool Adaptive=false, bool Variable=false, bool KeepMinimum=false);
     private static readonly Dictionary<string,Trial> Cases = new(StringComparer.Ordinal)
     {
         ["23"] = new(Cycle:1, Service:750),
         ["23-adaptive"] = new(Adaptive:true),
         ["23-buffer"] = new(Variable:true),
+        ["23-light"] = new(Cycle:125, Staff:85, Service:625, KeepMinimum:true),
+        ["23-city"] = new(Cycle:125, Budget:70, Staff:85, Service:625, KeepMinimum:true),
         ["23-even"] = new(Cycle:150, Service:650),
         ["23-shift"] = new(Cycle:1, Staff:80, Service:750),
         ["23-income70"] = new(Budget:70),
@@ -59,7 +61,7 @@ public static class CapacityEconomy
                 {
                     if(trial.Staff==100 || r.RequiredStaff<=2) return r;
                     int staff=Math.Max(2,(r.RequiredStaff*trial.Staff+50)/100);
-                    return r with {RequiredStaff=staff,MinimumStaff=(staff+4)/5};
+                    return r with {RequiredStaff=staff,MinimumStaff=trial.KeepMinimum ? r.MinimumStaff : (staff+4)/5};
                 })],
                 Rules=rules with
                 {
