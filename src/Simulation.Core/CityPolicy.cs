@@ -33,6 +33,18 @@ public sealed record CityPolicy(
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int DurableWait { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool VariableSpending { get; init; }
+
+    // В текущую корзину переводится только часть нового заработка. Остатки
+    // прежних периодов, бюджет покупки долговечных товаров и их лимиты неизменны.
+    internal int SpendingShare(int regular,long savings,long population,bool shortfall)
+    {
+        if (!VariableSpending || !shortfall || population<=0 || savings<=0) return regular;
+        Int128 periods=(Int128)savings*ReferencePopulation/((Int128)DurableBudgetMinor*population);
+        return Math.Min(100,regular+5*(periods>=3 ? 3 : (int)periods));
+    }
+
     internal void Validate(ConsumerRules? market, CityDemandRules? demand)
     {
         Institutions?.Validate();
@@ -166,6 +178,14 @@ public sealed partial class SimulationEngine
         return Math.Max(0,population-seats);
     }
 
+    private int SpendingShare(CommunityData town,int regular)
+    {
+        if (Policy is not {VariableSpending:true} policy || town.Consumers is not {} history ||
+            town.Living is not {} living) return regular;
+        return policy.SpendingShare(regular,living.Savings,_population,
+            history.Recent.Any(window=>window.Items.Any(item=>item.NoMoney>0)));
+    }
+
     // До пересмотра штата. Учитываем только завершённый цикл потребления.
     private long Migrate(CityPolicy p)
     {
@@ -181,7 +201,7 @@ public sealed partial class SimulationEngine
             return Percent(goods.Sum(x => x.LocalUnits+x.ImportUnits),goods.Sum(x => x.Demand));
         }
         int employment = Percent(_population-FreeResidents,_population);
-        long budget = Portion(Earned(_basket!) - _basket!.Earned, EconomyRules.CityDemand.WagePercent);
+        long budget = Portion(Earned(_basket!) - _basket!.Earned, SpendingShare(_town,EconomyRules.CityDemand.WagePercent));
         int purchasing = Percent(budget, rows.Sum(x => x.DemandMinor));
         long available = _economy.Accounts[_treasury].Available - EconomyRules.Industry!.ReserveMinor;
         int fiscal = Percent(available, Math.Max(1,_config.StartingTreasuryMinor));

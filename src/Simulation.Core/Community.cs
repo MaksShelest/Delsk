@@ -222,7 +222,7 @@ public sealed partial class SimulationEngine
         if(t.Wallet.Sum()+(t.Living?.Reserve??0)>0)tx.ReleaseMoney(_wages,BasketHold);
         if(b.AidBudget>0)tx.ReleaseMoney(_treasury,FoodHold);
         long earned=Earned(b);
-        Int128 allocation=(Int128)(earned-b.Earned)*rules.WagePercent+b.Remainder;
+        Int128 allocation=(Int128)(earned-b.Earned)*SpendingShare(t,rules.WagePercent)+b.Remainder;
         long added=checked((long)(allocation/100));
         var shares=AllocateBudget(added,p.Bread,p.Dairy,p.Pastry,p.Furniture,p.Electronics);
         long portions=(_population+rules.PeoplePerPortion-1)/rules.PeoplePerPortion;

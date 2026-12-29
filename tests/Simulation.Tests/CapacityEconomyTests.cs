@@ -6,6 +6,23 @@ namespace Simulation.Tests;
 public sealed class CapacityEconomyTests
 {
     [Theory]
+    [InlineData(0,65)]
+    [InlineData(1,70)]
+    [InlineData(2,75)]
+    [InlineData(3,80)]
+    [InlineData(20,80)]
+    public void BudgetAppliesOnlyToNewIncomeAfterAnUnfundedNeed(int periods,int share)
+    {
+        var original=VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile());
+        var rule=CapacityEconomy.Create(original,"23-buffer").World.Rules.Industry!.City!.Policy!;
+        long savings=periods*rule.DurableBudgetMinor;
+        Assert.Equal(share,rule.SpendingShare(65,savings,rule.ReferencePopulation,true));
+        Assert.Equal(65,rule.SpendingShare(65,savings,rule.ReferencePopulation,false));
+        Assert.Equal(65,(rule with {VariableSpending=false}).SpendingShare(65,savings,rule.ReferencePopulation,true));
+        Assert.Equal(65,rule.SpendingShare(65,rule.DurableBudgetMinor-1,rule.ReferencePopulation,true));
+    }
+
+    [Theory]
     [InlineData("23",65,200,750,false,false)]
     [InlineData("23-even",65,150,650,false,false)]
     [InlineData("23-shift",65,200,750,true,false)]

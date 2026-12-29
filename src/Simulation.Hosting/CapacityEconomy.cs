@@ -7,11 +7,12 @@ namespace Simulation.Hosting;
 public static class CapacityEconomy
 {
     public const string ProfileId = "real-economy-v1-23";
-    private sealed record Trial(int Cycle=0, int Budget=65, int Staff=100, int Service=500, bool Adaptive=false);
+    private sealed record Trial(int Cycle=0, int Budget=65, int Staff=100, int Service=500, bool Adaptive=false, bool Variable=false);
     private static readonly Dictionary<string,Trial> Cases = new(StringComparer.Ordinal)
     {
         ["23"] = new(Cycle:1, Service:750),
         ["23-adaptive"] = new(Adaptive:true),
+        ["23-buffer"] = new(Variable:true),
         ["23-even"] = new(Cycle:150, Service:650),
         ["23-shift"] = new(Cycle:1, Staff:80, Service:750),
         ["23-income70"] = new(Budget:70),
@@ -71,7 +72,11 @@ public static class CapacityEconomy
                     Industry=industry with
                     {
                         Supply=industry.Supply! with {ServiceTicks=trial.Service},
-                        City=city with {Food=city.Food+3*step, Household=city.Household+step,Other=city.Other+step}
+                        City=city with
+                        {
+                            Food=city.Food+3*step, Household=city.Household+step,Other=city.Other+step,
+                            Policy=city.Policy! with {VariableSpending=trial.Variable}
+                        }
                     },
                     CityDemand=rules.CityDemand! with {WagePercent=trial.Budget}
                 }
