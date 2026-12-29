@@ -32,7 +32,9 @@ script=ExtResource("1")
     print(run.stdout,run.stderr)
     run.check_returncode()
     profile=json.loads(scenario.read_bytes()).get('economyProfileId')
-    growth=profile in ('real-economy-v1-18','real-economy-v1-19','real-economy-v1-20')
+    growth=profile in ('real-economy-v1-18','real-economy-v1-19','real-economy-v1-20','real-economy-v1-21')
+    if profile=='real-economy-v1-21':
+        assert run.stdout.count('V18 checkpoint OK')==2
     if profile=='real-economy-v1-20':
         assert run.stdout.count('V17 checkpoint OK')==2
     if profile=='real-economy-v1-19':
@@ -46,7 +48,7 @@ script=ExtResource("1")
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--godot',required=True)
-    p.add_argument('--scenario',type=Path,required=True,help='scenario.json подготовленного запуска P или обычного старта 1.18–1.20')
+    p.add_argument('--scenario',type=Path,required=True,help='scenario.json подготовленного запуска P или обычного старта 1.18–1.21')
     p.add_argument('--output',type=Path)
     args=p.parse_args()
     if args.output:

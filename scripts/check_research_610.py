@@ -1,4 +1,4 @@
-"""Сквозная проверка ленты в Chromium на реальном мире V12–V17."""
+"""Сквозная проверка ленты в Chromium на реальном мире V12–V18."""
 import argparse
 import csv
 import io
@@ -26,8 +26,8 @@ def exercise(root, browser, plan_file, policy="V12"):
         expect(page.locator('#city-import-status')).to_contain_text('Загружен')
         plan=page.evaluate('buildCityPlan()')
         assert plan['ticks']==70000 and plan['generations']=={str(i):policy for i in range(1,12)},str(plan)[:800]
-        assert plan['economy']==('real-economy-v1-20' if policy=='V17' else 'real-economy-v1-19' if policy=='V16' else 'real-economy-v1-18' if policy in ('V14','V15','V15.1') else 'real-economy-v1-17')
-        if policy in ('V14','V15','V15.1','V16','V17'):
+        assert plan['economy']==('real-economy-v1-21' if policy=='V18' else 'real-economy-v1-20' if policy=='V17' else 'real-economy-v1-19' if policy=='V16' else 'real-economy-v1-18' if policy in ('V14','V15','V15.1') else 'real-economy-v1-17')
+        if policy in ('V14','V15','V15.1','V16','V17','V18'):
             assert all(plan['cityTrial'].values())
             if policy=='V14':
                 assert plan['cityStrategy']=='H'
@@ -54,12 +54,12 @@ def exercise(root, browser, plan_file, policy="V12"):
         expect(page.locator('#diary-more')).to_be_enabled()
         page.click('#diary-more')
         expect(page.locator('#diary-back')).to_be_enabled()
-        if policy in ('V14','V15','V15.1','V16','V17'):
+        if policy in ('V14','V15','V15.1','V16','V17','V18'):
             page.select_option('#diary-filters [name=actor]','0')
             page.click('#diary-filters [type=submit]')
             expect(page.locator('.diary-entry').first).to_contain_text('Город')
             page.click('#diary-filters [type=reset]')
-        if policy in ('V13','V14','V15','V15.1','V16','V17'):
+        if policy in ('V13','V14','V15','V15.1','V16','V17','V18'):
             page.select_option('#diary-filters [name=category]','business')
             page.fill('#diary-filters [name=search]','Location')
             page.click('#diary-filters [type=submit]')
@@ -92,7 +92,7 @@ def exercise(root, browser, plan_file, policy="V12"):
             assert not archive.testzip()
             assert {'decision-summary.csv','decision-journal.md','inactivity-episodes.csv','movement-recovery.csv',
                     'performance-phases.csv','investment-observation.csv'}<=set(archive.namelist())
-            if policy in ('V14','V15','V15.1','V16','V17'):
+            if policy in ('V14','V15','V15.1','V16','V17','V18'):
                 for name in ('population-history','migration','migration-blockers','shop-levels','shop-upgrades',
                              'shelf-history','shelf-rotation','shelf-utilization','unsold-stock','retail-opportunities',
                              'handcart-usage','owner-mobility','vehicle-usage','duplicate-capacity',
@@ -100,7 +100,7 @@ def exercise(root, browser, plan_file, policy="V12"):
                     data=archive.read(name+'.csv').splitlines()
                     if name in ('migration','shop-levels','shelf-history','owner-mobility','handcart-usage'):
                         assert len(data)>1,name
-            if policy in ('V13','V14','V15','V15.1','V16','V17'):
+            if policy in ('V13','V14','V15','V15.1','V16','V17','V18'):
                 for name in ('business-plans','location-decisions','location-alternatives','investment-comparison',
                              'owner-time-budget','business-capacity','bottlenecks','extraction-machines','route-stops',
                              'combined-routes','supply-alternatives','b2b-by-item','b2b-by-pair','import-substitution',
@@ -108,7 +108,7 @@ def exercise(root, browser, plan_file, policy="V12"):
                     content=archive.read(name+'.csv')
                     if name in ('location-decisions','location-alternatives','owner-time-budget','business-capacity'):
                         assert len(content.splitlines())>1,name
-            if policy=='V17':
+            if policy in ('V17','V18'):
                 assert 'entry-transport.csv' in archive.namelist()
                 assert len(archive.read('efficiency-forecast.csv').splitlines())>1
             if policy in ('V15','V15.1','V16'):
@@ -127,7 +127,7 @@ def exercise(root, browser, plan_file, policy="V12"):
             assert any(r['data']['status']=='failed' for r in rows)
             cfg=json.loads(archive.read('settings.json'))
             assert cfg['entrepreneurFlags']['1']['announcedRetail'] is False
-            assert cfg['decisionJournal']=='strategic' and cfg['migration'] is (policy in ('V14','V15','V15.1','V16','V17'))
+            assert cfg['decisionJournal']=='strategic' and cfg['migration'] is (policy in ('V14','V15','V15.1','V16','V17','V18'))
         # Независимая загрузка конечной точки обычной партии, с теми же настройками
         # дневника. После --load исходный профиль и список агентов не передаются.
         completed=root/current['id']/'runs'/current['job']/str(current['attempt'])
@@ -160,6 +160,7 @@ if __name__=='__main__':
     parser.add_argument('--output',type=Path)
     parser.add_argument('--v13',action='store_true')
     parser.add_argument('--v14',action='store_true')
+    parser.add_argument('--v18',action='store_true')
     parser.add_argument('--v17',action='store_true')
     parser.add_argument('--v16',action='store_true')
     parser.add_argument('--v151',action='store_true')
@@ -169,7 +170,9 @@ if __name__=='__main__':
         folder=args.output or Path(work)
         prepare(folder)
         browser=pw.chromium.launch(executable_path=args.chromium)
-        if args.v17:
+        if args.v18:
+            exercise(folder,browser,ROOT/'docs/research/e6-16/lab.json','V18')
+        elif args.v17:
             exercise(folder,browser,ROOT/'docs/research/e6-15/lab.json','V17')
         elif args.v16:
             exercise(folder,browser,ROOT/'docs/research/e6-14/lab.json','V16')

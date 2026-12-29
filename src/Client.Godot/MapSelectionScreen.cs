@@ -42,6 +42,7 @@ public partial class MapSelectionScreen : ColorRect
                 "V11"=>L("V11 · автономные предприятия","V11 · autonomous plants"),
                 "V12"=>L("V12 · промышленное развитие","V12 · industrial growth"),
                 "V13"=>L("V13 · управление предприятиями","V13 · business portfolio"),
+                "V18"=>L("V18 · развитие предприятий","V18 · business development"),
                 "V17"=>L("V17 · устойчивый город","V17 · stable city"),
                 "V16"=>L("V16 · производство и инвестиции","V16 · production and investment"),
                 "V15.1"=>L("V15.1 · кооперация","V15.1 · cooperation"),
@@ -170,8 +171,8 @@ public partial class MapSelectionScreen : ColorRect
         void Describe(int index)
         {
             var item = EconomyCatalog.Choices[index];
-            // У экономик 1.19 и 1.20 взаимоисключающие последние пункты.
-            var latest=item.Id==StableCityEconomy.ProfileId?"V17":"V16";
+            // У экономик 1.19–1.21 взаимоисключающие последние пункты.
+            var latest=item.Id==DevelopmentEconomy.ProfileId?"V18":item.Id==StableCityEconomy.ProfileId?"V17":"V16";
             if (_generations[^1]!=latest)
             {
                 if (_generation.ItemCount==_generations.Length) _generation.RemoveItem(_generations.Length-1);
@@ -179,7 +180,7 @@ public partial class MapSelectionScreen : ColorRect
             }
             _available=item.Id switch
             {
-                BalancedCityEconomy.ProfileId or StableCityEconomy.ProfileId=>9, GrowingCityEconomy.ProfileId=>8, IndustrialEconomy.ProfileId=>5,
+                BalancedCityEconomy.ProfileId or StableCityEconomy.ProfileId or DevelopmentEconomy.ProfileId=>9, GrowingCityEconomy.ProfileId=>8, IndustrialEconomy.ProfileId=>5,
                 LivingEconomy.ProfileId=>4, _=>2
             };
             RefreshGenerations();
