@@ -1,0 +1,12 @@
+--- a/src/Simulation.Hosting/CapacityEconomy.cs
++++ b/src/Simulation.Hosting/CapacityEconomy.cs
+@@ -20,0 +21 @@
++        ["23-notice"] = new(Cycle:125, Budget:70, Staff:85, Service:625, KeepMinimum:true),
+@@ -88 +89,2 @@
+-                            Policy=city.Policy! with {VariableSpending=trial.Variable}
++                            Policy=city.Policy! with { VariableSpending=trial.Variable,
++                                DurableWait=code=="23-notice" ? 500 : city.Policy!.DurableWait }
+--- a/src/Research.Runner/I6C8DEconomyStudy.cs
++++ b/src/Research.Runner/I6C8DEconomyStudy.cs
+@@ -47,0 +48 @@
++            ["real-v1-23-notice"]=()=>CapacityEconomy.Create(candidate,"23-notice"),

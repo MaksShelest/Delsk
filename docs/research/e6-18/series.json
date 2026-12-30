@@ -51,5 +51,6 @@
   "city3109": "--ticks 10000 --economy 23-city --speed 1.2 --seed 3109",
   "speed2027": "--ticks 10000 --speed 1.2 --seed 2027 --owners 3",
   "trade2027": "--ticks 10000 --economy 23-income70 --speed 1.2 --seed 2027 --owners 3",
-  "city2027": "--ticks 10000 --economy 23-city --speed 1.2 --seed 2027 --owners 3"
+  "city2027": "--ticks 10000 --economy 23-city --speed 1.2 --seed 2027 --owners 3",
+  "notice42": "--ticks 20000 --economy 23-notice --speed 1.2"
 }
