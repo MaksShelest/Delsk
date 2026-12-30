@@ -5,11 +5,13 @@ import csv
 import json
 from pathlib import Path
 from pace import GROUPS
+from observations import read_diagnostics
 from economics import HERE, table
 
 
 def estimate(path):
-    rows=json.loads((path/'run/economy-diagnostics.json').read_bytes())['community']
+    end=json.loads((path/'run/summary.json').read_bytes())['tick']
+    rows=read_diagnostics(path/'run',end)['community']
     scenario=json.loads((path/'run/scenario.json').read_bytes())
     policy=scenario['economy']['industry']['city']['policy']
     assert [r['tick'] for r in rows]==list(range(100,rows[-1]['tick']+1,100))

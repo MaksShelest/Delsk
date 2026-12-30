@@ -10,6 +10,7 @@ import csv
 
 from economics import HERE, table
 from pace import GROUPS
+from observations import read_diagnostics
 
 sys.path.insert(0,str(HERE.parents[2]/'scripts'))
 from research_diary_export import CAPEX, GRANTS, SALES
@@ -46,10 +47,12 @@ class Audit:
         self.world=path.name
         self.run=path/'run'
         self.s=self.load('scenario')
-        self.state=self.load('final-state')
-        self.diag=self.load('economy-diagnostics')
+        state=self.load('final-state')
+        self.state={k:state[k] for k in ('tick','participants','buildings','inventories')}
+        del state
         summary=self.load('summary')
         self.end=summary['tick']
+        self.diag=read_diagnostics(self.run,self.end)
         assert summary['status']=='succeeded' and self.end==self.state['tick']==self.diag['tick']
         assert summary['stateHash']==self.diag['stateHash'] and self.end%1000==0
         self.windows=self.diag['industrial']['windows']

@@ -85,7 +85,7 @@ def verify(model, data):
     return projects.values()
 
 
-def summary(projects):
+def cohorts(projects):
     # Ранее начавшийся проект получает приоритет. Каждая пара окон
     # отнимает ровно 2h тиков у одного владельца независимо от вида проекта.
     samples = defaultdict(list)
@@ -99,6 +99,10 @@ def summary(projects):
             if separate:
                 last[world, actor] = start + h
             samples[world, p['kind'], h].append((p, complete, separate))
+    return samples
+
+
+def summary(samples):
     for (world, kind, h), group in sorted(samples.items()):
         pairs = [p for p, ok, _ in group if ok]
         separate = [p for p, _, free in group if free]
@@ -114,9 +118,41 @@ def summary(projects):
                    isolated=sum(int(r[f'other{h}']) == 0 for r in pairs))
 
 
+def late(samples, data):
+    # Фиксируем границы по дате списания. Для стадии после 440 обе
+    # половины пары должны целиком идти после первого достижения предела.
+    # Оценка возврата существует только для полностью наблюдаемых пар.
+    windows = read(data, 'receipts', 'start', 'end')
+    for (world, lo, hi), window in sorted(windows.items(), key=lambda x: (x[0][0], int(x[0][1]))):
+        lower, upper = int(lo), int(hi)
+        first = int(window['firstCap']) if window['firstCap'] else None
+        for (name, kind, h), cohort in sorted(samples.items()):
+            if world != name or h != 3000:
+                continue
+            group = [(p, ok, free) for p, ok, free in cohort if lower < int(p['start']) <= upper]
+            if not group:
+                continue
+            pairs = [p for p, ok, _ in group if ok]
+            disjoint = [p for p, _, free in group if free]
+            after = [p for p in pairs if first and int(p['start']) - h > first]
+            solo = [p for p in pairs if Decimal(p['capital3000']) == Decimal(p['price'])]
+            recovered = [int(p['recovered3000']) for p in pairs if p['recovered3000']]
+            def positive(rows):
+                return sum(Decimal(p['afterAll3000']) > 0 for p in rows)
+            yield dict(world=world, start=lower, end=upper, kind=kind, firstCap=first,
+                       projects=len(group), pairs=len(pairs), positive=positive(pairs),
+                       medianAfter=median(Decimal(p['afterAll3000']) for p in pairs) if pairs else '',
+                       medianRecovered=median(recovered) if recovered else '', recovered=len(recovered),
+                       disjoint=len(disjoint), disjointPositive=positive(disjoint),
+                       onlyThisPayment=len(solo), onlyPositive=positive(solo),
+                       postCap=len(after), postCapPositive=positive(after))
+
+
 if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--model', type=Path, default=HERE / 'model')
     parser.add_argument('--data', type=Path, default=HERE / 'data')
     args = parser.parse_args()
-    table(args.model, 'seen-results', summary(verify(args.model, args.data)))
+    samples = cohorts(verify(args.model, args.data))
+    table(args.model, 'seen-results', summary(samples))
+    table(args.model, 'seen-late', late(samples, args.data))
