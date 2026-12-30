@@ -1,0 +1,154 @@
+{
+  "source": {
+    "version": 2,
+    "format": "indexed-dag",
+    "compressedBytes": 186566531,
+    "archiveSha256": "93eac62430b923ba09282964983a88e7d44d70a46501cef8935992df5d700560",
+    "turns": 114687
+  },
+  "copy": {
+    "version": 2,
+    "format": "indexed-dag",
+    "compressedBytes": 146668253,
+    "archiveSha256": "6cad5440bb88b392a48d759d1bc164ee039055da922b34f8b9e1496c610fdbce",
+    "turns": 114687
+  },
+  "sourceSlots": 8350214,
+  "checkedNodes": 7318048,
+  "nullsRemoved": 1032166,
+  "checkedTurns": 114687,
+  "probes": [
+    {
+      "actor": 1,
+      "cursor": 0,
+      "tick": 0,
+      "sha256": "2d8352acbf2285bd533c4221f9116e6c59a3b61003c36aafbe4d4efec022fc4b"
+    },
+    {
+      "actor": 1,
+      "cursor": 114682,
+      "tick": 91996,
+      "sha256": "6640bc6e26ed77c7c7187cfb9f0df1ecb08d8075080aa3357ac4bad9e04f70d0"
+    },
+    {
+      "actor": 2,
+      "cursor": 1,
+      "tick": 0,
+      "sha256": "2ead99007491af9eca0c6fab293e3ec89439970a7910a66b423e87cbdc68088f"
+    },
+    {
+      "actor": 2,
+      "cursor": 114685,
+      "tick": 91999,
+      "sha256": "02d42eb87c040bfcd7b58e9b50c2309f604b4a0fe72a708bc7f28df4188a16c3"
+    },
+    {
+      "actor": 3,
+      "cursor": 2,
+      "tick": 0,
+      "sha256": "37e4000820de72696afebaec2717f60304d562eae979ef4b9b691407281e2ae5"
+    },
+    {
+      "actor": 3,
+      "cursor": 114629,
+      "tick": 91964,
+      "sha256": "fcdb589ad0f96659be38f5b327f865a068b847c6872f7a6b56bdaf00947eb448"
+    },
+    {
+      "actor": 4,
+      "cursor": 3,
+      "tick": 0,
+      "sha256": "6a29485971fcb00f70e606424971fc1675c558994013d4d7f78659177934c33e"
+    },
+    {
+      "actor": 4,
+      "cursor": 114670,
+      "tick": 91991,
+      "sha256": "e643f4786fdcabfd6b04be013d9ca5410f96d35c3fd5818fd9f7983b3f000483"
+    },
+    {
+      "actor": 5,
+      "cursor": 4,
+      "tick": 0,
+      "sha256": "592922ec5e5b48cde69045fe10656fef20876b1c09033afc8691683d19cbc759"
+    },
+    {
+      "actor": 5,
+      "cursor": 114582,
+      "tick": 91929,
+      "sha256": "8fc23d37d3d9a5b215e72b9f0f468706d18d50c4fbac022064d3f1f7fa03f8cc"
+    },
+    {
+      "actor": 6,
+      "cursor": 5,
+      "tick": 0,
+      "sha256": "f974314fac87090c10d3f74a285d1261e474d9070a99cdafff98e63a5aca51d4"
+    },
+    {
+      "actor": 6,
+      "cursor": 114641,
+      "tick": 91972,
+      "sha256": "5cc70608080f1e31b49084ac14699880cd7292806b617bd052773467558d4635"
+    },
+    {
+      "actor": 7,
+      "cursor": 6,
+      "tick": 0,
+      "sha256": "92f4fb94b60eb526736d50b16b3896486cba0ca0c0521f620123ef43c3d47057"
+    },
+    {
+      "actor": 7,
+      "cursor": 114573,
+      "tick": 91922,
+      "sha256": "e1fcce2f0e6798eeb469c203c52bc69a64e88beba5487278c82e7a7fcae88ac3"
+    },
+    {
+      "actor": 8,
+      "cursor": 7,
+      "tick": 0,
+      "sha256": "ae899c7358fea20a5039db3141ea7d5842a8805d368c39f43c50d09929a27e7c"
+    },
+    {
+      "actor": 8,
+      "cursor": 114686,
+      "tick": 91999,
+      "sha256": "f025ff27292e5616390e6780c8847881d3246be5196287da22115a195759f180"
+    },
+    {
+      "actor": 9,
+      "cursor": 8,
+      "tick": 0,
+      "sha256": "d3688da9b1cb86b8ca459ffdc16cb8eb105bc7b05f543bcacfbef6abd2bceda8"
+    },
+    {
+      "actor": 9,
+      "cursor": 114684,
+      "tick": 91998,
+      "sha256": "a45e1cfe70f8430709f70988ae248ffdc0573042a42f3046a308bdbef5dc29e3"
+    },
+    {
+      "actor": 10,
+      "cursor": 9,
+      "tick": 0,
+      "sha256": "b0cac26fe9a30bf87aac2a380cc31f4dd20e1c0458aabea890d5f84de5b3881d"
+    },
+    {
+      "actor": 10,
+      "cursor": 114662,
+      "tick": 91987,
+      "sha256": "cd10a0cb315ff3ce3e241cddaeaa891cd8546432e47b47adbccd4cf10e99d23a"
+    },
+    {
+      "actor": 11,
+      "cursor": 10,
+      "tick": 0,
+      "sha256": "24b594023473077003756dd40f7ac5a69047758138faa7d760483931e50be40c"
+    },
+    {
+      "actor": 11,
+      "cursor": 114681,
+      "tick": 91995,
+      "sha256": "c764768fb1919260ada4136848d8a381b0a5cce1c22075e4236f2f1de9609954"
+    }
+  ]
+}
