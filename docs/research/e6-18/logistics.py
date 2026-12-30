@@ -60,7 +60,7 @@ TYPES=re.compile(rb'"type":"(MovementStarted|MovementArrived|MovementInterrupted
                  rb'RouteCompleted|RouteCancelled|RouteConfigured|RouteTurnedBack|RouteReturned|HaulClosed)"')
 
 
-def events(run,end,window,commands,state,recorded):
+def events(run,end,window,commands,state,recorded,periods):
     paired={f"{x['outputId']['value']}:{x['inputId']['value']}" for x in state['enterprises']}
     parts=('plank','steel','lubricant','spare')
     plants={x['id']['value'] for x in state['enterprises']}
@@ -94,6 +94,11 @@ def events(run,end,window,commands,state,recorded):
         leg['observation']=result
         totals[result]+=leg['ticks']
         counts[result]+=1
+        # После старта владелец в пути уже на этом тике, в момент прибытия — нет.
+        for period in periods.values():
+            ticks=min(period['end']+1,leg['tick']+leg['ticks'])-max(period['start']+1,leg['tick'])
+            if ticks>0:
+                period['motion'][result]+=ticks
         for flag in ['return100','repeat100','failed']:
             if leg.get(flag):
                 totals[flag]+=leg['ticks']
@@ -535,11 +540,51 @@ def flour_audit(run,stats,state,commands):
     return result
 
 
+def diagnostics(path):
+    source=path.read_bytes()
+    if len(source)<40*1024**2:
+        return json.loads(source),None
+    # В длинных мирах пропускаем историю кошельков и платежей между двумя
+    # полями корневого объекта. Не разворачиваем её в словари Python.
+    start=source.index(b'"community":[')
+    stop=source.rindex(b'"routes":[')
+    cap=re.compile(rb'"tick":(\d+),"city":\{"residents":440,').search(source,start,stop)
+    assert 0<start<stop and source[stop-2:stop]==b'],'
+    return json.loads(source[:start]+source[stop:]),int(cap[1]) if cap else None
+
+
+def mature(stats,first):
+    if first is None:
+        return {}
+    high=(first+999)//1000*1000
+    low=first//1000*1000
+    end=stats['tick']
+    length=min(low,end-high,20000)
+    spans={'before':(low-length,low),'after':(high,high+length),'last':(end-20000,end)}
+    if end>=92000:
+        spans['common']=(72000,92000)
+    periods={}
+    for label,(start,stop) in spans.items():
+        if stop<=start:
+            continue
+        row=readings(stats['industrial']['windows'][start//1000:stop//1000])
+        assert row['start']==start and row['end']==stop
+        trucks=Counter()
+        for trip in stats['transport']:
+            if trip['end']<=start or trip['start']>=stop:
+                continue
+            assert start<=trip['start']<=trip['end']<=stop
+            trucks.update({k:trip[k] for k in ('cycles','payroll','distance','empty','work','potential',
+                'delivered','awaitingStock','replans','driverShortage','budgetShortage','loadingTicks','unloadingTicks')})
+        periods[label]=dict(**row,trucks=trucks,motion=Counter())
+    return periods
+
+
 def collect(folder,flour=False,maintenance=False):
     run=folder/'run'
     assert json.loads((folder/'cost.json').read_bytes())['exit']==0
     assert json.loads((run/'run-progress.json').read_bytes())['phase']=='completed'
-    stats=json.loads((run/'economy-diagnostics.json').read_bytes())
+    stats,first=diagnostics(run/'economy-diagnostics.json')
     summary=json.loads((run/'summary.json').read_bytes())
     settings=json.loads((run/'resolved-settings.json').read_bytes())
     scenario=json.loads((run/'scenario.json').read_bytes())
@@ -547,10 +592,13 @@ def collect(folder,flour=False,maintenance=False):
     supply=scenario['economy']['enterpriseSupply']['continuous']
     assert summary['status']=='succeeded' and stats['tick']==summary['tick']
     assert stats['stateHash']==summary['stateHash']
+    del summary
     timeline=stats['industrial']['windows']
     assert timeline[0]['startTick']==0 and timeline[-1]['endTick']==stats['tick']
     all_time=readings(timeline)
     state=json.loads((run/'final-state.json').read_bytes())
+    if first and not (run/'decision-journal.jsonl').exists():
+        state={k:state[k] for k in ('enterprises','participants','inventories')}
     # Для сравнения достаточно идентификаторов и адресов вместо всего тела команд.
     commands={}
     fields=('kind','target','itemId','quantity','offerId','enabled','source','destination')
@@ -558,7 +606,12 @@ def collect(folder,flour=False,maintenance=False):
         c=row['command']
         commands[c['commandId']]=dict(actorId=c['actorId'],issuedAtTick=c['issuedAtTick'],
             commandId=c['commandId'],action={k:v for k,v in c['action'].items() if k in fields})
-    legs,unresolved,dispatched,transit=events(run,stats['tick'],window,commands,state,stats['openCycles'])
+    periods=mature(stats,first)
+    legs,unresolved,dispatched,transit=events(run,stats['tick'],window,commands,state,stats['openCycles'],periods)
+    if periods:
+        for name,part in periods.items():
+            assert sum(part['motion'].values())==part['ownerTravelTicks'],(name,part['motion'],part['ownerTravelTicks'])
+        legs.update(firstCap=first,periods=periods)
     if flour:
         legs['flour']=flour_audit(run,stats,state,commands)
     if supply.get('adaptiveMaintenanceV2',False):
@@ -575,7 +628,7 @@ def collect(folder,flour=False,maintenance=False):
                 speed=settings['movementSpeedMultiplier'],versions=sorted({x['kind'] for x in settings['controllers']}),
                 batch=supply.get('maintenanceBatch',0),reuse=supply.get('reuseOutput',False),
                 adaptive=supply.get('adaptiveMaintenance',False),
-                hash=summary['stateHash'],decisions=decisions(run,window,commands,state,unresolved,dispatched),
+                hash=stats['stateHash'],decisions=decisions(run,window,commands,state,unresolved,dispatched),
                 fleet=fleet(stats),samples=sampled(stats,scenario,transit,state),metricsVersion=stats['metricsVersion'],
                 windows=[all_time]+([readings(timeline[-2:])] if len(timeline)>2 else []),
                 owner={k:v for k,v in stats['ownerHaul'].items() if isinstance(v,int)},**legs)
@@ -587,6 +640,8 @@ def verify():
         runs={x['world']:x for x in csv.DictReader(f)}
     with (root/'windows.csv').open(encoding='utf-8') as f:
         windows={(x['world'],int(x['start']),int(x['end'])):x for x in csv.DictReader(f)}
+    with (root/'maturity.csv').open(encoding='utf-8') as f:
+        maturity={(x['world'],x['phase']):x for x in csv.DictReader(f)}
     seen=set()
     control=None
     for r in records(root/'logistics.jsonl'):
@@ -612,6 +667,19 @@ def verify():
         assert m['starvedTicks']==sum(m['missingItems'].values())
         assert m['trips']==sum(x['trips'] for x in r['direct'].values())+r['counts'].get('RouteCompleted',0)
         assert m['logisticsMinor']==round(float(row['freight'])*100)
+        for label,part in r.get('periods',{}).items():
+            assert sum(part['motion'].values())==part['ownerTravelTicks']==sum(part['travelModes'].values())
+            assert part['starvedTicks']==sum(part['missingItems'].values())
+            assert part['advancedTicks']+sum(part['idleCauses'].values())==part['lineTicks']
+            if label=='common':
+                assert (part['start'],part['end'])==(72000,92000)
+                continue
+            ref=maturity[world,label]
+            assert r['firstCap']==int(ref['firstCap'])
+            for name,field in [('start','start'),('end','end'),('advancedTicks','work'),('lineTicks','line'),
+                               ('starvedTicks','starved'),('trips','trips'),('outputUnits','output')]:
+                assert part[name]==int(ref[field])
+            assert part['logisticsMinor']==round(float(ref['freight'])*100)
         if 'flour' in r:
             assert m['missingItems']['flour']==sum(x['starved'] for x in r['flour'].values())
             assert all(x['measured']==x['starved']>=x['onOutput']>=x['episodes'] for x in r['flour'].values())

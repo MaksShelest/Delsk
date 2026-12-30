@@ -102,10 +102,15 @@ def physical(run,horizon):
     return owner,types,flows,built,completed,goods
 
 
-def sample(rows,start):
-    if start is None or any(rows.get(i,{}).get('ticks')!=STEP for i in range(start,start+SPAN,STEP)):
+def sample(rows,start,length=SPAN):
+    if start is None or any(rows.get(i,{}).get('ticks')!=STEP for i in range(start,start+length,STEP)):
         return None
-    return {f:sum(rows[i][f] for i in range(start,start+SPAN,STEP)) for f in FIELDS}
+    return {f:sum(rows[i][f] for i in range(start,start+length,STEP)) for f in FIELDS}
+
+
+def mature_windows():
+    with (DATA/'maturity.csv').open() as f:
+        return {r['world']:(int(r['start']),int(r['end'])) for r in csv.DictReader(f) if r['phase']=='after'}
 
 
 def episodes(rows,cycles,goods,start,end):
@@ -144,6 +149,7 @@ def collect(folder):
     end=summary['tick']
     assert end%STEP==0 and summary['status']=='succeeded'
     owner,types,flows,built,cycles,goods=physical(run,end)
+    mature_start,mature_end=mature_windows().get(folder.name,(None,None))
     owners=defaultdict(list)
     for p in sorted(built,key=lambda x:(built[x],x)):
         owners[owner[p]].append(p)
@@ -205,10 +211,16 @@ def collect(folder):
                 gap=episodes(flows[p],cycles[p],goods[p],after or end,end)
                 for k,v in zip(('Gap','GapNoInputs','GapPaused','PreviousItem','Restart','NextItem'),gap):
                     row[tag+k]=v
+            row.update(matureStart=mature_start,matureEnd=mature_end)
+            for tag,p in [('first',first),('new',new)]:
+                row[tag+'Last']=cycles[p][-1] if cycles[p] else None
+                observations=sample(flows[p],mature_start,mature_end-mature_start) if mature_end else None
+                row.update({tag+'Mature_'+k:observations[k] if observations else None for k in FIELDS})
             yield row
 
 
 def validate(rows):
+    mature=mature_windows()
     with (DATA/'runs.csv').open() as f:
         runs={x['world']:x for x in csv.DictReader(f)}
     with (DATA/'owners.csv').open() as f:
@@ -229,7 +241,11 @@ def validate(rows):
         for tag in ('first','new'):
             if r[tag+'Restart']:
                 assert r[tag+'NextItem'] and int(r[tag+'Gap'])+STEP<int(r[tag+'Restart'])<=int(r['end'])
-        for name in ('before','after','later','tail','newAfter'):
+            if r[tag+'Last']:
+                assert int(r[tag+'Last'])<=int(r['end'])
+        if r['matureStart']:
+            assert mature[r['world']]==(int(r['matureStart']),int(r['matureEnd']))
+        for name in ('before','after','later','tail','newAfter','firstMature','newMature'):
             if r[name+'_lines']:
                 assert int(r[name+'_lines'])>=SPAN
                 assert sum(int(r[name+'_'+k]) for k in ('work','noInputs','paused'))<=int(r[name+'_lines'])
