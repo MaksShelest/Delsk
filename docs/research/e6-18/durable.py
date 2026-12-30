@@ -166,7 +166,8 @@ def trials(path):
 def collect(folder):
     run=folder/'run'
     control=folder.name=='long42'
-    assert folder.name in ('long42','trade42') and jsonfile(folder/'cost.json')['exit']==0
+    trade=folder.name=='trade42'
+    assert folder.name in ('long42','trade42','cityLong42') and jsonfile(folder/'cost.json')['exit']==0
     assert jsonfile(run/'export-complete.json')['complete']
     summary=jsonfile(run/'summary.json')
     with (DATA/'runs.csv').open() as f:
@@ -181,7 +182,8 @@ def collect(folder):
     industry=next(b for b in s['buildingTypes'] if b['id']=='electronics')
     assert min(l['level'] for l in industry['levels'] if 'make_electronics' in l['additionalRecipeIds'])==4
     buildings=jsonfile(run/'final-state.json')['buildings']
-    assert sorted(b['level'] for b in buildings if b['typeId']=='electronics')==([1,3,3,3] if control else [3,3,3,4])
+    levels={'long42':[1,3,3,3], 'trade42':[3,3,3,4], 'cityLong42':[3,3,3,3,3,4]}
+    assert sorted(b['level'] for b in buildings if b['typeId']=='electronics')==levels[folder.name]
     supply=s['economy']['industry']['supply']['living']
     assert supply['sharedMarket'] and supply['importPercent']==100
     imports={x['itemId']:x for x in s['economy']['productionContent']['imports'] if x['itemId'] in ITEMS}
@@ -197,8 +199,11 @@ def collect(folder):
     pays=Counter()
     changes={}
     low=Counter()
+    early=[]
     for x in records(run/'events.jsonl',FILTER):
         t,k,i,q,m,why=(x[z] for z in ('tick','type','itemId','quantity','amountMinor','reasonCode'))
+        if folder.name=='cityLong42' and t==6000 and k=='DurablePurchase':
+            early.append((i,x['actorId']['value'],q,m))
         if k=='DurableWindow':
             for item in ITEMS:
                 c=windows[t,item]
@@ -218,18 +223,22 @@ def collect(folder):
             assert stock[i]>=0
         if k=='ShelfChanged':
             c['changes']+=1
-            if not control and i=='window' and x['entityId']==5 and (88473<=t<=88850 or t in (90212,90302,90317)):
+            if trade and i=='window' and x['entityId']==5 and (88473<=t<=88850 or t in (90212,90302,90317)):
                 changes[t]=(why=='Open',m)
             if why=='Open':
                 shelves[i][x['entityId']]=m
             else:
                 shelves[i].pop(x['entityId'],None)
-        if not control and i=='window' and 88473<=t<=88850:
+        if trade and i=='window' and 88473<=t<=88850:
             assert k!='ShelfSale' or x['entityId']!=5
-        if not control and i=='window' and 90212<=t<=91050 and (x.get('actorId') or {}).get('value')==5 and m==255*q:
+        if trade and i=='window' and 90212<=t<=91050 and (x.get('actorId') or {}).get('value')==5 and m==255*q:
             low[k]+=q
         if k=='LocalSupplyGap' and why.startswith('durable|'):
             assert ('NoListing' in why)==(not shelves[i]) and t%1000==0
+            if folder.name=='cityLong42' and t in (75000,77000,80000):
+                checks={(75000,'window'):(187000,2430),(77000,'furniture'):(9995,1740),(80000,'furniture'):(180,8864)}
+                if (t,i) in checks:
+                    assert (m,shelves[i][1])==checks[t,i]
             c.update(gap=q,available=m,listed=len(shelves[i]),stock=stock[i],refresh=refresh[i],short=int(short[i]))
             c['flags']=why.split('|',1)[1]
         if k in ('DurablePurchase','DurableImport'):
@@ -253,9 +262,12 @@ def collect(folder):
     if control:
         diff=trials(run/'economy-diagnostics.json')-trials(folder/'recovery.json.economy-t90000.json')
         print('Trial с 90 до 92 тысяч',diff,file=sys.stderr)
-    else:
+    elif trade:
         assert low['ShelfSale']==5 and (low['ResidentPurchase'],low['DurablePurchase'],low['InstitutionPurchase'])==(1,2,2)
-    seen=turns(run,{x['id']:x['unitVolume'] for x in s['items']},changes)
+    else:
+        assert early==[('window',5,1,7842),('window',5,1,7842),('window',1,2,16492)]
+    # Для City используем только операции, без реконструкции намерений по архиву наблюдений.
+    seen=turns(run,{x['id']:x['unitVolume'] for x in s['items']},changes) if control or trade else {}
     ceiling={x['id']:x['basePriceMinor']*s['economy']['cityDemand']['pricePercent']//100 for x in s['items']}
     for t in range(1000,end+1,1000):
         for j in range(3):

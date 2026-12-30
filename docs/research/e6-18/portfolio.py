@@ -3,7 +3,7 @@ import argparse
 import csv
 import gzip
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 import re
 import sys
@@ -52,6 +52,48 @@ def windows(path):
             yield row
 
 
+def city_chips(run,state,types):
+    """Проверяем путь чипов независимо от истории решений контроллера."""
+    plants={p['ownerId']['value']:p for p in state['enterprises'] if types[p['id']['value']]=='electronics'}
+    stock={p['id']['value']:p['stock'] for p in state['inventories']}
+    bags={p['id']['value']:p['inventoryId']['value'] for p in state['participants']}
+    chip=re.compile(rb'"itemId":"chip"')
+    commands={r['command']['commandId']:r['command'] for r in records(run/'commands.jsonl',chip)}
+    totals=defaultdict(Counter)
+    routes=Counter()
+    payments=[]
+    last={}
+    for e in records(run/'events.jsonl',chip):
+        actor=(e.get('actorId') or {}).get('value',0)
+        if not actor:
+            continue
+        op,q=e['type'],e['quantity']
+        last[actor]=e['tick']
+        totals[actor][op]+=q
+        if op=='ImportPurchased':
+            payments.append((actor,e['tick'],q,e['amountMinor']))
+        if op=='TransferCompleted':
+            c=commands.pop(e['commandId'])
+            a=c['action']
+            assert a['kind']=='Transfer' and a['quantity']==q and c['actorId']==e['actorId']
+            routes[a['source']['value'],a['destination']['value']]+=q
+    assert not commands and last[7]==42045 and payments==[(3,60000,2,5152),(3,84640,4,9812)]
+    accounts={p['actor']:p['personal']['account']['id']['value'] for p in read(run/'personal-accounts.json')}
+    checks=Counter((accounts[a],t,m) for a,t,_,m in payments)
+    receipts=Counter((x['debitAccount']['value'],x['tick'],x['amountMinor']) for x in
+                     records(run/'ledger.jsonl',re.compile(rb'"reason":"ImportPurchase"')))
+    assert checks<=receipts
+    assert set(plants)==set(totals)=={1,2,3,4,7,9}
+    for actor,p in plants.items():
+        dest,source=p['inputId']['value'],p['outputId']['value']
+        assert routes[source,bags[actor]]==routes[bags[actor],dest]==6
+        assert [(v['quantity'],v['reserved']) for v in stock[source] if v['itemId']=='chip']==[(9,0)]
+        c=totals[actor]
+        assert c['ProductionCompleted']==15 and c['ProductionBatchStarted']==6+c['LogisticsInputReceived']
+        assert c['ImportPurchased']==c['LogisticsInputReceived']
+    print('City. Проверены движения чипов у шести производителей и платежи за импорт',payments,file=sys.stderr)
+
+
 def physical(run,horizon):
     state=read(run/'final-state.json')
     assert state['tick']==horizon
@@ -59,6 +101,9 @@ def physical(run,horizon):
     lines={u['id']:p['id']['value'] for p in state['enterprises'] for u in p['workshops']}
     types={x['id']['value']:x['typeId'] for x in state['buildings'] if x['kind']=='Production'}
     assert owner.keys()==types.keys() and set(lines.values())==set(owner)
+    city=run.parent.name=='cityLong42'
+    if city:
+        city_chips(run,state,types)
     del state
     flows=defaultdict(dict)
     previous=0
@@ -69,12 +114,20 @@ def physical(run,horizon):
         for key,p in w['production'].items():
             uid=int(key)
             assert uid==p['enterprise'] and owner[uid]==p['actor']
+            if city and uid==56043 and 85000<=start<99000:
+                assert set(p['cycles'])=={'make_board'} and p['stops']=={'NoInputs':STEP}
+                assert {'chip','copper','plastic'}<=p['inputs'].keys()
+                assert {k:v['missingTicks'] for k,v in p['inputs'].items() if v['missingTicks']}=={'chip':STEP}
+            if city and uid==18324 and start>=92000:
+                assert p['stops']=={'UserPaused':STEP}
             assert p['advanced']+sum(p['stops'].values())==p['lineTicks']
             flows[uid][start]=dict(work=p['advanced'],lines=p['lineTicks'],batches=p['batches'],output=p['output'],
                 noInputs=p['stops'].get('NoInputs',0),paused=p['stops'].get('UserPaused',0),
                 delivered=sum(i['delivered'] for i in p['inputs'].values()),ticks=p['ticks'],
                 actual=0,units=0,items=set())
     assert previous==horizon
+    if city:
+        assert all(t in flows[56043] and t in flows[18324] for t in range(85000,100000,STEP))
     built,open_batches={},{}
     completed=defaultdict(list)
     goods=defaultdict(list)
