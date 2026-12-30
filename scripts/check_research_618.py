@@ -118,7 +118,7 @@ def form(folder, chromium):
             pair=page.evaluate('buildCityPlan()')
             assert pair['factors']==[dict(path='npc.generation',values=['V18','V19'])]
             expand(pair,folder)
-            for name in ('recommended','trade42','cityLong42'):
+            for name in ('recommended','trade42','city90','cityLong42'):
                 file=ROOT/'docs/research/e6-18/plans'/(name+'.json')
                 source=read(file)
                 page.evaluate("document.getElementById('city-import-status').textContent=''")

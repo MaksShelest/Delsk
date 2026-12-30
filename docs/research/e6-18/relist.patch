@@ -1,0 +1,46 @@
+--- a/src/Agents.Algorithmic/EntrepreneurV2/Market/MarketMemory.cs
++++ b/src/Agents.Algorithmic/EntrepreneurV2/Market/MarketMemory.cs
+@@ -54,0 +55,3 @@
++    internal sealed record Relisted(long Shop,string Item,long Price,long Units,long Tick);
++    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
++    public Relisted? LastRelist {get;set;}
+@@ -68 +71,3 @@
+-    internal bool Valid()=>Known(Style) && NextRequest>=0 && NextTrial>=0 && History.Count<=24 &&
++    internal bool Valid()=>Known(Style) &&
++        (LastRelist is null || LastRelist is {Shop:>0,Price:>0,Units:>0,Tick:>=0} &&
++            !string.IsNullOrEmpty(LastRelist.Item)) && NextRequest>=0 && NextTrial>=0 && History.Count<=24 &&
+@@ -89,0 +95,3 @@
++        if (plan.Goal=="Relist" && a.Kind==ActionKind.SetShelf && a.Enabled &&
++            o.Retail?.Development?.FlexibleRotation==true && plan.Details.Available>0)
++            LastRelist=new(a.Building.Value,a.ItemId,a.UnitPriceMinor,plan.Details.Available,o.Tick);
+--- a/src/Agents.Algorithmic/EntrepreneurV2/Market/ShopDevelopment.cs
++++ b/src/Agents.Algorithmic/EntrepreneurV2/Market/ShopDevelopment.cs
+@@ -35,0 +36,22 @@
++    // После снятия полки остаток остаётся в лавке. Достаточная для замены
++    // экспозиция без сбыта не должна тут же становиться новой пробой.
++    internal static bool WaitToRelist(RetailView market,DemandTrace? trace,MarketMemory memory,
++        long tick,long actor,long ask)
++    {
++        if (market.Development?.FlexibleRotation!=true ||
++            trace is not {LastObservation:>0,Shelf:>0} || trace.Offered<memory.Window/2 ||
++            tick-trace.LastObservation>=memory.Pause ||
++            trace.LastSold>0 && tick-trace.LastSold<memory.Window) return false;
++        // Память ведётся по товару. Если он остался в другой своей лавке,
++        // нельзя отнести время на полке именно к снятому предложению.
++        string item=trace.Item;
++        if (market.Offers.Any(x=>x.Seller==actor && x.Shelf.Item==item)) return false;
++        if (market.Demand.Any(x=>x.Buyer!=actor && x.Item==item && x.Funded>0 && x.Ceiling>=ask &&
++            (x.UntilTick==0 || x.UntilTick>tick))) return false;
++        if (!market.ConsumerOrders.IsDefault && market.ConsumerOrders.Any(x=>x.Item==item &&
++            x.Expires>tick && x.Remaining>0 && x.Ceiling>=ask && x.ReservedMinor>=ask)) return false;
++        // В Residents также публикуется среднее за прошлые периоды.
++        return market.Residents.IsDefault || !market.Residents.Any(x=>x.Municipal && x.ItemId==item &&
++            x.Quantity>0 && x.UnitPriceMinor>=ask);
++    }
++
+@@ -56,0 +79,5 @@
++            // Первая новая выкладка свободна. Проверяем только повтор тех же условий.
++            if (b.Memory.Market is {LastRelist: {} prior} memory &&
++                prior.Shop==shop.Id.Value && prior.Item==item && prior.Price==ask && prior.Units==available &&
++                b.Tick-prior.Tick<memory.Pause &&
++                WaitToRelist(market,b.Memory.Trade?.Find(item),memory,b.Tick,b.Actor,ask)) continue;

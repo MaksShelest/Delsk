@@ -113,7 +113,7 @@ def extract(folder,label):
         yield out
 
 
-def main(control,probe,directory):
+def main(control,probe,directory,variant):
     if not __debug__:
         raise ValueError('Запустите без -O')
     a,b=(read(p/'cost.json') for p in (control,probe))
@@ -125,11 +125,11 @@ def main(control,probe,directory):
     p=read(probe/'run/run-progress.json')
     assert (p['startTick'],p['tick'],p['status'])==(80000,92000,'completed')
     assert read(control/'run/scenario.json')==read(probe/'run/scenario.json')
-    proof={'source':bench.sha(control/'recovery.json'),'patch':bench.sha(HERE/'shelves.patch')}
+    proof={'source':bench.sha(control/'recovery.json'),'patch':bench.sha(HERE/(variant+'.patch'))}
     for k in ('commands','events','ledger'):
         proof.update(before(control,probe,k))
     baseline=list(extract(control,'trade42'))
-    trial=list(extract(probe,'shelves'))
+    trial=list(extract(probe,variant))
     assert baseline[0]['observedwindowChanges']==71 and baseline[0]['observedwindowUnits']==0
     result=collect(probe)
     for group,reference in [(baseline,None),(trial,result)]:
@@ -148,8 +148,9 @@ def main(control,probe,directory):
     for row in baseline+trial:
         print(row)
     directory.mkdir(exist_ok=True,parents=True)
-    dump(directory/'shelf-fork.csv',baseline+trial)
-    dump(directory/'shelf-proof.csv',[result['runs'][0]|{'world':'shelves'}|proof])
+    stem='shelf' if variant=='shelves' else variant
+    dump(directory/(stem+'-fork.csv'),baseline+trial)
+    dump(directory/(stem+'-proof.csv'),[result['runs'][0]|{'world':variant}|proof])
 
 
 if __name__=='__main__':
@@ -157,5 +158,6 @@ if __name__=='__main__':
     p.add_argument('control',type=Path)
     p.add_argument('probe',type=Path)
     p.add_argument('--out',type=Path,default=HERE/'data')
+    p.add_argument('--variant',choices=['shelves','relist'],default='shelves')
     a=p.parse_args()
-    main(a.control,a.probe,a.out)
+    main(a.control,a.probe,a.out,a.variant)
