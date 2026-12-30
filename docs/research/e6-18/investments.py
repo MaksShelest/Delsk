@@ -166,6 +166,7 @@ class Audit:
         # предпринимателем. Для распределения затрат между партиями берём FIFO.
         unclaimed=defaultdict(deque)
         completed=defaultdict(list)
+        self.credits=defaultdict(Counter)
         for g in self.load('development')['grants']:
             k=g['owner'],g['industry'],g['itemId']
             if g['source']=='Production':
@@ -181,6 +182,11 @@ class Audit:
                     q=self.by_level[lot.plant,lot.level]
                     q['paid']+=applied
                     q['paidWork']+=lot.ticks*applied/lot.units
+                    # Для общего горизонта не зачитываем позднюю продажу
+                    # партии, даже если сама партия была готова раньше.
+                    c=self.credits[(g['tick']-1)//1000]
+                    c['paid']+=applied
+                    c['paidWork']+=lot.ticks*applied/lot.units
                     lot.left-=applied
                     n-=applied
                     if not lot.left:
@@ -267,6 +273,35 @@ class Audit:
         for row in self.diag['experiment']['owners']:
             a=self.cash[row['actor']]
             assert sum(a['op'])==row['beforeInvestment'] and sum(a['capex'])==row['investment']
+
+    def prefixes(self):
+        if self.end<90000:
+            return
+        for end in sorted({20000,30000,50000,70000,90000,self.end}):
+            projects=[p for p in self.projects if p.ready<=end]
+            count=Counter(p.kind for p in projects)
+            levels={}
+            for p in projects:
+                if p.kind in ('BuildingConstructed','BuildingUpgraded'):
+                    levels[p.plant]=p.tier
+            tiers=Counter(levels.values())
+            assert sum(levels.values())==len(levels)+count['BuildingUpgraded']
+            q=Counter()
+            for i,w in enumerate(self.windows[:end//1000]):
+                q.update(self.credits[i])
+                for a in w['actors'].values():
+                    for k in ('lineTicks','advancedTicks','outputUnits','productionPayrollMinor','energyMinor'):
+                        q[k]+=a[k]
+            assert q['paid']<=q['outputUnits'] and q['paidWork']<=q['advancedTicks']+1e-6
+            op=sum(sum(a['op'][:end+1]) for a in self.cash.values())
+            capex=sum(sum(a['capex'][:end+1]) for a in self.cash.values())
+            yield dict(world=self.world,end=end,plants=len(levels),extra=count['WorkshopOutfitCompleted'],
+                       upgrades=count['BuildingUpgraded'],modern=count['WorkshopModernizationCompleted'],
+                       **{f'level{k}':tiers[k] for k in range(1,6)},
+                       line=q['lineTicks'],work=q['advancedTicks'],load=ratio(q['advancedTicks'],q['lineTicks']),
+                       made=q['outputUnits'],credited=q['paid'],paidWork=q['paidWork'],
+                       paidLoad=ratio(q['paidWork'],q['lineTicks']),pay=q['productionPayrollMinor']/100,
+                       energy=q['energyMinor']/100,op=op/100,capex=capex/100,after=(op-capex)/100)
 
     def projects_at(self):
         for event in self.projects:
@@ -422,6 +457,8 @@ def save(paths,folder,append):
         print(path.name,flush=True)
         a=Audit(path)
         records['lines'].append(a.overall())
+        if a.end>=90000:
+            records['prefixes'].extend(a.prefixes())
         records['growth'].extend(a.projects_at())
         records['industries'].extend(a.panel())
         records['baskets'].extend(a.consumers())

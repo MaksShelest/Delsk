@@ -34,6 +34,24 @@ def verify(model, data):
     windows = read(data, 'windows', 'start', 'end')
     receipts = read(data, 'receipts', 'start', 'end')
     runs = read(data, 'runs')
+    long_worlds = {world for (world,), r in lines.items() if int(r['end']) >= 90000}
+    if long_worlds:
+        prefixes = read(model, 'seen-prefixes', 'end')
+        assert {k[0] for k in prefixes} == long_worlds
+        for (world, t), cut in prefixes.items():
+            w = windows[world, '0', t]
+            for k, field in [('work', 'work'), ('line', 'line'), ('made', 'output'), ('op', 'op'),
+                             ('after', 'net'), ('capex', 'capex')]:
+                assert Decimal(cut[k]) == Decimal(w[field]), (world, t, k)
+            done = Counter(p['kind'] for key, p in projects.items()
+                           if key[0] == world and int(p['ready']) <= int(t))
+            for k, field in [('BuildingConstructed', 'plants'), ('BuildingUpgraded', 'upgrades'),
+                             ('WorkshopOutfitCompleted', 'extra'), ('WorkshopModernizationCompleted', 'modern')]:
+                assert done[k] == int(cut[field]), (world, t, field)
+            if t == lines[world,]['end']:
+                for k in ('credited', 'paidLoad', 'pay', 'energy'):
+                    assert Decimal(cut[k]) == Decimal(lines[world,][k]), (world, k)
+
     for (world,), row in lines.items():
         end = row['end']
         assert runs[world,]['ticks'] == end
@@ -148,11 +166,33 @@ def late(samples, data):
                        postCap=len(after), postCapPositive=positive(after))
 
 
+def matched(projects, model):
+    # Не используем доступные в более длинном экспорте дополнительные
+    # платежи, завершения и продажи после общей границы в 90 тысяч тиков.
+    boundary = 90000
+    worlds = {k[0] for k, r in read(model, 'seen-lines').items() if int(r['end']) >= boundary}
+    selected = [dict(p) for p in projects if p['world'] in worlds and int(p['ready']) <= boundary]
+    by_owner = defaultdict(list)
+    for p in selected:
+        by_owner[p['world'], p['actor']].append(int(p['start']))
+    for p in selected:
+        t = int(p['start'])
+        for h in (3000, 10000):
+            if t + h - 1 > boundary:
+                p[f'op{h}'] = ''
+            p[f'other{h}'] = sum(t - h <= u < t + h for u in by_owner[p['world'], p['actor']]) - 1
+    return selected
+
+
 if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--model', type=Path, default=HERE / 'model')
     parser.add_argument('--data', type=Path, default=HERE / 'data')
     args = parser.parse_args()
-    samples = cohorts(verify(args.model, args.data))
+    projects = verify(args.model, args.data)
+    samples = cohorts(projects)
     table(args.model, 'seen-results', summary(samples))
     table(args.model, 'seen-late', late(samples, args.data))
+    common = matched(projects, args.model)
+    if common:
+        table(args.model, 'seen-90k', summary(cohorts(common)))

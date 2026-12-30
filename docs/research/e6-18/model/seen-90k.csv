@@ -1,0 +1,7 @@
+world,kind,horizon,completed,pairs,better,medianOp,positive,medianAfter,withoutKit,disjoint,disjointPositive,isolated
+long42,BuildingConstructed,3000,23,12,3,-100.64,1,-532.625,1,7,1,2
+long42,BuildingConstructed,10000,23,11,9,1533.45,7,700.95,2,2,0,1
+long42,BuildingUpgraded,3000,69,63,41,160.08,21,-209.81,17,36,10,15
+long42,BuildingUpgraded,10000,69,47,35,1027.52,25,370.5,13,16,6,2
+long42,WorkshopModernizationCompleted,3000,22,22,19,553.11,15,241.22,16,4,3,3
+long42,WorkshopModernizationCompleted,10000,22,21,16,705.65,13,300.65,13,3,2,0
