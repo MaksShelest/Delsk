@@ -10,7 +10,7 @@ sys.path.insert(0,str(HERE.parents[2]/'scripts'))
 from check_v18_local import Lab, RUNNER, command, profile, read, simulator, trial
 
 
-def verify(work,api,policy,economy):
+def verify(work,api,policy,economy,speed):
     def invoke(cmd):
         subprocess.run(list(map(str,cmd)),check=True)
     def binding(model):
@@ -22,6 +22,7 @@ def verify(work,api,policy,economy):
 
     plan=trial([binding('sim-a'),binding('sim-b')],345)
     plan['economy']='real-economy-v1-'+economy
+    plan['movementSpeedMultiplier']=speed
     plan['generations']=dict.fromkeys(plan['generations'],policy)
     plan['generations']['4']='V18'
     lab=Lab(work)
@@ -50,7 +51,8 @@ def verify(work,api,policy,economy):
             '--research-human','algorithmic','--research-continue-after-victory','true',
             '--research-ballot','self','--output',restored])
     assert api.calls==[c for c in calls if c[2]>=250] and state(restored)==state(out)
-    print(json.dumps(dict(model='simulator',calls=calls,applied=decisions['appliedDecisions'],
+    print(json.dumps(dict(profile=plan['economy'],base=policy,actor4='V18',speed=speed,tick=345,checkpoint=250,
+                          model='simulator',calls=calls,applied=decisions['appliedDecisions'],
                           original=state(out),replay=state(replay),restored=state(restored),afterLoad=api.calls)))
 
 
@@ -59,8 +61,9 @@ if __name__=='__main__':
     parser.add_argument('folder',type=Path)
     parser.add_argument('--policy',choices=['V18','V19','V20'],default='V19')
     parser.add_argument('--economy',default='22')
+    parser.add_argument('--speed',type=float,default=1.0)
     args=parser.parse_args()
     folder=args.folder.resolve()
     folder.mkdir(parents=True)
     with simulator() as server:
-        verify(folder,server,args.policy,args.economy)
+        verify(folder,server,args.policy,args.economy,args.speed)

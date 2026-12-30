@@ -1,0 +1,26 @@
+{
+  "profile": "real-economy-v1-23-city",
+  "base": "V18",
+  "actor4": "V18",
+  "speed": 1.2,
+  "tick": 345,
+  "checkpoint": 250,
+  "model": "simulator",
+  "calls": [
+    [
+      "sim-a",
+      4,
+      199
+    ],
+    [
+      "sim-b",
+      10,
+      244
+    ]
+  ],
+  "applied": 2,
+  "original": "b7150e5cb37a344fface3f114379f78943760fbf3ae9c2e80770f3b8d23bd337",
+  "replay": "b7150e5cb37a344fface3f114379f78943760fbf3ae9c2e80770f3b8d23bd337",
+  "restored": "b7150e5cb37a344fface3f114379f78943760fbf3ae9c2e80770f3b8d23bd337",
+  "afterLoad": []
+}
