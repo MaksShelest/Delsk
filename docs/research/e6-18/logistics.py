@@ -563,6 +563,8 @@ def collect(folder,flour=False,maintenance=False):
         legs['flour']=flour_audit(run,stats,state,commands)
     if supply.get('adaptiveMaintenanceV2',False):
         legs['adaptiveV2']=True
+    if supply.get('servicePricing',False):
+        legs['servicePricing']=True
     if maintenance:
         from service_check import purchasing
         legs['service']['audit']=purchasing(run,scenario,state,stats,records)
@@ -586,10 +588,19 @@ def verify():
     with (root/'windows.csv').open(encoding='utf-8') as f:
         windows={(x['world'],int(x['start']),int(x['end'])):x for x in csv.DictReader(f)}
     seen=set()
+    control=None
     for r in records(root/'logistics.jsonl'):
         world=r['world']
         assert world not in seen and runs[world]['hash']==r['hash']
         seen.add(world)
+        if world=='control':
+            control=r
+        if world=='service42':
+            assert r['servicePricing'] and not r['adaptive'] and control
+            assert all(control[k]==r[k] for k in ('windows','ticks','counts','direct','service','decisions'))
+            for name in ('commands','events','ledger'):
+                assert runs[world][name]==runs['control'][name]
+            assert runs[world]['scenario']!=runs['control']['scenario']
         m=r['windows'][0]
         row=windows[world,0,m['end']]
         for key,source in (('trips','trips'),('advancedTicks','work'),('lineTicks','line'),
