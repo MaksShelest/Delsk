@@ -31,6 +31,45 @@ def grouped(name):
     return result
 
 
+def check_maturity(worlds,windows,receipts):
+    required={n for n,r in worlds.items() if int(r['ticks'])>=90000}
+    if not required:
+        return
+    rows=read('maturity')
+    phases={(x['world'],x['phase']):x for x in rows}
+    assert len(rows)==len(phases) and {n for n,k in phases}==required
+    for name in sorted(required):
+        end=int(worlds[name]['ticks'])
+        parts=[r for k,r in receipts.items() if k[0]==name]
+        summary=windows[name,0,end]
+        total=phases[name,'total']
+        last=phases[name,'last']
+        assert key(total)==(name,0,end) and key(last)==(name,end-20000,end)
+        for column in ('op','net','output','load','b2b','pairs','paid','internal','export','tech',
+                       'work','line','travel','starved','median','capex','positive','treasury','savings'):
+            assert D(total[column])==D(summary[column]),(name,column)
+        for col,src in (('sold','sold'),('demand','needs'),('covered','covered'),('b2bUnits','b2b'),
+                        ('residentUnits','residents'),('importUnits','imported'),('durableAway','durableImport')):
+            assert D(total[col])==plus(parts,src),(name,col)
+        cap=total['firstCap']
+        if not cap:
+            assert not any(x['firstCap'] for x in parts)
+            continue
+        assert {x['firstCap'] for x in parts if x['firstCap']}=={cap}
+        assert end-int(cap)==int(total['postCap'])==plus(parts,'postCap')
+        before,after=phases[name,'before'],phases[name,'after']
+        a,b,c,d=map(int,(before['start'],before['end'],after['start'],after['end']))
+        assert a<b<=int(cap)<=c<d<=end and b-a==d-c and c-b<=1000
+        for row in (total,last,before,after):
+            assert D(row['op'])-D(row['capex'])==D(row['net'])
+            assert D(row['internal'])==sum(D(row[x]) for x in ('b2b','resident','municipal'))
+            assert D(row['paid'])==D(row['internal'])+D(row['export'])+D(row['tech'])
+            assert D(row['load'])==D(str(round(100*int(row['work'])/int(row['line']),3)))
+            assert int(row['positive'])<=int(summary['owners'])
+            assert int(row['repeat'])<=int(row['pairs'])
+            assert row['firstCap']==cap
+
+
 def main():
     if not __debug__:
         raise RuntimeError('Запустите без -O для проверки инвариантов')
@@ -125,6 +164,7 @@ def main():
                 if name in ('control','long42','base100','base101'):
                     assert all(value==0 for value in delta.values()),(name,start,delta)
                 paired.append(dict(world=name,control=baseline,start=start,end=stop,**delta))
+    check_maturity(worlds,windows,receipts)
     dump(DATA/'rates.csv',normalized)
     dump(DATA/'delta.csv',paired)
     print(len(worlds),'миров,',len(normalized),'непересекающихся окон,',len(paired),'сравнений с E6.16')
