@@ -19,6 +19,9 @@ def inspect(folder,arguments,row):
         return json.loads((folder/name).read_bytes())
     last=load('cost.json')
     assert last['exit']==0 and load('run/summary.json')['stateHash']==row['hash']
+    progress=load('run/run-progress.json')
+    assert progress['status']=='completed' and progress['tick']==int(row['ticks'])
+    fault=progress.get('checkpointFault') or {}
     folder=source(folder)
     spec=load('game.json')
     actors=load('controllers.json')
@@ -51,7 +54,10 @@ def inspect(folder,arguments,row):
     for k in ('Research.Runner','Simulation.Core','Simulation.Hosting','Agents.Algorithmic'):
         assert launch['dlls'][k+'.dll']==row[k]
     return dict(world=folder.name,atLaunch=launch['revision'],actors=n,policy=policy,
-                speed=spec['movementSpeedMultiplier'],interval=step,game=digest(folder/'game.json'),
+                speed=spec['movementSpeedMultiplier'],interval=step,startTick=progress['startTick'],
+                lastSave=progress.get('checkpointTick'),savedBytes=progress.get('checkpointBytes'),
+                warning=progress.get('checkpointWarning'),failedAt=fault.get('tick'),
+                attempted=fault.get('bytes'),limit=fault.get('limitBytes'),game=digest(folder/'game.json'),
                 controllers=digest(folder/'controllers.json'),economy=digest(folder/'profiles'/profile))
 
 
