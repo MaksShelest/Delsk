@@ -40,5 +40,7 @@
   "service42": "--ticks 10000 --economy 23-service --journal strategic",
   "cityLong42": "--ticks 100000 --economy 23-city --speed 1.2 --interval 36000 --host-profile true",
   "city100": "--ticks 20000 --economy 23-city --speed 1.2 --seed 100",
-  "city101": "--ticks 20000 --economy 23-city --speed 1.2 --seed 101"
+  "city101": "--ticks 20000 --economy 23-city --speed 1.2 --seed 101",
+  "base100": "--ticks 20000 --seed 100",
+  "base101": "--ticks 20000 --seed 101"
 }
