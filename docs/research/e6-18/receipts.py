@@ -52,8 +52,7 @@ class Receipts:
             part='durable' if kind.startswith('Durable') else 'regular'
             c[channel+part]+=qty
             c[channel+part+'Minor']+=row['amountMinor']
-        if channel=='ordinary' or channel=='technology':
-            c['exportItems',row['itemId']]+=qty
+        return channel
 
     def finish(self,name,ticks,diag):
         market=diag['experiment']['commerce']['turnover']

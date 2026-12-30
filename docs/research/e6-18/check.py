@@ -53,6 +53,18 @@ def main():
     comparable=dict(paid='paid',op='operating',net='after',internal='internal',b2b='b2b',units='b2bUnits',
         payments='trades',pairs='pairs',business='business',export='export',tech='tech',output='units',
         work='work',line='line',load='loadPct',travel='travelPct',trips='trips',localNoBread='localUnits')
+    for old_name,new_name in [('control','long42'),('speed42','speed30'),('stock42','extended42'),
+                              ('invest42','review42'),('city42','cityLong42')]:
+        if old_name in worlds and new_name in worlds:
+            for k,fields in windows.items():
+                if k[0]==old_name:
+                    assert fields|{'world':new_name}==windows[(new_name,*k[1:])],(old_name,new_name,k)
+            for k,fields in receipts.items():
+                if k[0]==old_name:
+                    assert fields|{'world':new_name}==receipts[(new_name,*k[1:])],(old_name,new_name,k)
+    if 'service42' in worlds:
+        for channel in ['commands','events','ledger']:
+            assert worlds['service42'][channel]==worlds['control'][channel],channel
     normalized=[]
     paired=[]
     for name,r in sorted(worlds.items()):
@@ -110,7 +122,7 @@ def main():
                 ref=old[anchor]|cover[anchor]
                 row=row|dict(localNoBread=row['otherLocal'])
                 delta={field:float(D(row[field])-D(ref[alias])) for field,alias in comparable.items()}
-                if name in ('control','long42'):
+                if name in ('control','long42','base100','base101'):
                     assert all(value==0 for value in delta.values()),(name,start,delta)
                 paired.append(dict(world=name,control=baseline,start=start,end=stop,**delta))
     dump(DATA/'rates.csv',normalized)

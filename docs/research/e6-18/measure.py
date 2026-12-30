@@ -10,6 +10,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'e6-10'))
 import bench
 from receipts import Receipts
+from maturity import Maturity
 from study import SALES, IMPORT, GRANTS, CAPEX, rows
 from research_business import BusinessAudit
 
@@ -27,7 +28,7 @@ def percent(x,y):
     return round(100*x/y,3) if y else None
 
 
-def collect(folder):
+def collect(folder,minimum_mature_ticks=90000):
     run=folder/'run'
     read=lambda name: json.loads((run/(name+'.json')).read_bytes())
     summary=read('summary')
@@ -52,13 +53,16 @@ def collect(folder):
     # сопоставляем канал, тик, счёт и сумму с событием торговой операции.
     audit=BusinessAudit()
     sales=Receipts(state,scenario)
+    mature=Maturity() if ticks>=minimum_mature_ticks else None
     ledger=defaultdict(Counter)
     changes=defaultdict(Counter)
     period=lambda tick:max(0,tick-1)//10000*10000
     for row in rows(run/'events.jsonl'):
         actor=(row.get('actorId') or {}).get('value')
         audit.event(row,actor)
-        sales.event(row)
+        channel=sales.event(row)
+        if mature:
+            mature.sale(channel,row)
         k=row['type']
         if k=='KitCompleted':
             changes[period(row['tick'])]['kits']+=1
@@ -79,6 +83,8 @@ def collect(folder):
             assert payee and payer!=payee
             category=SALES[reason]
             ledger[t,payee][category]+=amount
+        if mature:
+            mature.payment(entry['tick'],SALES.get(reason) or IMPORT.get(reason),amount,payer,payee,reason in GRANTS,reason in CAPEX)
         if reason in GRANTS:
             continue
         if payee:
@@ -93,7 +99,7 @@ def collect(folder):
     result["receipts"]=sales.finish(folder.name,ticks,diag)
     span=[(t,min(t+10000,ticks)) for t in range(0,ticks,10000)]
     if ticks>10000:
-        span.extend((0,t) for t in sorted({20000,30000,50000,70000,ticks}) if t<=ticks)
+        span.extend((0,t) for t in sorted({20000,30000,50000,70000,90000,ticks}) if t<=ticks)
     for start,end in span:
         select=range(start,end,10000)
         n=end-start
@@ -183,6 +189,8 @@ def collect(folder):
             otherNoMoney=all_items('noMoney','bread'),otherNoStock=all_items('noStock','bread'),
             otherImported=all_items('importUnits','bread'),otherTooDear=all_items('tooDear','bread'),
             error=city['error']))
+    if mature:
+        result['maturity']=mature.finish(folder.name,ticks,diag,state,accounts,result['receipts'],result['windows'][-1])
     buildings=Counter(b['typeId'] for b in state['buildings'])
     sha=lambda name:bench.sha(run/name)
     result['runs'].append(dict(world=folder.name,seed=scenario['seed'],ticks=ticks,profile=scenario['economyProfileId'],
