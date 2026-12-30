@@ -11,6 +11,7 @@ sys.path.insert(0,str(HERE.parent/'e6-10'))
 import bench
 from receipts import Receipts
 from maturity import Maturity
+from recovery import split_run
 from study import SALES, IMPORT, GRANTS, CAPEX, rows
 from research_business import BusinessAudit
 
@@ -96,6 +97,9 @@ def collect(folder,minimum_mature_ticks=90000):
                 ledger[t,payer]['op']-=amount
     assert not audit.unknown, audit.unknown
     result=defaultdict(list)
+    meta,part=split_run(folder,meta,summary)
+    if part:
+        result["segments"].append(part)
     result["receipts"]=sales.finish(folder.name,ticks,diag)
     span=[(t,min(t+10000,ticks)) for t in range(0,ticks,10000)]
     if ticks>10000:

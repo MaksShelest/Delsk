@@ -5,6 +5,7 @@ import hashlib
 import json
 from check import HERE, DATA, read
 from measure import dump
+from recovery import source
 
 
 def digest(path):
@@ -16,11 +17,14 @@ def inspect(folder,arguments,row):
         return arguments[arguments.index('--'+name)+1] if '--'+name in arguments else default
     def load(name):
         return json.loads((folder/name).read_bytes())
+    last=load('cost.json')
+    assert last['exit']==0 and load('run/summary.json')['stateHash']==row['hash']
+    folder=source(folder)
     spec=load('game.json')
     actors=load('controllers.json')
     launch=load('cost.json')
     cmd=launch['command']
-    assert launch['exit']==0 and load('run/summary.json')['stateHash']==row['hash']
+    assert launch['dlls']==last['dlls']
     assert '--load' not in cmd
     n=int(flag('owners','11'))
     policy=flag('policy','V18')
