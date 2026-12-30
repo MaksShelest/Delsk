@@ -42,5 +42,14 @@
   "city100": "--ticks 20000 --economy 23-city --speed 1.2 --seed 100",
   "city101": "--ticks 20000 --economy 23-city --speed 1.2 --seed 101",
   "base100": "--ticks 20000 --seed 100",
-  "base101": "--ticks 20000 --seed 101"
+  "base101": "--ticks 20000 --seed 101",
+  "speed713": "--ticks 10000 --speed 1.2 --seed 713",
+  "trade713": "--ticks 10000 --economy 23-income70 --speed 1.2 --seed 713",
+  "city713": "--ticks 10000 --economy 23-city --speed 1.2 --seed 713",
+  "speed3109": "--ticks 10000 --speed 1.2 --seed 3109",
+  "trade3109": "--ticks 10000 --economy 23-income70 --speed 1.2 --seed 3109",
+  "city3109": "--ticks 10000 --economy 23-city --speed 1.2 --seed 3109",
+  "speed2027": "--ticks 10000 --speed 1.2 --seed 2027 --owners 3",
+  "trade2027": "--ticks 10000 --economy 23-income70 --speed 1.2 --seed 2027 --owners 3",
+  "city2027": "--ticks 10000 --economy 23-city --speed 1.2 --seed 2027 --owners 3"
 }
