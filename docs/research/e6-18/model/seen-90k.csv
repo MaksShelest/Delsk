@@ -5,3 +5,9 @@ long42,BuildingUpgraded,3000,69,63,41,160.08,21,-209.81,17,36,10,15
 long42,BuildingUpgraded,10000,69,47,35,1027.52,25,370.5,13,16,6,2
 long42,WorkshopModernizationCompleted,3000,22,22,19,553.11,15,241.22,16,4,3,3
 long42,WorkshopModernizationCompleted,10000,22,21,16,705.65,13,300.65,13,3,2,0
+trade42,BuildingConstructed,3000,25,14,7,-137.01,2,-851.91,2,6,0,1
+trade42,BuildingConstructed,10000,25,12,8,98.935,3,-935.70,0,5,0,0
+trade42,BuildingUpgraded,3000,73,66,33,2.64,18,-344.05,17,35,6,20
+trade42,BuildingUpgraded,10000,73,52,36,621.685,24,-125.42,12,17,6,3
+trade42,WorkshopModernizationCompleted,3000,21,21,13,209.46,11,26.54,11,6,4,7
+trade42,WorkshopModernizationCompleted,10000,21,17,15,1121.51,12,467.73,10,2,1,2

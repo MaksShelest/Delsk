@@ -166,10 +166,9 @@ def late(samples, data):
                        postCap=len(after), postCapPositive=positive(after))
 
 
-def matched(projects, model):
+def matched(projects, model, boundary=90000):
     # Не используем доступные в более длинном экспорте дополнительные
-    # платежи, завершения и продажи после общей границы в 90 тысяч тиков.
-    boundary = 90000
+    # платежи, завершения и продажи после общей границы.
     worlds = {k[0] for k, r in read(model, 'seen-lines').items() if int(r['end']) >= boundary}
     selected = [dict(p) for p in projects if p['world'] in worlds and int(p['ready']) <= boundary]
     by_owner = defaultdict(list)
@@ -184,6 +183,34 @@ def matched(projects, model):
     return selected
 
 
+def recovery(projects, model):
+    # Сравниваем одни и те же проекты на двух горизонтах. Выбор
+    # непересекающихся окон делаем по более широкому из них.
+    for boundary in (30000, 90000):
+        samples = cohorts(matched(projects, model, boundary))
+        for (world, kind, h), group in sorted(samples.items()):
+            if h != 10000:
+                continue
+            pairs = [p for p, ok, _ in group if ok]
+            if not pairs:
+                continue
+            assert all(p['op3000'] for p in pairs)
+            def signs(p):
+                return Decimal(p['afterAll3000']) > 0, Decimal(p['afterAll10000']) > 0
+            counts = Counter(signs(p) for p in pairs)
+            free = [p for p, _, disjoint in group if disjoint]
+            out = dict(world=world, end=boundary, kind=kind, pairs=len(pairs),
+                       both=counts[True, True], shortOnly=counts[True, False],
+                       longOnly=counts[False, True], neither=counts[False, False],
+                       disjoint=len(free), disjointBoth=sum(all(signs(p)) for p in free))
+            for horizon in (3000, 10000):
+                times = [int(p[f'recovered{horizon}']) for p in pairs if p[f'recovered{horizon}']]
+                assert len(times) == sum(Decimal(p[f'afterAll{horizon}']) >= 0 for p in pairs)
+                out[f'recovered{horizon}'] = len(times)
+                out[f'medianRecovered{horizon}'] = median(times) if times else None
+            yield out
+
+
 if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--model', type=Path, default=HERE / 'model')
@@ -196,3 +223,6 @@ if __name__ == '__main__':
     common = matched(projects, args.model)
     if common:
         table(args.model, 'seen-90k', summary(cohorts(common)))
+    changes = list(recovery(projects, args.model))
+    if changes:
+        table(args.model, 'seen-recovery', changes)
