@@ -1,0 +1,97 @@
+diff --git a/src/Agents.Algorithmic/EntrepreneurV2/Market/ShopDevelopment.cs b/src/Agents.Algorithmic/EntrepreneurV2/Market/ShopDevelopment.cs
+index 155b5f72e837ae5064a9a80bd04d3e47bdfffe97..c78d459b9ecc024d68ecb7b61161356e745a5e7e 100644
+--- a/src/Agents.Algorithmic/EntrepreneurV2/Market/ShopDevelopment.cs
++++ b/src/Agents.Algorithmic/EntrepreneurV2/Market/ShopDevelopment.cs
+@@ -33,6 +33,28 @@ internal static class ShopDevelopment
+         return row!=null && row.Offered>=memory.Window/2;
+     }
+
++    // После снятия полки остаток остаётся в лавке. Достаточная для замены
++    // экспозиция без сбыта не должна тут же становиться новой пробой.
++    internal static bool WaitToRelist(RetailView market,DemandTrace? trace,MarketMemory memory,
++        long tick,long actor,long ask)
++    {
++        if (market.Development?.FlexibleRotation!=true ||
++            trace is not {LastObservation:>0,Shelf:>0} || trace.Offered<memory.Window/2 ||
++            tick-trace.LastObservation>=memory.Pause ||
++            trace.LastSold>0 && tick-trace.LastSold<memory.Window) return false;
++        // Память ведётся по товару. Если он остался в другой своей лавке,
++        // нельзя отнести время на полке именно к снятому предложению.
++        string item=trace.Item;
++        if (market.Offers.Any(x=>x.Seller==actor && x.Shelf.Item==item)) return false;
++        if (market.Demand.Any(x=>x.Buyer!=actor && x.Item==item && x.Funded>0 && x.Ceiling>=ask &&
++            (x.UntilTick==0 || x.UntilTick>tick))) return false;
++        if (!market.ConsumerOrders.IsDefault && market.ConsumerOrders.Any(x=>x.Item==item &&
++            x.Expires>tick && x.Remaining>0 && x.Ceiling>=ask && x.ReservedMinor>=ask)) return false;
++        // В Residents также публикуется среднее за прошлые периоды.
++        return market.Residents.IsDefault || !market.Residents.Any(x=>x.Municipal && x.ItemId==item &&
++            x.Quantity>0 && x.UnitPriceMinor>=ask);
++    }
++
+     internal static void Relist(Business b,Options options,ControllerBuilding shop)
+     {
+         var market=b.O.Retail!;
+@@ -54,6 +76,7 @@ internal static class ShopDevelopment
+                 evidence?.Price??0,evidence?.Misses??0,available);
+             if (evidence is {Misses:>0} && evidence.Rationale(b.Tick,ask,0,view.Competitors,qty,
+                 b.Memory.Market!.Window,b.Memory.Market.Pause)==null) continue;
++            if (WaitToRelist(market,b.Memory.Trade?.Find(item),b.Memory.Market!,b.Tick,b.Actor,ask)) continue;
+             options.Add(null,"Relist","StoredGoods",item,qty,available,qty*ask*view.Confidence/100,0,1,0,
+                 [new(ActionKind.SetShelf,Building:shop.Id,ItemId:item,Enabled:true,UnitPriceMinor:ask)],"relist:"+item);
+         }
+diff --git a/tests/Simulation.Tests/AdaptiveMarketTests.cs b/tests/Simulation.Tests/AdaptiveMarketTests.cs
+index 5d6ed89460ac2ad9523a656a7a234655a865da69..81d558b253845de45b351f6d16ddbb8caef8940d 100644
+--- a/tests/Simulation.Tests/AdaptiveMarketTests.cs
++++ b/tests/Simulation.Tests/AdaptiveMarketTests.cs
+@@ -234,6 +234,51 @@ public sealed class AdaptiveMarketTests
+         Assert.True(port.Beats(local with {Units=1,Ticks=40}));
+     }
+
++    [Fact]
++    public void OldSalesAndForecastAloneDoNotImmediatelyReopenStaleStock()
++    {
++        var memory=new MarketMemory("standard");
++        var trace=new DemandTrace("window")
++        {
++            Shelf=2,LastObservation=88472,Offered=memory.Window/2,LastSold=87000,SoldBefore=69
++        };
++        var market=new RetailView([],[],[],[],Residents:[new("window",1,9064,false)]) {Development=new()};
++        bool Wait(long tick)=>ShopDevelopment.WaitToRelist(market,trace,memory,tick,5,7686);
++        Assert.True(Wait(88477));
++        Assert.True(Wait(88844));
++        Assert.False(Wait(88472+memory.Pause));
++        trace.Offered--;
++        Assert.False(Wait(88477));
++        trace.Offered++;
++        trace.LastSold=88470;
++        Assert.False(Wait(88477));
++        trace.LastSold=87000;
++        market=market with {Development=new(FlexibleRotation:false)};
++        Assert.False(Wait(88477));
++    }
++
++    [Fact]
++    public void LiveBuyersCanReopenStockAtTheExistingPrice()
++    {
++        var memory=new MarketMemory("standard");
++        var trace=new DemandTrace("window") {Shelf=2,LastObservation=88472,Offered=memory.Window};
++        var market=new RetailView([],[],[],[]) {Development=new()};
++        bool Wait(RetailView view)=>ShopDevelopment.WaitToRelist(view,trace,memory,88477,5,7686);
++        var need=new Need(4,"window",1,7686,0,false,1,UntilTick:88500);
++        Assert.False(Wait(market with {Demand=[need]}));
++        Assert.True(Wait(market with {Demand=[need with {Buyer=5}]}));
++        Assert.True(Wait(market with {Demand=[need with {Funded=0}]}));
++        Assert.True(Wait(market with {Demand=[need with {UntilTick=88477}]}));
++        var order=new ConsumerOrder(1,0,"window",1,1,7686,7686,88470,88500);
++        Assert.False(Wait(market with {ConsumerOrders=[order]}));
++        Assert.True(Wait(market with {ConsumerOrders=[order with {Ceiling=7685}]}));
++        Assert.True(Wait(market with {ConsumerOrders=[order with {ReservedMinor=7685}]}));
++        Assert.True(Wait(market with {ConsumerOrders=[order with {Expires=88477}]}));
++        Assert.False(Wait(market with {Residents=[new("window",1,7686,true)]}));
++        var other=new Listing(new(77,"window",7686,true,null,null),5,default,1,2,2,0,0,0,0);
++        Assert.False(Wait(market with {Offers=[other]}));
++    }
++
+     [Fact]
+     public void ReopenedShelfDoesNotResellItsOldReceiptsAndFailureExpires()
+     {
