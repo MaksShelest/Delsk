@@ -9,6 +9,10 @@ from research_lab import CURRENT_ECONOMY, LAB_PROFILE, ORDINARY_PROFILES, PROFIL
 
 
 def plans(folder):
+    for file in sorted((ROOT/'docs/research/e6-18/plans').glob('*.json')):
+        spec=read(file)
+        _, _, (arm,)=expand(spec,folder)
+        assert arm['economy']['id']==spec['economy'],file.name
     assert CURRENT_ECONOMY == 'real-economy-v1-8' and LAB_PROFILE['id'] == 'real-economy-v1-14' and CURRENT == 'V9'
     assert {'V18','V19','V20'} <= set(HYBRIDS)
     stock = next(p for p in POLICIES if p['id']=='V19')
@@ -114,6 +118,20 @@ def form(folder, chromium):
             pair=page.evaluate('buildCityPlan()')
             assert pair['factors']==[dict(path='npc.generation',values=['V18','V19'])]
             expand(pair,folder)
+            for name in ('recommended','trade42','cityLong42'):
+                file=ROOT/'docs/research/e6-18/plans'/(name+'.json')
+                source=read(file)
+                page.evaluate("document.getElementById('city-import-status').textContent=''")
+                page.set_input_files('#city-import',file)
+                expect(page.locator('#city-import-status')).to_contain_text('Загружен',timeout=20000)
+                page.evaluate('window.designLab.ready')
+                expect(page.locator('#start-city')).to_be_enabled()
+                imported=page.evaluate('buildCityPlan()')
+                for key in ('ticks','seeds','ordinaryNpcCount','economy','researchMode','generations',
+                            'movementSpeedMultiplier','checkpointInterval','electionPolicy','cityTrial','mode'):
+                    assert imported[key]==source[key],(name,key,source[key],imported[key])
+                expand(imported,folder)
+                print('Импортирован',file.name)
             assert not errors,errors
             print('Форма Chromium, пресет V18, переключение на V19 и V20, импорт и две пары проверены')
         browser.close()
