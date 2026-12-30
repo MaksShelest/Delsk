@@ -52,3 +52,34 @@ dotnet tests/Simulation.Tests/bin/Release/net10.0/Simulation.Tests.dll -maxThrea
 ```
 
 В проверенной копии зависимости уже были собраны. Agents.Algorithmic и Simulation.Tests собраны последовательно с `--no-dependencies`, без предупреждений и ошибок. Файлы Agents.Algorithmic.dll в выходных каталогах совпали. Оба теста прошли за 0,497 с. Первый проверяет старый прогноз, срок ожидания, короткую экспозицию, недавнюю оплату и отключённую гибкую ротацию. Второй различает обеспеченный, просроченный, собственный, недостаточно оплаченный и слишком дешёвый запрос, проверяет муниципальную закупку и вторую лавку. Значения времени последней продажи и наблюдения в тестах заданы как гипотеза. В исходной ветке файлы реализации и тестов оставлены без этого изменения.
+
+## Проверка с развилкой в уже работающем городе
+
+В отдельном каталоге к старым библиотекам Trade подставляется только `Agents.Algorithmic.dll`, собранная с патчем. На диск пишется новый запуск. В качестве входа нужна полная папка контрольной точки, вместе с частями и диагностикой. Сравниваются два продолжения одной партии. Базовое взято из непрерывного расчёта до 100 тысяч. В тестовом эквивалентны первые 80 тысяч, затем предприниматели принимают решения с поправкой. Исходное сохранение и каталоги других миров остаются без изменений.
+
+Пример из корня репозитория в Bash на Linux. Требуется история Git с ec39f310. Для повторения с нуля сначала подготовьте каталог `artifacts/e18/city` с Release-сборкой Research.Runner на ec39f310, проведите в ней Trade и сохраните его исходный каталог. Для запуска по уже имеющемуся сохранению пропустите две команды под комментарием об отсутствии партии. Для повторной проверки используйте свежий каталог вне дерева исходных миров.
+
+```bash
+D=docs/research/e6-18
+R=artifacts/e18
+P=artifacts/shelf-test
+mkdir -p "$P/source"
+git archive ec39f310 src config global.json Directory.Build.props Directory.Build.targets | tar -xf - -C "$P/source"
+
+# Если нет исходной партии, собрать и выполнить её до применения патча
+dotnet build "$P/source/src/Research.Runner" -c Release -m:1 --output "$R/city"
+python3 "$D/run.py" "$R/trade42" --ticks 100000 --speed 1.2 --economy 23-income70 \
+    --interval 40000 --host-profile true --dll "$R/city/Research.Runner.dll"
+
+# Проба с готовой точки на 80 тысячах
+cp -r "$R/city" "$P/program"
+git apply --include="$P/source/src/*" --directory="$P/source" "$D/shelves.patch"
+git hash-object "$P/source/src/Agents.Algorithmic/EntrepreneurV2/Market/ShopDevelopment.cs"
+dotnet build "$P/source/src/Agents.Algorithmic" -c Release -m:1
+cp "$P/source/src/Agents.Algorithmic/bin/Release/net10.0/Agents.Algorithmic.dll" "$P/program/"
+python3 "$D/run.py" "$P/trade42" --load "$R/trade42/recovery.json" --ticks 92000 \
+    --economy 23-income70 --speed 1.2 --host-profile true --dll "$P/program/Research.Runner.dll"
+python3 "$D/shelf_fork.py" "$R/trade42" "$P/trade42" --out "$P/result"
+```
+
+[Скрипт](shelf_fork.py) проверяет источник восстановления, сценарий, набор библиотек, физический и финансовый баланс, префиксы трёх журналов и суммы по основным каналам. Строки `shelfMinor` и `windowMinor` даны в сотых долях монеты. Полка учитывается по паре из номера лавки и товара, отдельная серия смены выкладки обрывается при оплате этой пары или на границе окна. Каждую операцию продажи считаем один раз по каналу покупателя. Чеки полки показаны как подмножество и повторно к обороту не добавляются.

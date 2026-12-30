@@ -4,7 +4,7 @@ import argparse
 import hashlib
 import json
 from check import HERE, DATA, read
-from measure import dump
+from measure import dump, verify_export
 from recovery import source
 
 
@@ -19,6 +19,7 @@ def inspect(folder,arguments,row):
         return json.loads((folder/name).read_bytes())
     last=load('cost.json')
     assert last['exit']==0 and load('run/summary.json')['stateHash']==row['hash']
+    verify_export(folder/'run',int(row['ticks']))
     progress=load('run/run-progress.json')
     assert progress['status']=='completed' and progress['tick']==int(row['ticks'])
     fault=progress.get('checkpointFault') or {}

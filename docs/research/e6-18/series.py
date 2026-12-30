@@ -52,8 +52,13 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('out',type=Path)
     parser.add_argument('names',nargs='+')
-    parser.add_argument('--dll',type=Path,default=Path('src/Research.Runner/bin/Release/net10.0/Research.Runner.dll'))
+    parser.add_argument('--dll',type=Path)
     args=parser.parse_args()
+    isolated={'outlet42','arrival42','pickup42','site42','batch42','notice42'}
+    if isolated.intersection(args.names) and (len(args.names)!=1 or args.dll is None):
+        parser.error('Для архивного опыта нужен отдельный запуск с явной --dll из JOURNAL.md')
+    if args.dll is None:
+        args.dll=Path('src/Research.Runner/bin/Release/net10.0/Research.Runner.dll')
     args.out.mkdir(exist_ok=True,parents=True)
     worlds=read(HERE/'series.json')
     with (args.out/'series.lock').open('a') as lock:

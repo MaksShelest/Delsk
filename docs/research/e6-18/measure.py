@@ -29,6 +29,21 @@ def percent(x,y):
     return round(100*x/y,3) if y else None
 
 
+def verify_export(run,tick):
+    read=lambda name: json.loads((run/(name+'.json')).read_bytes())
+    closed=read('export-complete')
+    storage=read('decisions-storage')
+    progress=read('run-progress')
+    history=run/'decisions.dag.zip'
+    if not (closed['complete'] is True and progress['status']=='completed'
+            and progress['lastCompletedTick']==progress['tick']==closed['tick']==tick
+            and closed['controllerHistory']==history.name
+            and closed['controllerDecisionTurns']==storage['turns']
+            and history.stat().st_size==storage['compressedBytes']
+            and bench.sha(history)==storage['archiveSha256']):
+        raise ValueError(f'{run} — экспорт не завершён или не совпадает с манифестом')
+
+
 def collect(folder,minimum_mature_ticks=90000):
     run=folder/'run'
     read=lambda name: json.loads((run/(name+'.json')).read_bytes())
@@ -38,6 +53,7 @@ def collect(folder,minimum_mature_ticks=90000):
     scenario=read('scenario')
     meta=json.loads((folder/'cost.json').read_bytes())
     ticks=summary['tick']
+    verify_export(run,ticks)
     assert meta['exit']==0 and summary['status']=='succeeded' and ticks==state['tick']==diag['tick']
     assert diag['stateHash']==summary['stateHash'] and ticks%1000==0
     assert not any(x['error'] or x['adjustment'] for x in diag['experiment']['goods'])
