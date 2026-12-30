@@ -28,8 +28,15 @@ def purchasing(run,scenario,state,stats,records):
     plants={e['id']['value']:e for e in state['enterprises']}
     assert all(len(e['workshops'])==1 for e in plants.values())
     destinations={e['inputId']['value']:i for i,e in plants.items()}
-    policy={r['command']['commandId']:r['command']['action'] for r in records(
-        run/'commands.jsonl',re.compile(rb'"kind":"SetSupplyPolicy"'))}
+    policy={}
+    wholesale={}
+    for r in records(run/'commands.jsonl',re.compile(rb'"kind":"(SetSupplyPolicy|OfferWholesale)"')):
+        c=r['command']
+        if c['action']['kind']=='SetSupplyPolicy':
+            policy[c['commandId']]=c['action']
+        else:
+            wholesale[c['commandId']]=c['action']['wholesale']['minimum']
+    offers={}
     data=scenario['economy']['enterpriseSupply']['continuous']
     adaptive=data.get('adaptiveMaintenance',False)
     revised=data.get('adaptiveMaintenanceV2',False)
@@ -42,6 +49,9 @@ def purchasing(run,scenario,state,stats,records):
     categories=defaultdict(Counter)
     routes={}
     receipts={}
+    assigned={}
+    matching={}
+    loaded={}
     examples=[]
     received=Counter()
     def register(role,op):
@@ -67,6 +77,10 @@ def purchasing(run,scenario,state,stats,records):
         elif ev=='EnterprisePolicySet':
             active[uid]=cmd
             mandates[uid].append((t,policy[cmd]['mandate']))
+        elif ev=='WholesaleOffered':
+            offers[uid]=dict(minimum=wholesale[cmd],remaining=q)
+        elif ev=='WholesaleSale' and e['phase']!=5:
+            offers[uid]['remaining']-=q
         elif ev=='MaintenanceUsed' and uid in plants:
             uses[uid,item].append((t,q))
         elif ev=='LogisticsJobDispatched':
@@ -74,23 +88,42 @@ def purchasing(run,scenario,state,stats,records):
             p=destinations.get(int(dst))
             if p is not None:
                 routes[uid]='input' if it in inputs[recipe[p]] else 'maintenance'
+                assigned[uid]=(t,p)
+        elif ev=='LogisticsCargoLoaded' and uid in routes and e['sequence'] in matching:
+            row=matching.pop(e['sequence'])
+            if (t==row['collected'][-1][0] and q==row['units'] and actor==row['actor'] and
+                    item==row['item'] and assigned[uid][1]==row['plant']):
+                loaded[uid]=row
         elif ev=='FreightUnitsReceived' and uid in routes:
             received[uid]+=q
         elif ev=='LogisticsTripCompleted' and uid in routes:
             # Стоимость всего рейса, включая возвращение на базу.
             assert received[uid]==q
             register(routes.pop(uid),'trip')
+            if uid in loaded and q==loaded[uid]['units']:
+                loaded[uid]['trip']=dict(id=uid,dispatch=assigned[uid][0],end=t,wagesMinor=e['amountMinor'])
         elif e['phase']==5 and ev in ('ImportPurchased','ShopPurchase','WholesaleSale'):
             if ev=='WholesaleSale':
                 actor=int(reason)
+                offer=offers[uid]
+                minimum=min(offer['minimum'],offer['remaining'])
+                assert 0<minimum<=q<=offer['remaining']
+                offer['remaining']-=q
             if ev!='ShopPurchase':
                 ids=[policy[cmd]['enterprise']['value']]
             else:
-                # На чеке лавки нет номера поручения. Допускаем только цехи,
-                # где деталь нужна производству или обслуживанию здания.
-                ids=[p for p in active if plants[p]['ownerId']['value']==actor
-                    and not policy[active[p]]['mandate']['paused']
-                    and (item in inputs[recipe[p]] or level[p]>PARTS.index(item))]
+                # На чеке лавки нет номера поручения. Проверяем также
+                # разрешение, цену, поставщика и верхнюю границу бюджета.
+                ids=[]
+                for p,order in active.items():
+                    m=policy[order]['mandate']
+                    if (plants[p]['ownerId']['value']!=actor or m['paused'] or not m['local'] or
+                            m['supplier'] not in (0,int(reason)) or e['amountMinor']>m['budgetMinor'] or
+                            e['amountMinor']>q*m['ceilingMinor']):
+                        continue
+                    if (m['supply'] and item in inputs[recipe[p]] or
+                            m['maintenance'] and level[p]>PARTS.index(item)):
+                        ids.append(p)
             roles={'input' if item in inputs[recipe[p]] else 'maintenance' for p in ids}
             role=next(iter(roles)) if len(roles)==1 else 'unknown'
             x=register(role,ev)
@@ -117,6 +150,8 @@ def purchasing(run,scenario,state,stats,records):
                 examples.append(row)
                 if ev=='ShopPurchase':
                     receipts[uid]=row
+                elif ev=='WholesaleSale':
+                    row['minimum']=minimum
         elif ev=='WholesaleReserved' and examples:
             row=examples[-1]
             if (row['operation']=='WholesaleSale' and t==row['tick'] and row['id']==int(reason)
@@ -125,6 +160,10 @@ def purchasing(run,scenario,state,stats,records):
                 receipts[uid]=row
         elif ev=='GoodsCollected' and uid in receipts:
             receipts[uid].setdefault('collected',[]).append([t,q])
+            # Сопоставляем лишь полную выдачу, непосредственно перед
+            # погрузкой того же товара для этого же цеха.
+            if q==receipts[uid]['units']:
+                matching[e['sequence']+1]=receipts[uid]
     for row in examples:
         row['nextUses']=[[t,q] for t,q in uses[row['plant'],row['item']] if t>row['tick']][:row['units']]
     availability=defaultdict(Counter)

@@ -620,6 +620,12 @@ def verify():
                 assert r['adaptive'] and all(x['interval']>=x['intervalFloor'] for x in audit['expanded'])
             for x in audit['expanded']:
                 assert x['units']>1 and x['target']>1 and sum(q for _,q in x.get('collected',[]))<=x['units']
+                if x['operation']=='WholesaleSale':
+                    assert 0<x['minimum']<=x['units']
+                if 'trip' in x:
+                    trip=x['trip']
+                    assert x['tick']<=trip['dispatch']<=x['collected'][0][0]<=trip['end']<=m['end']
+                    assert len(x['collected'])==1 and x['collected'][0][1]==x['units']
     assert seen
     print('Проверено миров с логистикой',len(seen))
 
